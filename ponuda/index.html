@@ -523,7 +523,7 @@ footer a{color:var(--t2)}
       </div>
       <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="sum" id="sum"></div>
-      <p style="font-size:12px;color:var(--t3);margin-top:10px">Podaci idu preko servisa Web3Forms na moj email i koristim ih samo za odgovor na upit. <a href="../datenschutz.html">Privatnost</a></p>
+      <p style="font-size:12px;color:var(--t3);margin-top:10px">Podaci idu preko servisa FormSubmit na moj email i koristim ih samo za odgovor na upit. <a href="../datenschutz.html">Privatnost</a></p>
     </div>
 
     <div class="wnav">
@@ -1002,7 +1002,7 @@ qr('#qr3', base + '#servis');
 
 
 /* Slanje upita: Web3Forms ako je upisan ključ, inače FormSubmit */
-const W3F_KEY = '96d03e9e-f5b6-40fa-bcf0-e8433ed5e810';
+const W3F_KEY = '';
 async function sendMail(body){
   if (W3F_KEY) {
     const data = { access_key: W3F_KEY, subject: body._subject, from_name: 'bashlab sajt', botcheck: '' };
