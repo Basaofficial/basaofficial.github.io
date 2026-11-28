@@ -1,4 +1,4 @@
-/* bashlab · Ponuda — demo aplikacije (auto servis, restoran) + formular
+/* bashlab · Ponuda — demo aplikacije (auto servis, restoran; saloni su u salon.js) + formular
    Sve je lokalno: podaci demoa žive u localStorage i sinhronizuju se između kartica (BroadcastChannel). */
 (() => {
 'use strict';
@@ -801,11 +801,17 @@ const PK = {
     { ic: '📱', n: 'QR meni', d: 'Digitalni meni na telefonu gosta, preko QR koda ili NFC-a.', pr: 150, mo: 'bez mjesečnih troškova', f: ['Meni sa slikama i alergenima', 'QR i NFC za svaki sto', 'Bosanski, njemački, engleski', 'Ti sam mijenjaš cijene'], key: 'QR meni' },
     { ic: '🛎️', n: 'Naručivanje', d: 'Gost naruči za stolom, a kuhinja dobije narudžbu na tablet.', pr: 450, mo: '+ održavanje od 25 KM/mj. po želji', hot: 1, f: ['Sve iz paketa QR meni', 'Dodaci, prilozi i napomene', 'Kuhinjski ekran uživo', 'Plan sale, pozovi konobara, račun', 'Rasprodano jednim klikom'], key: 'Naručivanje za stolom' },
     { ic: '🖥️', n: 'Lokalni sistem + kiosk', d: 'Kao u velikim lancima: kiosk, kuhinja i šank, i bez interneta.', pr: 900, mo: '+ oprema i održavanje po dogovoru', f: ['Sve iz paketa Naručivanje', 'Kiosk s plaćanjem i brojem narudžbe', 'Mali server u lokalu (bez interneta)', 'Online narudžbe izvana', 'Promet, top jela, izvještaji'], key: 'Lokalni sistem i kiosk' }
+  ],
+  salon: [
+    { ic: '📍', n: 'Start', d: 'Da te nađu na mapi i vide radove i cijene.', pr: 150, mo: 'bez mjesečnih troškova', f: ['Google Maps profil sa slikama', 'Mini stranica s cjenovnikom', 'Galerija radova', 'Dugmad: poziv, Viber, Instagram'], key: 'Start (salon)' },
+    { ic: '📅', n: 'Online termini', d: 'Klijenti sami zakazuju, a ti vidiš raspored na tabletu.', pr: 400, mo: '+ održavanje od 20 KM/mj. po želji', hot: 1, f: ['Sve iz paketa Start', 'Termini po usluzi i radniku', 'Samo stvarno slobodni termini', 'Podsjetnik dan prije, otkazivanje u aplikaciji', 'Tablet: raspored, potvrda, poruke'], key: 'Online termini (salon)' },
+    { ic: '💎', n: 'Salon PRO', d: 'Za salone s više radnika koji hoće pratiti klijente i promet.', pr: 650, mo: '+ održavanje od 25 KM/mj. po želji', f: ['Sve iz paketa Online termini', 'Karton klijenta (formula boje, alergije)', 'Kartica vjernosti s pečatima', 'Promet po radniku i usluzi', 'Klijent s ulice, lista „nije došao“'], key: 'Salon PRO' }
   ]
 };
 const CMP = {
   servis: [['Google Maps i stranica', 1, 1, 1], ['Online termini', 0, 1, 1], ['Status popravke', 0, 1, 1], ['Poruke s kupcima', 0, 1, 1], ['Tablet za radionicu', 0, 1, 1], ['Katalog i narudžba dijelova', 0, 0, 1], ['Lager', 0, 0, 1]],
-  restoran: [['Digitalni meni (QR / NFC)', 1, 1, 1], ['Više jezika', 1, 1, 1], ['Naručivanje za stolom', 0, 1, 1], ['Kuhinjski ekran', 0, 1, 1], ['Plan sale i pozivi', 0, 1, 1], ['Kiosk s plaćanjem', 0, 0, 1], ['Radi bez interneta', 0, 0, 1], ['Promet i izvještaji', 0, 0, 1]]
+  restoran: [['Digitalni meni (QR / NFC)', 1, 1, 1], ['Više jezika', 1, 1, 1], ['Naručivanje za stolom', 0, 1, 1], ['Kuhinjski ekran', 0, 1, 1], ['Plan sale i pozivi', 0, 1, 1], ['Kiosk s plaćanjem', 0, 0, 1], ['Radi bez interneta', 0, 0, 1], ['Promet i izvještaji', 0, 0, 1]],
+  salon: [['Google Maps i stranica', 1, 1, 1], ['Galerija radova', 1, 1, 1], ['Online termini po radniku', 0, 1, 1], ['Podsjetnici i otkazivanje', 0, 1, 1], ['Tablet s rasporedom', 0, 1, 1], ['Karton klijenta', 0, 0, 1], ['Kartica vjernosti', 0, 0, 1], ['Promet po radniku', 0, 0, 1]]
 };
 function pkRender(k){
   $('#pkGrid').innerHTML = PK[k].map((p, i) => `<article class="pk glass rv ${i ? 'd' + i : ''} ${p.hot ? 'hot' : ''}">${p.hot ? '<span class="tag">NAJTRAŽENIJE</span>' : ''}
@@ -839,6 +845,7 @@ function fromHash(){
 const FEATS = {
   'Auto servis / dijelovi': [['📅', 'Zakazivanje termina', 250], ['🔎', 'Praćenje statusa popravke', 80], ['💬', 'Poruke s kupcima', 60], ['🧰', 'Tablet za radionicu', 150], ['⚙️', 'Katalog i narudžba dijelova', 300], ['📦', 'Lager dijelova', 120], ['📍', 'Google Maps i stranica', 150]],
   'Restoran / kafić': [['📱', 'QR meni', 150], ['🛎️', 'Naručivanje za stolom', 300], ['👨‍🍳', 'Kuhinjski ekran', 120], ['🪑', 'Plan sale i pozivi konobaru', 80], ['🖥️', 'Kiosk s plaćanjem', 350], ['🛍️', 'Narudžbe za ponijeti / dostava', 200], ['📶', 'Lokalni server (bez interneta)', 300], ['📊', 'Promet i izvještaji', 100], ['📍', 'Google Maps i stranica', 150]],
+  'Salon (frizer, nokti, kozmetika)': [['📅', 'Online termini po radniku', 250], ['🔔', 'Podsjetnici i otkazivanje', 80], ['🖼️', 'Galerija radova', 60], ['💬', 'Poruke s klijentima', 60], ['🗂️', 'Karton klijenta', 100], ['🎟️', 'Kartica vjernosti', 100], ['📊', 'Promet po radniku', 80], ['📍', 'Google Maps i stranica', 150]],
   'Prodavnica': [['🛒', 'Katalog proizvoda', 250], ['📦', 'Narudžbe i rezervacija robe', 200], ['🔎', 'Stanje na lageru', 120], ['🎟️', 'Kartica vjernosti / popusti', 150], ['📍', 'Google Maps i stranica', 150]],
   'Nešto drugo': [['📅', 'Zakazivanje termina', 250], ['🛒', 'Narudžbe', 200], ['💬', 'Poruke s kupcima', 60], ['📍', 'Google Maps i stranica', 150], ['🌐', 'Stranica radnje', 150]]
 };
@@ -846,9 +853,11 @@ const PREFILL = {
   'Start (servis)': ['Google Maps i stranica'], 'Servis': ['Zakazivanje termina', 'Praćenje statusa popravke', 'Poruke s kupcima', 'Tablet za radionicu'],
   'Servis + dijelovi': ['Zakazivanje termina', 'Praćenje statusa popravke', 'Poruke s kupcima', 'Tablet za radionicu', 'Katalog i narudžba dijelova', 'Lager dijelova'],
   'QR meni': ['QR meni'], 'Naručivanje za stolom': ['QR meni', 'Naručivanje za stolom', 'Kuhinjski ekran', 'Plan sale i pozivi konobaru'],
-  'Lokalni sistem i kiosk': ['QR meni', 'Naručivanje za stolom', 'Kuhinjski ekran', 'Kiosk s plaćanjem', 'Lokalni server (bez interneta)', 'Promet i izvještaji']
+  'Lokalni sistem i kiosk': ['QR meni', 'Naručivanje za stolom', 'Kuhinjski ekran', 'Kiosk s plaćanjem', 'Lokalni server (bez interneta)', 'Promet i izvještaji'],
+  'Start (salon)': ['Google Maps i stranica', 'Galerija radova'], 'Online termini (salon)': ['Google Maps i stranica', 'Galerija radova', 'Online termini po radniku', 'Podsjetnici i otkazivanje', 'Poruke s klijentima'],
+  'Salon PRO': ['Google Maps i stranica', 'Galerija radova', 'Online termini po radniku', 'Podsjetnici i otkazivanje', 'Poruke s klijentima', 'Karton klijenta', 'Kartica vjernosti', 'Promet po radniku']
 };
-const MONTHLY = ['Zakazivanje termina', 'Naručivanje za stolom', 'Kiosk s plaćanjem', 'Katalog i narudžba dijelova', 'Narudžbe i rezervacija robe', 'Narudžbe'];
+const MONTHLY = ['Online termini po radniku', 'Zakazivanje termina', 'Naručivanje za stolom', 'Kiosk s plaćanjem', 'Katalog i narudžba dijelova', 'Narudžbe i rezervacija robe', 'Narudžbe'];
 const W = { step: 1, pre: [] }, wiz = $('#wiz');
 const chosen = n => $$(`[name=${n}]:checked`, wiz).map(i => i.value);
 function featPrice(label){ const f = (FEATS[wiz.radnja.value] || []).find(x => x[1] === label); return f ? f[2] : 0; }
@@ -873,8 +882,10 @@ $('#wNext').addEventListener('click', () => { if (W.step === 2) W.pre = chosen('
 $('#wBack').addEventListener('click', () => { if (W.step === 2) W.pre = chosen('feat'); W.step = Math.max(1, W.step - 1); wShow(); });
 wiz.addEventListener('change', e => { if (e.target.name === 'radnja') { W.pre = []; estimate(); } if (e.target.name === 'feat') estimate(); if (e.target.name === 'kontakt') e.target.classList.remove('bad'); });
 document.addEventListener('click', e => {
+  const nb = e.target.closest('[data-niche]');
+  if (nb) { const r = wiz.querySelector(`[name=radnja][value="${nb.dataset.niche}"]`); if (r) { r.checked = true; W.pre = []; W.step = 1; wShow(); } return; }
   const b = e.target.closest('[data-ask]'); if (!b) return;
-  const r = b.dataset.ask === 'servis' ? 'Auto servis / dijelovi' : 'Restoran / kafić';
+  const r = { servis: 'Auto servis / dijelovi', restoran: 'Restoran / kafić', salon: 'Salon (frizer, nokti, kozmetika)' }[b.dataset.ask];
   wiz.querySelector(`[name=radnja][value="${r}"]`).checked = true;
   W.pre = PREFILL[b.dataset.pk] || [];
   if (b.dataset.pk === 'Lokalni sistem i kiosk') wiz.querySelector('[name=nacin][value="Oboje"]').checked = true;

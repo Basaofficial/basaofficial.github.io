@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Aplikacije za auto servise i restorane · bashlab</title>
-<meta name="description" content="Aplikacije za auto servise, restorane i kafiće: online termini, narudžba dijelova, QR i NFC meni, naručivanje za stolom, kiosk, kuhinjski ekran i admin panel. Radi i bez interneta, bez plaćanja hostinga.">
+<title>Aplikacije za salone, servise i restorane · bashlab</title>
+<meta name="description" content="Aplikacije za frizerske salone, salone za nokte, auto servise, restorane i kafiće: online termini, narudžba dijelova, QR i NFC meni, naručivanje za stolom, kiosk, kuhinjski ekran i admin panel. Radi i bez interneta, bez plaćanja hostinga.">
 <link rel="canonical" href="https://basaofficial.github.io/ponuda/">
 <meta name="theme-color" content="#04070a">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Aplikacije za tvoju radnju · bashlab">
-<meta property="og:description" content="Isprobaj demo: auto servis s radionicom na tabletu i restoran s QR/NFC menijem, kioskom i kuhinjom.">
+<meta property="og:description" content="Isprobaj demo: frizerski salon i salon za nokte s online terminima, auto servis s radionicom na tabletu i restoran s QR/NFC menijem, kioskom i kuhinjom.">
 <meta property="og:url" content="https://basaofficial.github.io/ponuda/">
 <meta property="og:image" content="https://basaofficial.github.io/assets/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2304070a'/%3E%3Ctext x='50%25' y='58%25' text-anchor='middle' dominant-baseline='middle' font-family='monospace' font-weight='bold' font-size='30' fill='%237cff01'%3E%3E_%3C/text%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="../assets/icons/apple-180.png">
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
-<link rel="stylesheet" href="ponuda.css?v=2">
+<link rel="stylesheet" href="ponuda.css?v=3">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -29,7 +29,8 @@
     <a href="#paketi">Paketi</a>
     <a href="#servis">Auto servis</a>
     <a href="#restoran">Restoran</a>
-    <a href="#lokalno">Bez interneta</a>
+    <a href="#salon">Saloni</a>
+    <a href="#trazeno">Šta je traženo</a>
     <a href="#faq">Pitanja</a>
     <a class="cta" href="#upit">Zatraži ponudu</a>
   </nav>
@@ -42,7 +43,7 @@
   <div>
     <span class="eyebrow rv"><i></i>PRIMAM NOVE PROJEKTE · BIH I DE</span>
     <h1 class="rv d1">Tvoja radnja,<br><em>u telefonu svakog kupca.</em></h1>
-    <p class="lead rv d2">Aplikacije za auto servise, restorane i kafiće. Kupci zakazuju, naručuju i pitaju sami, a ti sve vidiš na jednom tabletu u radnji. Bez mjesečnog plaćanja servera, a radi i kad nestane interneta.</p>
+    <p class="lead rv d2">Aplikacije za frizerske salone, salone za nokte, auto servise, restorane i kafiće. Kupci zakazuju, naručuju i pitaju sami, a ti sve vidiš na jednom tabletu u radnji. Bez mjesečnog plaćanja servera, a radi i kad nestane interneta.</p>
     <div class="cta rv d3">
       <a class="btn pri" href="#servis"><svg class="i"><use href="#i-play"/></svg>Isprobaj demo uživo</a>
       <a class="btn" href="#upit">Zatraži ponudu<svg class="i"><use href="#i-arrow"/></svg></a>
@@ -94,7 +95,7 @@
 
 <section id="paketi">
   <div class="sh rv"><span class="k">// PAKETI</span><h2>Izaberi šta ti treba.</h2><p>Svaki paket je gotova aplikacija s tvojim imenom, logom, bojama i cijenama. Može se proširiti kad god hoćeš.</p></div>
-  <div class="ptabs rv" role="tablist"><button class="on" data-pt="servis" role="tab"><svg class="i"><use href="#i-wrench"/></svg>Auto servis</button><button data-pt="restoran" role="tab"><svg class="i"><use href="#i-food"/></svg>Restoran i kafić</button></div>
+  <div class="ptabs rv" role="tablist"><button class="on" data-pt="servis" role="tab"><svg class="i"><use href="#i-wrench"/></svg>Auto servis</button><button data-pt="restoran" role="tab"><svg class="i"><use href="#i-food"/></svg>Restoran i kafić</button><button data-pt="salon" role="tab"><svg class="i"><use href="#i-scissors"/></svg>Salon</button></div>
   <div class="pk-grid" id="pkGrid"></div>
   <div class="cmp glass" id="pkCmp"></div>
   <p class="note">Cijene su okvirne i jednokratne, u KM. Tačnu cijenu dobiješ u ponudi. Opremu (tablet, printer, NFC naljepnice) mogu nabaviti ja ili ti.</p>
@@ -152,6 +153,53 @@
     <div class="rv d1"><span>02</span><b>Pošalji u kuhinju</b>Narudžba stiže na tablet sa zvukom.</div>
     <div class="rv d2"><span>03</span><b>Kuhinja</b>Prebaci karticu „U pripremi“ → „Gotovo“. Gost to vidi uživo.</div>
     <div class="rv d3"><span>04</span><b>Šef</b>Isključi jelo u „Meni“ i gledaj kako nestaje kod gosta.</div>
+  </div>
+</section>
+
+<section id="salon">
+  <div class="dhead">
+    <div class="sh rv"><span class="k">// DEMO 03 · SALONI</span><h2 id="slName">Studio Lana</h2><p id="slDesc">Klijent bira uslugu, frizera i slobodan termin.</p></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <div class="seg" id="slBiz" aria-label="Vrsta salona"><button class="on" data-biz="frizer">💇‍♀️ Frizerski salon</button><button data-biz="nokti">💅 Salon za nokte</button></div>
+      <div class="seg devsw" data-for="slStage"><button class="on" data-dev="a">Klijent</button><button data-dev="b">Salon</button></div>
+    </div>
+  </div>
+  <div class="stage show-a" id="slStage">
+    <div class="dev-a"><div class="lbl"><i></i>APLIKACIJA KLIJENTA</div>
+      <div class="phone"><div class="scr" id="slP" style="--ac:#7c3aed">
+        <div class="notch"></div><div class="sbar lt" id="slBar"><span class="clk">9:41</span><span>5G ▮▮▮</span></div><span class="dtag">DEMO</span>
+        <div class="app" id="slApp"></div><nav class="tbar" id="slTabs"></nav><div class="home-ind"></div>
+      </div></div>
+    </div>
+    <div class="dev-b"><div class="lbl" id="slLblB"><i></i>TABLET U SALONU</div>
+      <div class="tablet"><div class="tscr" id="slT" style="--ac:#7c3aed">
+        <aside class="tside" id="slSide"></aside><div class="tmain" id="slMain"></div>
+      </div></div>
+    </div>
+  </div>
+  <div class="steps-hint">
+    <div class="rv"><span>01</span><b>Izaberi uslugu</b>Može i više odjednom, npr. šišanje + brada. Cijena i trajanje se saberu.</div>
+    <div class="rv d1"><span>02</span><b>Majstor i termin</b>Kod koga hoćeš ili „bilo ko“. Vide se samo stvarno slobodni termini.</div>
+    <div class="rv d2"><span>03</span><b>Salon potvrdi</b>Na tabletu „Termini“ → Potvrdi. Klijent odmah dobije obavijest.</div>
+    <div class="rv d3"><span>04</span><b>Karton i promet</b>Upiši formulu boje ili oblik noktiju. Sljedeći put je tu uz termin.</div>
+  </div>
+</section>
+
+<section id="trazeno">
+  <div class="sh rv"><span class="k">// ŠTA JE TRAŽENO U BIH</span><h2>Radnje kojima ovo najviše treba.</h2><p>Najviše koristi imaju radnje koje rade na termine ili primaju narudžbe preko Vibera, Instagrama i telefona. Evo šta mogu napraviti za svaku.</p></div>
+  <div class="niche">
+    <a class="glass rv" href="#salon-frizer"><em>💇‍♀️</em><b>Frizeri i barberi</b><p>Online termini po frizeru, podsjetnik dan prije, galerija radova, karton s formulom boje.</p><span class="tg">Demo gore</span></a>
+    <a class="glass rv d1" href="#salon-nokti"><em>💅</em><b>Nokti, trepavice, kozmetika</b><p>Termini po majstorici, galerija dizajna, kartica vjernosti, napomene o alergijama.</p><span class="tg">Demo gore</span></a>
+    <a class="glass rv d2" href="#servis"><em>🔧</em><b>Auto servisi i vulkanizeri</b><p>Termini za zamjenu guma u sezoni (gužva u oktobru i aprilu), status popravke, narudžba dijelova.</p><span class="tg">Demo gore</span></a>
+    <a class="glass rv d3" href="#restoran"><em>🍽️</em><b>Restorani, kafići, ćevabdžinice</b><p>QR meni na više jezika za turiste i dijasporu, naručivanje za stolom, dostava i za ponijeti.</p><span class="tg">Demo gore</span></a>
+    <a class="glass rv" href="#upit" data-niche="Nešto drugo"><em>🦷</em><b>Stomatolozi i ordinacije</b><p>Zakazivanje pregleda, podsjetnici, lista čekanja kad neko otkaže, karton pacijenta.</p><span class="tg">Po narudžbi</span></a>
+    <a class="glass rv d1" href="#upit" data-niche="Nešto drugo"><em>🏋️</em><b>Teretane, fitness, ples</b><p>Članarine s QR ulazom, raspored grupnih treninga, prijava na termin, obavijest kad članarina ističe.</p><span class="tg">Po narudžbi</span></a>
+    <a class="glass rv d2" href="#upit" data-niche="Nešto drugo"><em>🏡</em><b>Apartmani i vikendice</b><p>Direktne rezervacije bez provizije, kalendar zauzetosti, cijene po sezoni, vodič za goste na 3 jezika.</p><span class="tg">Po narudžbi</span></a>
+    <a class="glass rv d3" href="#upit" data-niche="Prodavnica"><em>🎂</em><b>Torte, pekare, catering</b><p>Narudžba torte s datumom i slikom, preuzimanje u terminu, ponuda dana, kapacitet po danu.</p><span class="tg">Po narudžbi</span></a>
+    <a class="glass rv" href="#upit" data-niche="Nešto drugo"><em>🚿</em><b>Auto perionice i detailing</b><p>Termini za pranje i poliranje, paketi i cijene, kartica „svako 10. pranje gratis“.</p><span class="tg">Po narudžbi</span></a>
+    <a class="glass rv d1" href="#upit" data-niche="Nešto drugo"><em>🐾</em><b>Veterinari i grooming</b><p>Termini, karton ljubimca, podsjetnik za vakcinu i čišćenje od parazita.</p><span class="tg">Po narudžbi</span></a>
+    <a class="glass rv d2" href="#upit" data-niche="Nešto drugo"><em>🚗</em><b>Rent-a-car i autoškole</b><p>Rezervacija vozila ili časa vožnje, kalendar instruktora, cijene po danu i sezoni.</p><span class="tg">Po narudžbi</span></a>
+    <a class="glass rv d3" href="#upit" data-niche="Prodavnica"><em>🛒</em><b>Butici i lokalne prodavnice</b><p>Katalog s cijenama, rezervacija robe preko poruke, preuzimanje u radnji ili dostava.</p><span class="tg">Po narudžbi</span></a>
   </div>
 </section>
 
@@ -233,8 +281,9 @@
         <div class="opts">
           <label class="opt"><input type="radio" name="radnja" value="Auto servis / dijelovi" checked><span><em>🔧</em>Auto servis / dijelovi<small>mehaničar, vulkanizer, auto dijelovi</small></span></label>
           <label class="opt"><input type="radio" name="radnja" value="Restoran / kafić"><span><em>🍽️</em>Restoran / kafić<small>restoran, kafić, brza hrana, pekara</small></span></label>
+          <label class="opt"><input type="radio" name="radnja" value="Salon (frizer, nokti, kozmetika)"><span><em>💇‍♀️</em>Salon<small>frizer, barber, nokti, kozmetika</small></span></label>
           <label class="opt"><input type="radio" name="radnja" value="Prodavnica"><span><em>🛒</em>Prodavnica<small>shop, butik, market</small></span></label>
-          <label class="opt"><input type="radio" name="radnja" value="Nešto drugo"><span><em>💡</em>Nešto drugo<small>frizer, salon, usluge…</small></span></label>
+          <label class="opt"><input type="radio" name="radnja" value="Nešto drugo"><span><em>💡</em>Nešto drugo<small>ordinacija, teretana, smještaj…</small></span></label>
         </div>
       </div>
       <div class="ws" data-s="2" hidden>
@@ -303,7 +352,7 @@
 </main>
 
 <footer><div class="wrap">
-  <div>© <span id="yr"></span> <b style="color:var(--t)">bashlab</b> · Anel (Basa)<br><span style="font-size:12px">„Auto Centar Mejdan“ i „Bistro Kapija“ su izmišljene radnje za demo.</span></div>
+  <div>© <span id="yr"></span> <b style="color:var(--t)">bashlab</b> · Anel (Basa)<br><span style="font-size:12px">„Auto Centar Mejdan“, „Bistro Kapija“, „Studio Lana“ i „Nail Bar Mia“ su izmišljene radnje za demo.</span></div>
   <div class="lk"><a href="https://instagram.com/basa.gtm" target="_blank" rel="noopener">Instagram @basa.gtm</a><a href="mailto:wbash.dev@gmail.com">wbash.dev@gmail.com</a><a href="../">Početna</a><a href="../impressum.html">Impressum</a><a href="../datenschutz.html">Privatnost</a></div>
 </div></footer>
 
@@ -342,10 +391,12 @@
   <symbol id="i-table" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="3.5" r="1.5"/><circle cx="12" cy="20.5" r="1.5"/><circle cx="3.5" cy="12" r="1.5"/><circle cx="20.5" cy="12" r="1.5"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1L20 20M8.1 15.9L20 4"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
 </svg>
 
 <script src="../assets/vendor/qrcode.js"></script>
-<script src="ponuda.js?v=2"></script>
+<script src="ponuda.js?v=3"></script>
+<script src="salon.js?v=1"></script>
 </body>
 </html>
