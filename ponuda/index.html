@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aplikacije za radnje — auto servis i restoran · bashlab</title>
+<meta name="description" content="Aplikacije za auto servise, restorane i kafiće: QR i NFC meni, naručivanje za stolom, kiosk, kuhinjski ekran, narudžba dijelova i zakazivanje servisa. Radi i bez interneta, bez plaćanja hostinga.">
+<link rel="canonical" href="https://basaofficial.github.io/ponuda/">
+<meta name="theme-color" content="#04070a">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Aplikacije za tvoju radnju · bashlab">
+<meta property="og:description" content="Isprobaj demo: auto servis (dijelovi, termin, status popravke) i restoran (QR/NFC meni, naručivanje, kiosk, kuhinja).">
+<meta property="og:url" content="https://basaofficial.github.io/ponuda/">
+<meta property="og:image" content="https://basaofficial.github.io/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2304070a'/%3E%3Ctext x='50%25' y='58%25' text-anchor='middle' dominant-baseline='middle' font-family='monospace' font-weight='bold' font-size='30' fill='%237cff01'%3E%3E_%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="../assets/icons/apple-180.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+:root{
+  --bg:#04070a; --t:#f2f5f3; --t2:#a3abb1; --t3:#6f7a82;
+  --g:#7cff01; --g2:#39ff88; --gs:rgba(124,255,1,.14);
+  --gl:rgba(255,255,255,.05); --gl2:rgba(255,255,255,.085); --gb:rgba(255,255,255,.12); --gb2:rgba(255,255,255,.22);
+  --or:#ffb020; --rd:#ff5d6c; --bl:#45b8ff;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --hand:"Kaushan Script",cursive;
+  --r:18px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--t);font-family:var(--sans);font-size:15px;line-height:1.55;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--g);outline-offset:2px;border-radius:8px}
+[hidden]{display:none!important}
+.bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;filter:blur(70px)}
+.bg i{position:absolute;border-radius:50%;opacity:.5}
+.bg i:nth-child(1){width:46vmax;height:46vmax;left:-16vmax;top:-14vmax;background:radial-gradient(circle,rgba(124,255,1,.38),transparent 62%)}
+.bg i:nth-child(2){width:40vmax;height:40vmax;right:-16vmax;top:30vh;background:radial-gradient(circle,rgba(0,210,200,.38),transparent 62%)}
+.bg i:nth-child(3){width:38vmax;height:38vmax;left:16vw;bottom:-22vmax;background:radial-gradient(circle,rgba(140,90,255,.42),transparent 62%)}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+header.top{position:sticky;top:0;z-index:20;backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);background:rgba(4,7,10,.6);border-bottom:1px solid var(--gb)}
+header.top .wrap{display:flex;align-items:center;gap:14px;height:58px}
+.logo{font-family:var(--mono);font-weight:700;text-decoration:none;font-size:16px}
+.logo b{color:var(--g)}
+header nav{margin-left:auto;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+header nav::-webkit-scrollbar{display:none}
+header nav a{white-space:nowrap;text-decoration:none;font-size:13px;color:var(--t2);padding:7px 11px;border-radius:999px}
+header nav a:hover{color:var(--t);background:var(--gl2)}
+header nav a.cta{color:#061000;background:var(--g);font-weight:700}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:14px;border:1px solid var(--gb2);background:var(--gl);text-decoration:none;font-weight:600;font-size:14px;transition:.2s}
+.btn:hover{border-color:var(--g);background:var(--gs)}
+.btn.pri{background:var(--g);color:#061000;border-color:var(--g)}
+.btn.pri:hover{background:var(--g2)}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:11px}
+
+.hero{padding:64px 0 34px;text-align:center}
+.eyebrow{display:inline-block;font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--g);border:1px solid rgba(124,255,1,.35);background:var(--gs);padding:5px 12px;border-radius:999px;margin-bottom:18px}
+.hero h1{font-size:clamp(30px,6vw,56px);line-height:1.08;letter-spacing:-.02em;font-weight:800}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--g),var(--g2),#3ff0d8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{max-width:680px;margin:18px auto 0;color:var(--t2);font-size:17px}
+.hero .cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:26px}
+.pills span{font-size:13px;color:var(--t2);border:1px solid var(--gb);background:var(--gl);padding:6px 12px;border-radius:999px}
+.pills span b{color:var(--g)}
+
+section{padding:46px 0}
+.sh{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
+.sh .n{font-family:var(--mono);color:var(--g);font-size:14px}
+.sh h2{font-size:clamp(23px,3.6vw,32px);letter-spacing:-.01em}
+.sub{color:var(--t2);max-width:760px;margin-bottom:24px}
+
+.glass{background:linear-gradient(160deg,var(--gl2),var(--gl));border:1px solid var(--gb);border-radius:var(--r);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:0 24px 60px -30px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.08)}
+
+/* paketi */
+.pk-grp{margin-top:26px}
+.pk-grp h3{font-size:15px;font-family:var(--mono);color:var(--t2);font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.pk{padding:20px;display:flex;flex-direction:column;gap:10px;position:relative}
+.pk .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:var(--gs);border:1px solid rgba(124,255,1,.3)}
+.pk h4{font-size:17px}
+.pk p{color:var(--t2);font-size:14px}
+.pk ul{list-style:none;display:flex;flex-direction:column;gap:5px;font-size:13.5px;color:var(--t2)}
+.pk li::before{content:"✓";color:var(--g);font-weight:700;margin-right:7px}
+.pk .pr{margin-top:auto;padding-top:10px;border-top:1px dashed var(--gb);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pk .pr b{font-size:18px}
+.pk .pr small{display:block;color:var(--t3);font-size:12px;font-weight:400}
+.pk .badge{position:absolute;top:16px;right:16px;font-size:11px;font-family:var(--mono);padding:3px 8px;border-radius:999px;background:var(--gs);color:var(--g);border:1px solid rgba(124,255,1,.35)}
+.note{font-size:13px;color:var(--t3);margin-top:14px}
+
+/* demo */
+.demo{display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:26px;align-items:start}
+.demo.rev{grid-template-columns:392px minmax(0,1fr)}
+.demo.rev .side{order:2}
+.side h3{font-size:22px;margin-bottom:6px}
+.side p{color:var(--t2);margin-bottom:12px}
+.side ol{padding-left:20px;color:var(--t2);font-size:14px;display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.side ol b{color:var(--t)}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;border:1px solid var(--gb);background:var(--gl);margin-bottom:12px}
+.seg button{border:0;background:transparent;padding:8px 12px;border-radius:10px;font-size:13px;font-weight:600;color:var(--t2)}
+.seg button.on{background:var(--g);color:#061000}
+.tip{font-size:12.5px;color:var(--t3);border-left:2px solid var(--g);padding-left:10px;margin-top:10px}
+
+.phone{width:100%;max-width:392px;height:760px;max-height:86vh;margin:0 auto;border-radius:44px;padding:10px;background:linear-gradient(145deg,#2a3036,#0b0e11);box-shadow:0 40px 90px -30px rgba(0,0,0,.95),inset 0 0 0 1.5px rgba(255,255,255,.12);position:relative}
+.screen{color-scheme:light;height:100%;border-radius:35px;overflow:hidden;position:relative;display:flex;flex-direction:column;background:#f4f5f7;color:#151a1f;font-size:14px}
+.screen .notch{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:96px;height:26px;border-radius:20px;background:#000;z-index:5}
+.sbar{height:40px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 4px;font-size:12px;font-weight:700}
+.dtag{position:absolute;top:42px;right:10px;z-index:4;font-size:10px;font-weight:800;letter-spacing:.08em;background:rgba(0,0,0,.72);color:#fff;padding:3px 8px;border-radius:999px}
+.app{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:12px}
+.tabs{flex:none;display:flex;border-top:1px solid #e2e5e9;background:#fff;padding:6px 6px calc(8px + env(safe-area-inset-bottom,0px))}
+.tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:600;color:#7b858f;padding:4px 0;position:relative}
+.tabs button span{font-size:19px;line-height:1}
+.tabs button.on{color:var(--ac)}
+.tabs .dot{position:absolute;top:0;right:22%;min-width:16px;height:16px;border-radius:9px;background:#e5383b;color:#fff;font-size:10px;display:grid;place-items:center;padding:0 4px}
+
+/* unutar telefona — svijetla tema */
+.a-hd{padding:14px 16px 16px;color:#fff;background:var(--ac2)}
+.a-hd .t{font-size:20px;font-weight:800;line-height:1.2}
+.a-hd .s{opacity:.85;font-size:12.5px}
+.a-hd .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.a-hd .row a,.a-hd .row button{flex:1;min-width:0;text-align:center;text-decoration:none;font-size:12.5px;font-weight:700;padding:9px 6px;border-radius:12px;background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.25);color:#fff}
+.open{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-top:8px;background:rgba(255,255,255,.17);padding:3px 9px;border-radius:999px}
+.open i{width:7px;height:7px;border-radius:50%;background:#5dff8b}
+.open.cl i{background:#ff8a8a}
+.pad{padding:14px}
+.card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 6px 18px -10px rgba(0,0,0,.18);margin-bottom:12px}
+.card h5{font-size:15px;margin-bottom:8px}
+.muted{color:#6b757e;font-size:12.5px}
+.ttl{font-size:17px;font-weight:800;margin:4px 2px 10px}
+.fld{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.fld>span{font-size:12px;font-weight:700;color:#4b545c}
+.fld input,.fld select,.fld textarea{width:100%;border:1px solid #d7dce1;background:#fff;border-radius:11px;padding:10px 11px;font-size:14px;color:#151a1f}
+.fld textarea{resize:vertical;min-height:70px}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:2px solid var(--ac);border-color:transparent}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.abtn{display:block;width:100%;border:0;border-radius:13px;padding:12px;font-weight:800;font-size:14.5px;background:var(--ac);color:#fff;text-align:center;text-decoration:none}
+.abtn.ghost{background:#eef0f3;color:#151a1f}
+.abtn:disabled{opacity:.45}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border:1px solid #d7dce1;background:#fff;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700;color:#3a434b}
+.chips button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.chips button:disabled{opacity:.35;text-decoration:line-through}
+.svc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.svc button{border:1px solid #e2e5e9;background:#fff;border-radius:14px;padding:11px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.svc button b{font-size:13px}
+.svc button small{color:#6b757e;font-size:11.5px}
+.svc button.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac) inset}
+.svc button .e{font-size:20px}
+.li{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #eef0f3}
+.li:last-child{border-bottom:0}
+.li .e{width:42px;height:42px;flex:none;border-radius:12px;background:#f0f2f5;display:grid;place-items:center;font-size:22px}
+.li .m{flex:1;min-width:0}
+.li .m b{display:block;font-size:13.5px;line-height:1.25}
+.li .m small{color:#6b757e;font-size:11.5px}
+.li .p{font-weight:800;font-size:13.5px;white-space:nowrap;text-align:right}
+.li .p small{display:block;font-weight:600;font-size:10.5px}
+.st-ok{color:#13a35b}.st-w{color:#d08700}
+.add{border:0;width:32px;height:32px;border-radius:10px;background:var(--ac);color:#fff;font-size:19px;font-weight:700;flex:none;line-height:1}
+.add.in{background:#13a35b}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:28px;height:28px;border-radius:9px;border:0;background:#eef0f3;font-weight:800}
+.bar{position:sticky;bottom:0;margin:0 -14px -12px;padding:10px 14px;background:linear-gradient(transparent,#f4f5f7 30%)}
+.ok-box{text-align:center;padding:26px 14px}
+.ok-box .big{font-size:54px}
+.ok-box h4{font-size:19px;margin:6px 0}
+.code{font-family:var(--mono);font-weight:800;font-size:22px;letter-spacing:.06em;background:#eef0f3;padding:8px 14px;border-radius:12px;display:inline-block;margin:8px 0}
+.steps{display:flex;justify-content:space-between;margin:14px 0 6px;position:relative}
+.steps::before{content:"";position:absolute;left:14px;right:14px;top:13px;height:3px;background:#e2e5e9}
+.steps div{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:#8a939b;width:25%;text-align:center}
+.steps i{width:28px;height:28px;border-radius:50%;background:#e2e5e9;display:grid;place-items:center;font-style:normal;font-size:13px;color:#fff}
+.steps .on{color:#151a1f}.steps .on i{background:var(--ac)}
+.faq details{border-bottom:1px solid #eef0f3;padding:10px 0}
+.faq summary{font-weight:700;font-size:13.5px;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+.faq summary::after{content:"+";color:var(--ac);font-weight:800}
+.faq details[open] summary::after{content:"–"}
+.faq p{color:#5a646d;font-size:13px;margin-top:6px}
+.empty{text-align:center;color:#8a939b;padding:24px 10px;font-size:13px}
+.tagx{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:#eef0f3;color:#4b545c}
+.tagx.n{background:#fff3d6;color:#9a6400}.tagx.c{background:#dff5ea;color:#0d7a43}.tagx.w{background:#e0efff;color:#1a63b5}.tagx.x{background:#ffe1e4;color:#b3202f}
+.mini-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.mini-actions button{border:0;border-radius:9px;padding:6px 10px;font-size:12px;font-weight:700;background:#eef0f3}
+.mini-actions button.pri{background:var(--ac);color:#fff}
+
+/* restoran */
+.r-hero{height:120px;background:linear-gradient(135deg,#4a1d0c,#b5481a 55%,#f0a04b);position:relative;display:flex;align-items:flex-end;padding:12px 16px;color:#fff}
+.r-hero .t{font-size:22px;font-weight:800;line-height:1}
+.r-hero .s{font-size:12px;opacity:.9}
+.r-hero .tbl{position:absolute;top:12px;left:14px;background:rgba(0,0,0,.45);font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px}
+.cats{position:sticky;top:0;z-index:2;background:#f4f5f7;padding:10px 14px 4px}
+.dish{display:flex;gap:11px;padding:12px 0;border-bottom:1px solid #e9ecef}
+.dish .e{width:64px;height:64px;flex:none;border-radius:14px;background:linear-gradient(145deg,#fff4e6,#ffe0c2);display:grid;place-items:center;font-size:32px}
+.dish .m{flex:1;min-width:0}
+.dish .m b{font-size:14px}
+.dish .m p{font-size:12px;color:#6b757e;line-height:1.35;margin:2px 0 6px}
+.dish .m .pp{font-weight:800}
+.dish .r{display:flex;flex-direction:column;justify-content:flex-end}
+.cartbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;border-radius:14px;padding:13px 16px;background:var(--ac);color:#fff;font-weight:800;font-size:14.5px}
+.cartbtn span.n{background:rgba(255,255,255,.25);border-radius:8px;padding:1px 8px}
+.kiosk .dish .e{width:78px;height:78px;font-size:40px}
+.kgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kgrid button{border:2px solid #e2e5e9;background:#fff;border-radius:18px;padding:20px 8px;font-weight:800;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.kgrid button span{font-size:44px}
+.ko{background:#fff;border-radius:14px;padding:12px;margin-bottom:10px;border-left:5px solid #d08700;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.ko.prep{border-left-color:#1a63b5}.ko.done{border-left-color:#13a35b;opacity:.7}.ko.call{border-left-color:#e5383b}
+.ko .h{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.ko ul{list-style:none;margin:6px 0;font-size:13px}
+.ko ul li{padding:2px 0}
+.ko .nt{font-size:12px;color:#9a6400;background:#fff3d6;padding:4px 8px;border-radius:8px}
+.kit{background:#111417;color:#e8eaec;color-scheme:dark}
+.kit .card,.kit .ko{background:#1c2126;color:#e8eaec}
+.kit .muted{color:#9aa3ab}
+.kit .ko .nt{background:#3a2c0c;color:#ffcf6b}
+.kit .mini-actions button{background:#2a3138;color:#e8eaec}
+.kit .mini-actions button.pri{background:var(--ac);color:#fff}
+
+/* QR / NFC */
+.ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.way{padding:20px}
+.way .k{font-family:var(--mono);font-size:12px;color:var(--g)}
+.way h4{font-size:17px;margin:4px 0 8px}
+.way p{color:var(--t2);font-size:14px}
+.way ul{margin:10px 0 0 18px;color:var(--t2);font-size:13.5px;display:flex;flex-direction:column;gap:4px}
+.qrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:18px}
+.qr{padding:16px;text-align:center}
+.qr .box{background:#fff;border-radius:14px;padding:10px;width:170px;height:170px;margin:0 auto 10px}
+.qr .box svg{width:100%;height:100%;display:block}
+.qr b{display:block}
+.qr small{color:var(--t3);font-size:12px;word-break:break-all}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;font-size:13px}
+.flow span{padding:7px 11px;border-radius:11px;border:1px solid var(--gb);background:var(--gl)}
+.flow i{font-style:normal;color:var(--g)}
+
+/* proces */
+.proc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;counter-reset:s}
+.proc div{padding:16px}
+.proc div::before{counter-increment:s;content:"0" counter(s);font-family:var(--mono);color:var(--g);font-size:13px}
+.proc b{display:block;margin:4px 0}
+.proc p{color:var(--t2);font-size:13.5px}
+
+/* formular */
+.wiz{padding:22px;max-width:820px}
+.wsteps{display:flex;gap:6px;margin-bottom:18px}
+.wsteps i{flex:1;height:5px;border-radius:5px;background:var(--gb)}
+.wsteps i.on{background:var(--g)}
+.wiz h3{font-size:20px;margin-bottom:4px}
+.wiz .h{color:var(--t2);font-size:14px;margin-bottom:16px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.opt{position:relative;display:block}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt span{display:flex;flex-direction:column;gap:3px;height:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--gb);background:var(--gl);font-weight:600;font-size:14px;transition:.15s}
+.opt span small{color:var(--t3);font-weight:400;font-size:12px}
+.opt span em{font-style:normal;font-size:22px}
+.opt input:checked+span{border-color:var(--g);background:var(--gs);box-shadow:0 0 0 1px var(--g) inset}
+.opt input:focus-visible+span{outline:2px solid var(--g);outline-offset:2px}
+.wl{display:block;font-size:13px;font-weight:700;color:var(--t2);margin:16px 0 8px}
+.wf{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wf label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--t2);font-weight:600}
+.wf label.full{grid-column:1/-1}
+.wf input,.wf textarea,.wf select{background:rgba(0,0,0,.35);border:1px solid var(--gb);border-radius:12px;padding:11px 12px;font-size:14.5px;color:var(--t);width:100%}
+.wf select option{background:#0b0f13}
+.wf textarea{min-height:110px;resize:vertical}
+.wf input:focus,.wf textarea:focus,.wf select:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px var(--gs)}
+.wnav{display:flex;justify-content:space-between;gap:10px;margin-top:20px}
+.sum{font-size:13.5px;color:var(--t2);background:rgba(0,0,0,.3);border:1px dashed var(--gb2);border-radius:12px;padding:12px;margin-top:14px}
+.sum b{color:var(--t)}
+.msg{margin-top:12px;font-size:14px;min-height:20px}
+.msg.ok{color:var(--g)}.msg.err{color:var(--rd)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+
+footer{border-top:1px solid var(--gb);margin-top:30px;padding:26px 0 40px;text-align:center;color:var(--t3);font-size:13px}
+footer a{color:var(--t2)}
+
+@media (max-width:900px){
+  .demo,.demo.rev{grid-template-columns:1fr}
+  .demo.rev .side{order:0}
+  .phone{height:720px;max-height:82vh}
+}
+@media (max-width:560px){
+  .wf{grid-template-columns:1fr}
+  .hero{padding:44px 0 24px}
+  section{padding:36px 0}
+  .phone{border-radius:38px;padding:8px}
+  .screen{border-radius:31px}
+  header nav a:not(.cta){display:none}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="top"><div class="wrap">
+  <a class="logo" href="../">~/<b>bash</b>lab</a>
+  <nav aria-label="Sekcije">
+    <a href="#paketi">Paketi</a>
+    <a href="#servis">Auto servis</a>
+    <a href="#restoran">Restoran</a>
+    <a href="#qr">QR i NFC</a>
+    <a class="cta" href="#upit">Zatraži ponudu</a>
+  </nav>
+</div></header>
+
+<main>
+<div class="wrap">
+
+<section class="hero">
+  <span class="eyebrow">BASHLAB · APLIKACIJE ZA RADNJE</span>
+  <h1>Aplikacija za tvoju radnju.<br><em>Bez hostinga, radi i bez interneta.</em></h1>
+  <p class="lead">Pravim aplikacije za auto servise, restorane, kafiće i male radnje. Kupci naručuju, pitaju i zakazuju s telefona, a ti sve vidiš na jednom ekranu. Ispod možeš odmah isprobati demo, kao da si tvoj kupac.</p>
+  <div class="cta">
+    <a class="btn pri" href="#servis">▶ Isprobaj demo</a>
+    <a class="btn" href="#upit">Zatraži ponudu</a>
+  </div>
+  <div class="pills">
+    <span><b>✓</b> Bez mjesečnog plaćanja servera</span>
+    <span><b>✓</b> Radi na Androidu i iPhoneu</span>
+    <span><b>✓</b> Bez skidanja iz Play Storea</span>
+    <span><b>✓</b> Lokalno, i kad nestane interneta</span>
+    <span><b>✓</b> Na bosanskom, prilagođeno tvojoj radnji</span>
+  </div>
+</section>
+
+<!-- ================= PAKETI ================= -->
+<section id="paketi">
+  <div class="sh"><span class="n">01.</span><h2>Šta mogu napraviti</h2></div>
+  <p class="sub">Svaki paket je gotova aplikacija s tvojim imenom, logom, bojama i cijenama. Kupci je otvore preko linka, QR koda ili NFC naljepnice i mogu je dodati na početni ekran telefona kao pravu aplikaciju.</p>
+
+  <div class="pk-grp">
+    <h3>🔧 Auto servis i auto dijelovi</h3>
+    <div class="pk-grid">
+      <article class="pk glass"><span class="badge">NAJTRAŽENIJE</span>
+        <div class="ic">🔧</div><h4>Aplikacija za servis</h4>
+        <p>Kupac sam zakaže termin, upiše svoj auto i prati dokle je popravka.</p>
+        <ul><li>Zakazivanje termina po satima</li><li>Provjera statusa popravke kodom</li><li>Pitanja majstoru, može i sa slikom</li><li>Ekran za majstora s narudžbama</li></ul>
+        <div class="pr"><div><b>od 400 KM</b><small>+ održavanje od 20 KM/mj.</small></div><button class="btn sm" data-ask="servis" data-pk="Aplikacija za servis">Zatraži</button></div>
+      </article>
+      <article class="pk glass">
+        <div class="ic">⚙️</div><h4>Dijelovi za auto</h4>
+        <p>Kupac izabere marku, model, godište i motor i vidi dijelove koji odgovaraju, s cijenom i stanjem.</p>
+        <ul><li>Pretraga po autu ili broju šasije</li><li>Na stanju / stiže za 1–2 dana</li><li>Narudžba s ugradnjom ili bez</li><li>Ti mijenjaš cijene sam</li></ul>
+        <div class="pr"><div><b>od 300 KM</b><small>uz aplikaciju za servis</small></div><button class="btn sm" data-ask="servis" data-pk="Dijelovi za auto">Zatraži</button></div>
+      </article>
+      <article class="pk glass">
+        <div class="ic">📍</div><h4>Google Maps i stranica</h4>
+        <p>Sredim ti profil na Google Mapsu da te ljudi nađu, sa slikama, radnim vremenom i linkom na aplikaciju.</p>
+        <ul><li>Profil na Google Mapsu sa slikama</li><li>Navigacija do radnje jednim klikom</li><li>Dugmad za poziv i Viber</li><li>Kratka stranica radnje</li></ul>
+        <div class="pr"><div><b>od 80 KM</b><small>jednokratno</small></div><button class="btn sm" data-ask="servis" data-pk="Google Maps i stranica">Zatraži</button></div>
+      </article>
+    </div>
+  </div>
+
+  <div class="pk-grp">
+    <h3>🍽️ Restorani, kafići i brza hrana</h3>
+    <div class="pk-grid">
+      <article class="pk glass">
+        <div class="ic">📱</div><h4>QR meni</h4>
+        <p>Samo meni na telefonu gosta. Skenira QR kod ili prisloni telefon na NFC naljepnicu i vidi meni sa slikama i cijenama.</p>
+        <ul><li>Meni sa slikama i alergenima</li><li>Ti sam mijenjaš cijene i jela</li><li>QR i NFC naljepnice za stolove</li><li>Bosanski, njemački i engleski</li></ul>
+        <div class="pr"><div><b>od 150 KM</b><small>jednokratno</small></div><button class="btn sm" data-ask="restoran" data-pk="QR meni">Zatraži</button></div>
+      </article>
+      <article class="pk glass"><span class="badge">PREPORUKA</span>
+        <div class="ic">🛎️</div><h4>Naručivanje za stolom</h4>
+        <p>Gost naruči sa svog telefona, narudžba stiže direktno u kuhinju i za šank, a gost vidi kad je gotovo.</p>
+        <ul><li>Broj stola iz QR koda</li><li>Ekran za kuhinju i šank</li><li>Pozovi konobara / račun molim</li><li>Narudžbe i van lokala (za ponijeti)</li></ul>
+        <div class="pr"><div><b>od 450 KM</b><small>+ održavanje od 25 KM/mj.</small></div><button class="btn sm" data-ask="restoran" data-pk="Naručivanje za stolom">Zatraži</button></div>
+      </article>
+      <article class="pk glass">
+        <div class="ic">🖥️</div><h4>Lokalni sistem i kiosk</h4>
+        <p>Kao u velikim lancima brze hrane: kiosk na ulazu, ekran u kuhinji, a sve radi preko WiFi-ja u lokalu, i bez interneta.</p>
+        <ul><li>Mali server u lokalu</li><li>Spoji se na WiFi i meni se sam otvori</li><li>Kiosk s brojem narudžbe</li><li>Online narudžbe izvana, kad ima interneta</li></ul>
+        <div class="pr"><div><b>od 800 KM</b><small>+ oprema po dogovoru</small></div><button class="btn sm" data-ask="restoran" data-pk="Lokalni sistem i kiosk">Zatraži</button></div>
+      </article>
+    </div>
+  </div>
+  <p class="note">Cijene su okvirne. Tačnu cijenu dobiješ u ponudi, zavisno od toga šta ti treba. Tablete, printere i NFC naljepnice mogu nabaviti ja ili ti.</p>
+</section>
+
+<!-- ================= DEMO: AUTO SERVIS ================= -->
+<section id="servis">
+  <div class="sh"><span class="n">02.</span><h2>Demo: auto servis</h2></div>
+  <div class="demo">
+    <div class="side">
+      <h3>Isprobaj kao kupac</h3>
+      <p>Ovo je izmišljeni servis „Auto Centar Mejdan“. Sve što klikneš ostaje samo u tvom pregledniku.</p>
+      <ol>
+        <li><b>Dijelovi</b>: izaberi svoj auto, dodaj dio u korpu i naruči ga.</li>
+        <li><b>Termin</b>: izaberi uslugu, dan i sat i zakaži servis.</li>
+        <li><b>Pitaj</b>: pošalji pitanje majstoru.</li>
+        <li>Prebaci na <b>Ekran majstora</b> i potvrdi termin, pa se vrati na <b>Početnu</b> i provjeri status svojim kodom.</li>
+      </ol>
+      <div class="seg" role="group" aria-label="Pogled"><button class="on" data-sv="kupac">📱 Kupac</button><button data-sv="majstor">🧰 Ekran majstora</button></div>
+      <p class="tip">Ekran majstora otvara se na tabletu ili telefonu u radnji. Kad stigne nova narudžba ili termin, oglasi se zvukom.</p>
+    </div>
+    <div class="phone"><div class="screen" id="svScreen" style="--ac:#0a66ff;--ac2:linear-gradient(140deg,#0a3a8c,#0a66ff)">
+      <div class="notch"></div>
+      <div class="sbar"><span id="clk1">9:41</span><span>●●● 5G</span></div>
+      <span class="dtag">DEMO</span>
+      <div class="app" id="svApp"></div>
+      <nav class="tabs" id="svTabs"></nav>
+    </div></div>
+  </div>
+</section>
+
+<!-- ================= DEMO: RESTORAN ================= -->
+<section id="restoran">
+  <div class="sh"><span class="n">03.</span><h2>Demo: restoran</h2></div>
+  <div class="demo rev">
+    <div class="phone"><div class="screen" id="rsScreen" style="--ac:#d9480f">
+      <div class="notch"></div>
+      <div class="sbar"><span id="clk2">9:41</span><span>●●● WiFi</span></div>
+      <span class="dtag">DEMO</span>
+      <div class="app" id="rsApp"></div>
+    </div></div>
+    <div class="side">
+      <h3>Jedna aplikacija, četiri načina</h3>
+      <p>Izmišljeni restoran „Bistro Kapija“. Izaberi kako ga gost koristi:</p>
+      <div class="seg" role="group" aria-label="Način"><button class="on" data-rm="sto">🛎️ Za stolom</button><button data-rm="meni">📱 Samo meni</button><button data-rm="kiosk">🖥️ Kiosk</button><button data-rm="kuhinja">👨‍🍳 Kuhinja</button></div>
+      <ol>
+        <li><b>Za stolom</b>: gost skenira QR na stolu 5, naruči i prati narudžbu.</li>
+        <li><b>Samo meni</b>: najjeftinija varijanta, samo pregled jela i cijena.</li>
+        <li><b>Kiosk</b>: veliki ekran na ulazu, „jedem ovdje“ ili „za ponijeti“, broj narudžbe.</li>
+        <li><b>Kuhinja</b>: ovdje stižu sve narudžbe. Klikni „U pripremi“ i „Gotovo“, pa se vrati na gosta.</li>
+      </ol>
+      <p class="tip">Savjet: otvori ovu stranicu u dvije kartice, u jednoj gost, u drugoj kuhinja. Narudžba se pojavi odmah, kao na dva uređaja u lokalu.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= QR / NFC ================= -->
+<section id="qr">
+  <div class="sh"><span class="n">04.</span><h2>QR, NFC i lokalni server</h2></div>
+  <p class="sub">Za restorane i kafiće postoje tri načina da gost otvori meni. Može i kombinacija.</p>
+  <div class="ways">
+    <div class="way glass"><div class="k">NAČIN 1 · ONLINE</div><h4>QR kod na stolu</h4>
+      <p>Gost skenira kod kamerom i meni se otvori u pregledniku. Treba mu internet, ali ti ne plaćaš hosting.</p>
+      <ul><li>Najjeftinije i najbrže</li><li>Svaki sto ima svoj kod, pa znaš odakle je narudžba</li><li>Radi i za narudžbe izvan lokala</li></ul></div>
+    <div class="way glass"><div class="k">NAČIN 2 · LOKALNO</div><h4>Spoji se na WiFi, meni se sam otvori</h4>
+      <p>U lokalu stoji mali server (stari laptop, tablet ili mini računar). Gost skenira WiFi QR kod, telefon se spoji na mrežu „Bistro-Gosti“ i meni iskoči sam, kao prijava na WiFi u hotelu.</p>
+      <ul><li>Radi i kad nestane interneta</li><li>Narudžbe idu direktno u kuhinju, bez servera na internetu</li><li>Gost ne mora ništa instalirati</li></ul></div>
+    <div class="way glass"><div class="k">NAČIN 3 · NFC</div><h4>Prisloni telefon na sto</h4>
+      <p>Mala NFC naljepnica ispod QR koda. Gost samo prisloni telefon i meni se otvori, bez skeniranja.</p>
+      <ul><li>Radi na većini Android telefona i novijim iPhoneima</li><li>Naljepnica košta par KM</li><li>Isti link kao QR, pa se uvijek oba stavljaju zajedno</li></ul></div>
+  </div>
+  <div class="flow" aria-label="Kako ide lokalna narudžba"><span>📱 Gost</span><i>→</i><span>📶 WiFi u lokalu</span><i>→</i><span>🖥️ Mali server</span><i>→</i><span>👨‍🍳 Ekran u kuhinji</span><i>→</i><span>🔔 „Gotovo“ na telefonu gosta</span></div>
+  <div class="qrs">
+    <div class="qr glass"><div class="box" id="qr1"></div><b>Meni za sto 5</b><small>Skeniraj telefonom i otvori demo</small></div>
+    <div class="qr glass"><div class="box" id="qr2"></div><b>WiFi „Bistro-Gosti“</b><small>Primjer: ovaj kod spaja telefon na WiFi</small></div>
+    <div class="qr glass"><div class="box" id="qr3"></div><b>Auto Centar demo</b><small>Kupac ga skenira s plakata ili vizitke</small></div>
+  </div>
+</section>
+
+<!-- ================= PROCES ================= -->
+<section id="kako">
+  <div class="sh"><span class="n">05.</span><h2>Kako radimo</h2></div>
+  <div class="proc">
+    <div class="glass"><b>Upit</b><p>Popuniš formular ispod ili mi pišeš na Instagram.</p></div>
+    <div class="glass"><b>Ponuda</b><p>Dobiješ tačnu cijenu, rok i demo s tvojim imenom.</p></div>
+    <div class="glass"><b>Avans</b><p>Dogovor na papiru i avans od 30–50%.</p></div>
+    <div class="glass"><b>Izrada</b><p>Gledaš kako napreduje i kažeš šta da se promijeni.</p></div>
+    <div class="glass"><b>Predaja</b><p>Postavim sve u radnji, pokažem osoblju, plaćaš ostatak uz račun.</p></div>
+    <div class="glass"><b>Održavanje</b><p>Izmjene, nova jela i cijene, pomoć kad zatreba.</p></div>
+  </div>
+</section>
+
+<!-- ================= FORMULAR ================= -->
+<section id="upit">
+  <div class="sh"><span class="n">06.</span><h2>Zatraži ponudu</h2></div>
+  <p class="sub">Četiri kratka koraka. Odgovorim ti u roku od 24 sata.</p>
+  <form class="wiz glass" id="wiz" novalidate>
+    <div class="wsteps" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+
+    <div class="ws" data-s="1">
+      <h3>Kakvu radnju imaš?</h3><p class="h">Izaberi ono što ti je najbliže.</p>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="radnja" value="Auto servis / dijelovi" checked><span><em>🔧</em>Auto servis / dijelovi<small>mehaničar, vulkanizer, auto dijelovi</small></span></label>
+        <label class="opt"><input type="radio" name="radnja" value="Restoran / kafić"><span><em>🍽️</em>Restoran / kafić<small>restoran, kafić, brza hrana, pekara</small></span></label>
+        <label class="opt"><input type="radio" name="radnja" value="Prodavnica"><span><em>🛒</em>Prodavnica<small>shop, butik, market</small></span></label>
+        <label class="opt"><input type="radio" name="radnja" value="Nešto drugo"><span><em>💡</em>Nešto drugo<small>frizer, salon, usluge…</small></span></label>
+      </div>
+    </div>
+
+    <div class="ws" data-s="2" hidden>
+      <h3>Šta ti treba?</h3><p class="h">Možeš izabrati više stvari.</p>
+      <div class="opts" id="featOpts"></div>
+    </div>
+
+    <div class="ws" data-s="3" hidden>
+      <h3>Kako da radi?</h3><p class="h">Nije problem ako još ne znaš, dogovorićemo se.</p>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="nacin" value="Online (preko linka i QR koda)" checked><span><em>🌐</em>Online<small>preko linka i QR koda</small></span></label>
+        <label class="opt"><input type="radio" name="nacin" value="Lokalno, bez interneta"><span><em>📶</em>Lokalno<small>preko WiFi-ja u radnji, bez interneta</small></span></label>
+        <label class="opt"><input type="radio" name="nacin" value="Oboje"><span><em>🔁</em>Oboje<small>lokalno u radnji + online izvana</small></span></label>
+        <label class="opt"><input type="radio" name="nacin" value="Ne znam, savjetuj me"><span><em>🤔</em>Ne znam<small>savjetuj me</small></span></label>
+      </div>
+      <span class="wl">Oprema koju već imaš ili trebaš</span>
+      <div class="opts">
+        <label class="opt"><input type="checkbox" name="oprema" value="Tablet"><span>📲 Tablet</span></label>
+        <label class="opt"><input type="checkbox" name="oprema" value="Printer za račune"><span>🧾 Printer za račune</span></label>
+        <label class="opt"><input type="checkbox" name="oprema" value="NFC naljepnice"><span>📡 NFC naljepnice</span></label>
+        <label class="opt"><input type="checkbox" name="oprema" value="Kiosk ekran"><span>🖥️ Kiosk ekran</span></label>
+      </div>
+      <span class="wl">Kada ti treba?</span>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="rok" value="Što prije"><span>⚡ Što prije</span></label>
+        <label class="opt"><input type="radio" name="rok" value="Za mjesec dana" checked><span>📅 Za mjesec dana</span></label>
+        <label class="opt"><input type="radio" name="rok" value="Nije hitno"><span>🕊️ Nije hitno</span></label>
+      </div>
+    </div>
+
+    <div class="ws" data-s="4" hidden>
+      <h3>Tvoji podaci</h3><p class="h">Da ti mogu poslati ponudu.</p>
+      <div class="wf">
+        <label>Ime i prezime<input name="ime" autocomplete="name" maxlength="80"></label>
+        <label>Naziv radnje<input name="firma" autocomplete="organization" maxlength="100"></label>
+        <label>Grad<input name="grad" autocomplete="address-level2" maxlength="60" placeholder="npr. Tuzla"></label>
+        <label>Telefon, Viber ili email *<input name="kontakt" required maxlength="120" placeholder="+387 6x xxx xxx"></label>
+        <label class="full">Poruka<textarea name="poruka" maxlength="3000" placeholder="Opiši ukratko radnju i šta ti treba…"></textarea></label>
+      </div>
+      <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="sum" id="sum"></div>
+      <p style="font-size:12px;color:var(--t3);margin-top:10px">Podaci idu preko servisa FormSubmit na moj email i koristim ih samo za odgovor na upit. <a href="../datenschutz.html">Privatnost</a></p>
+    </div>
+
+    <div class="wnav">
+      <button type="button" class="btn" id="wBack" hidden>← Nazad</button>
+      <button type="button" class="btn pri" id="wNext" style="margin-left:auto">Dalje →</button>
+      <button type="submit" class="btn pri" id="wSend" hidden style="margin-left:auto">✉ Pošalji upit</button>
+    </div>
+    <div class="msg" id="wMsg" role="status" aria-live="polite"></div>
+  </form>
+</section>
+
+</div>
+</main>
+
+<footer><div class="wrap">
+  © <span id="yr"></span> <b>bashlab</b> · Anel (Basa) · <a href="https://instagram.com/basa.gtm" target="_blank" rel="noopener">Instagram @basa.gtm</a> · <a href="mailto:basagtm@gmail.com">basagtm@gmail.com</a><br>
+  <a href="../">Početna</a> · <a href="../impressum.html">Impressum</a> · <a href="../datenschutz.html">Datenschutz · Privatnost</a><br>
+  <span style="font-size:12px">„Auto Centar Mejdan“ i „Bistro Kapija“ su izmišljene radnje za demo.</span>
+</div></footer>
+
+<script src="../assets/vendor/qrcode.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const km = n => n.toFixed(2).replace('.', ',') + ' KM';
+const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+const now = () => new Date();
+const hm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+$('#yr').textContent = now().getFullYear();
+const tick = () => { const t = hm(now()); $('#clk1').textContent = t; $('#clk2').textContent = t; };
+tick(); setInterval(tick, 20000);
+
+/* ---------- zajedničko stanje demoa (lokalno + između kartica) ---------- */
+const KEY = 'bashlab-ponuda-demo-v1';
+const fresh = () => ({ seq: 40, bookings: [], parts: [], questions: [], orders: [], calls: [] });
+let S = fresh();
+try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x && x.seq) S = Object.assign(fresh(), x); } catch (e) {}
+let bc = null; try { bc = new BroadcastChannel('bashlab-ponuda'); } catch (e) {}
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  try { bc && bc.postMessage('u'); } catch (e) {}
+}
+function synced(){ try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x) S = Object.assign(fresh(), x); } catch (e) {} svRender(); rsRender(); }
+if (bc) bc.onmessage = () => { beep(); synced(); };
+addEventListener('storage', e => { if (e.key === KEY && !bc) synced(); });
+let actx = null;
+function beep(){
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = 880; g.gain.setValueAtTime(.06, actx.currentTime); g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + .25);
+    o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + .26); } catch (e) {}
+}
+const newId = p => { S.seq++; return p + '-' + (1000 + (S.seq * 37) % 9000); };
+
+/* =====================================================================
+   AUTO SERVIS
+   ===================================================================== */
+const CARS = {
+  'Volkswagen': { 'Golf 7 (2012–2020)': ['1.6 TDI', '2.0 TDI', '1.4 TSI'], 'Golf 5 (2003–2008)': ['1.9 TDI', '2.0 TDI', '1.6 benzin'], 'Passat B8 (2014–2023)': ['1.6 TDI', '2.0 TDI'], 'Passat B6 (2005–2010)': ['1.9 TDI', '2.0 TDI'] },
+  'Škoda': { 'Octavia 3 (2013–2020)': ['1.6 TDI', '2.0 TDI', '1.4 TSI'], 'Fabia 2 (2007–2014)': ['1.2 benzin', '1.6 TDI'] },
+  'Audi': { 'A4 B8 (2007–2015)': ['2.0 TDI', '1.8 TFSI'], 'A3 8P (2003–2012)': ['1.9 TDI', '2.0 TDI'] },
+  'BMW': { 'Serija 3 F30 (2011–2019)': ['318d', '320d'], 'Serija 5 E60 (2003–2010)': ['520d', '530d'] },
+  'Mercedes-Benz': { 'C klasa W204 (2007–2014)': ['C 200 CDI', 'C 220 CDI'] },
+  'Opel': { 'Astra J (2009–2015)': ['1.7 CDTI', '1.4 Turbo'] },
+  'Renault': { 'Megane 3 (2008–2016)': ['1.5 dCi', '1.6 benzin'] },
+  'Peugeot': { '308 (2013–2021)': ['1.6 HDi', '1.2 PureTech'] }
+};
+const isDiesel = e => /TDI|CDTI|dCi|HDi|CDI|\d{3}d/.test(e);
+const PARTS = [
+  ['Filteri', '🛢️', 'Filter ulja', 'Mann-Filter', 18],
+  ['Filteri', '💨', 'Filter zraka', 'Mann-Filter', 26],
+  ['Filteri', '❄️', 'Filter kabine (polenski)', 'Bosch', 22],
+  ['Filteri', '⛽', 'Filter goriva', 'Bosch', 39, 'd'],
+  ['Kočnice', '🛑', 'Prednje kočione pločice', 'Brembo', 76],
+  ['Kočnice', '💿', 'Prednji diskovi (par)', 'Brembo', 165],
+  ['Kočnice', '🛑', 'Zadnje kočione pločice', 'TRW', 62],
+  ['Ulje', '🧴', 'Motorno ulje 5W-30, 5 L', 'Castrol', 86],
+  ['Ulje', '🧴', 'Ulje mjenjača, 1 L', 'Febi', 24],
+  ['Elektrika', '🔋', 'Akumulator 74 Ah', 'Varta', 215],
+  ['Elektrika', '⚡', 'Svjećice (komplet)', 'NGK', 52, 'b'],
+  ['Elektrika', '🔥', 'Grijači (komplet)', 'Bosch', 96, 'd'],
+  ['Ostalo', '🌧️', 'Metlice brisača (par)', 'Bosch', 36],
+  ['Ostalo', '⚙️', 'Set zupčastog remena + pumpa', 'INA', 345],
+  ['Ostalo', '🔩', 'Set kvačila', 'LuK', 485]
+];
+const PCATS = ['Sve', 'Filteri', 'Kočnice', 'Ulje', 'Elektrika', 'Ostalo'];
+const MAKEF = { 'BMW': 1.3, 'Mercedes-Benz': 1.32, 'Audi': 1.22 };
+const SERV = [
+  ['🛢️', 'Mali servis', 'ulje i filteri', 60, 'od 50 KM'],
+  ['🧰', 'Veliki servis', 'remen, pumpa, filteri', 240, 'od 250 KM'],
+  ['🛑', 'Kočnice', 'pločice i diskovi', 90, 'od 40 KM'],
+  ['💻', 'Dijagnostika', 'čitanje grešaka', 30, '30 KM'],
+  ['❄️', 'Klima', 'punjenje i dezinfekcija', 60, 'od 70 KM'],
+  ['🛞', 'Gume', 'zamjena i balans', 45, 'od 30 KM']
+];
+const SLOTS = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00'];
+const DAYN = ['Ned', 'Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub'];
+function workDays(){
+  const out = [], d = now(); d.setHours(12, 0, 0, 0);
+  while (out.length < 8) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0) out.push(new Date(d)); }
+  return out;
+}
+const dkey = d => d.toISOString().slice(0, 10);
+const dlabel = d => DAYN[d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.';
+function taken(day, slot){
+  const dd = new Date(day + 'T12:00:00');
+  if (dd.getDay() === 6 && slot >= '13:00') return true; // subota do 13h
+  if (S.bookings.some(b => b.day === day && b.slot === slot && b.st !== 'x')) return true;
+  return hash(day + slot) % 3 === 0;
+}
+
+const SV = { view: 'kupac', tab: 'home', make: '', model: '', eng: '', vin: '', pcat: 'Sve', cart: {}, ugradnja: true, done: null,
+  svc: 0, day: '', slot: '', bdone: null, qdone: false, check: '', checked: false };
+
+const BST = { n: ['Na čekanju', 'n'], c: ['Potvrđen', 'c'], w: ['U radu', 'w'], d: ['Gotovo, auto čeka', 'c'], x: ['Otkazan', 'x'] };
+function carStr(){ return SV.make && SV.model ? `${SV.make} ${SV.model.replace(/\s*\(.*\)/, '')}${SV.eng ? ' ' + SV.eng : ''}` : ''; }
+function partsFor(){
+  if (!SV.eng) return [];
+  const f = MAKEF[SV.make] || 1, dz = isDiesel(SV.eng);
+  return PARTS.map((p, i) => ({ i, cat: p[0], e: p[1], name: p[2], brand: p[3], price: Math.round(p[4] * f * (0.92 + (hash(SV.model + p[2]) % 17) / 100)) , only: p[5],
+    stock: hash(SV.eng + SV.model + p[2]) % 4 !== 0 }))
+    .filter(p => !p.only || (p.only === 'd' ? dz : !dz));
+}
+
+function svHome(){
+  const h = now().getHours(), d = now().getDay(), open = d !== 0 && h >= 8 && h < (d === 6 ? 13 : 17);
+  const res = SV.checked && SV.check ? (S.bookings.find(k => k.id === SV.check) || 'none') : null;
+  let resHtml = '';
+  if (res === 'none') resHtml = `<p class="muted" style="margin-top:8px">Nema termina s tim kodom. Probaj kod koji si dobio nakon zakazivanja.</p>`;
+  else if (res) {
+    const order = ['n', 'c', 'w', 'd'], idx = res.st === 'x' ? -1 : order.indexOf(res.st);
+    resHtml = res.st === 'x' ? `<p style="margin-top:8px"><span class="tagx x">Otkazan</span> Majstor je otkazao termin. Javi se na telefon.</p>` :
+      `<div class="steps">${['Primljen', 'Potvrđen', 'U radu', 'Gotovo'].map((l, i) => `<div class="${i <= idx ? 'on' : ''}"><i>${i <= idx ? '✓' : i + 1}</i>${l}</div>`).join('')}</div>
+       <p class="muted">${esc(res.car || 'Auto')} · ${esc(SERV[res.svc][1])} · ${esc(dlabel(new Date(res.day + 'T12:00:00')))} u ${res.slot}</p>`;
+  }
+  const mine = S.bookings.filter(b => b.mine).slice(-2).reverse();
+  return `<div class="a-hd"><div class="t">Auto Centar Mejdan</div><div class="s">Servis i auto dijelovi · Tuzla</div>
+    <span class="open ${open ? '' : 'cl'}"><i></i>${open ? 'Otvoreno sada' : 'Trenutno zatvoreno'} · Pon–Pet 8–17, Sub 8–13</span>
+    <div class="row"><a href="#" data-x="call">📞 Pozovi</a><a href="https://www.google.com/maps/search/?api=1&query=Tuzla" target="_blank" rel="noopener">🧭 Navigacija</a><a href="#" data-x="viber">💬 Viber</a></div></div>
+  <div class="pad">
+    <div class="card"><h5>🔎 Provjeri status popravke</h5>
+      <div style="display:flex;gap:8px"><input id="svCheck" placeholder="Kod, npr. AC-1234" value="${esc(SV.check)}" style="flex:1;min-width:0;background:#fff;color:#151a1f;border:1px solid #d7dce1;border-radius:11px;padding:10px;font-size:14px;text-transform:uppercase"><button class="abtn" style="width:auto;padding:10px 14px" data-x="check">Provjeri</button></div>
+      ${mine.length ? `<div class="chips" style="margin-top:8px">${mine.map(b => `<button data-x="mycode" data-c="${b.id}">Moj kod: ${b.id}</button>`).join('')}</div>` : ''}
+      ${resHtml}</div>
+    <div class="ttl">Usluge</div>
+    <div class="svc">${SERV.map((s, i) => `<button data-x="pick-svc" data-i="${i}"><span class="e">${s[0]}</span><b>${s[1]}</b><small>${s[2]} · ${s[4]}</small></button>`).join('')}</div>
+    <div class="card" style="margin-top:12px;display:flex;gap:12px;align-items:center"><span style="font-size:30px">⚙️</span><div style="flex:1"><b>Treba ti dio?</b><div class="muted">Izaberi auto i vidi šta imamo na stanju.</div></div><button class="abtn" style="width:auto;padding:9px 12px" data-x="tab" data-t="parts">Dijelovi</button></div>
+  </div>`;
+}
+
+function svParts(){
+  if (SV.done) return `<div class="ok-box"><div class="big">📦</div><h4>Narudžba poslana!</h4><p class="muted">Broj narudžbe</p><div class="code">${SV.done}</div>
+    <p class="muted" style="margin:6px 0 16px">Javićemo ti se kad dijelovi budu spremni${SV.ugradnja ? ' i dogovoriti termin za ugradnju' : ''}.</p>
+    <button class="abtn" data-x="parts-again">Nazad na dijelove</button></div>`;
+  const makes = Object.keys(CARS), models = SV.make ? Object.keys(CARS[SV.make]) : [], engs = SV.model ? CARS[SV.make][SV.model] : [];
+  const list = partsFor().filter(p => SV.pcat === 'Sve' || p.cat === SV.pcat);
+  const cartN = Object.values(SV.cart).reduce((a, b) => a + b, 0);
+  const all = partsFor(), total = Object.entries(SV.cart).reduce((a, [i, q]) => { const p = all.find(x => x.i == i); return a + (p ? p.price * q : 0); }, 0);
+  return `<div class="pad">
+    <div class="ttl">Dijelovi za tvoj auto</div>
+    <div class="card">
+      <div class="fld"><span>Marka</span><select data-f="make"><option value="">Izaberi marku</option>${makes.map(m => `<option ${m === SV.make ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div>
+      <div class="two"><div class="fld"><span>Model i godište</span><select data-f="model" ${SV.make ? '' : 'disabled'}><option value="">Model</option>${models.map(m => `<option ${m === SV.model ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div>
+      <div class="fld"><span>Motor</span><select data-f="eng" ${SV.model ? '' : 'disabled'}><option value="">Motor</option>${engs.map(m => `<option ${m === SV.eng ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div></div>
+      <div class="fld" style="margin:0"><span>ili broj šasije (VIN), majstor provjeri</span><input data-f="vin" maxlength="17" placeholder="npr. WVWZZZ1KZ6W000000" value="${esc(SV.vin)}" style="text-transform:uppercase"></div>
+    </div>
+    ${!SV.eng ? `<div class="empty">🚗 Izaberi marku, model i motor da vidiš dijelove.${SV.vin.length >= 11 ? `<br><br><button class="abtn" style="width:auto;display:inline-block;padding:9px 14px" data-x="vin-ask">Pošalji VIN majstoru</button>` : ''}</div>` : `
+    <div class="chips">${PCATS.map(c => `<button class="${c === SV.pcat ? 'on' : ''}" data-x="pcat" data-c="${c}">${c}</button>`).join('')}</div>
+    <div class="card" style="padding:4px 14px">${list.map(p => `<div class="li"><div class="e">${p.e}</div><div class="m"><b>${esc(p.name)}</b><small>${esc(p.brand)} · <span class="${p.stock ? 'st-ok' : 'st-w'}">${p.stock ? '● Na stanju' : '● Stiže za 1–2 dana'}</span></small></div>
+      <div class="p">${km(p.price)}</div><button class="add ${SV.cart[p.i] ? 'in' : ''}" data-x="cart" data-i="${p.i}" aria-label="Dodaj">${SV.cart[p.i] ? '✓' : '+'}</button></div>`).join('')}</div>
+    ${cartN ? `<div class="bar"><div class="card" style="margin:0 0 8px">
+        <label style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600"><input type="checkbox" data-f="ugr" ${SV.ugradnja ? 'checked' : ''}> Želim ugradnju u servisu</label></div>
+      <button class="cartbtn" data-x="order-parts"><span class="n">${cartN}</span><span>Naruči dijelove</span><span>${km(total)}</span></button></div>` : ''}`}
+  </div>`;
+}
+
+function svBook(){
+  if (SV.bdone) return `<div class="ok-box"><div class="big">📅</div><h4>Termin zakazan!</h4><p class="muted">Tvoj kod za provjeru statusa</p><div class="code">${SV.bdone}</div>
+    <p class="muted" style="margin:6px 0 16px">Majstor će potvrditi termin porukom. Status možeš pratiti na početnoj.</p>
+    <button class="abtn" data-x="see-status">Prati status</button><div style="height:8px"></div><button class="abtn ghost" data-x="book-again">Novi termin</button></div>`;
+  const days = workDays();
+  if (!SV.day) SV.day = dkey(days[0]);
+  const free = SLOTS.filter(s => !taken(SV.day, s)).length;
+  return `<div class="pad">
+    <div class="ttl">Zakaži servis</div>
+    <div class="svc" style="margin-bottom:12px">${SERV.map((s, i) => `<button class="${i === SV.svc ? 'on' : ''}" data-x="svc" data-i="${i}"><span class="e">${s[0]}</span><b>${s[1]}</b><small>${s[3] >= 60 ? (s[3] / 60).toFixed(s[3] % 60 ? 1 : 0).replace('.', ',') + ' h' : s[3] + ' min'} · ${s[4]}</small></button>`).join('')}</div>
+    <div class="ttl" style="font-size:15px">Dan</div>
+    <div class="chips">${days.map(d => `<button class="${dkey(d) === SV.day ? 'on' : ''}" data-x="day" data-d="${dkey(d)}">${dlabel(d)}</button>`).join('')}</div>
+    <div class="ttl" style="font-size:15px">Vrijeme <span class="muted">· ${free} slobodno</span></div>
+    <div class="chips" style="flex-wrap:wrap">${SLOTS.map(s => `<button class="${s === SV.slot ? 'on' : ''}" data-x="slot" data-s="${s}" ${taken(SV.day, s) ? 'disabled' : ''}>${s}</button>`).join('')}</div>
+    <div class="card" style="margin-top:6px">
+      <div class="fld"><span>Auto</span><input id="bCar" maxlength="60" placeholder="npr. VW Golf 7 2.0 TDI" value="${esc(carStr())}"></div>
+      <div class="two"><div class="fld"><span>Ime</span><input id="bName" maxlength="40" placeholder="Ime"></div><div class="fld"><span>Telefon</span><input id="bTel" maxlength="20" inputmode="tel" placeholder="06x xxx xxx"></div></div>
+      <div class="fld" style="margin:0"><span>Napomena</span><input id="bNote" maxlength="120" placeholder="npr. lupka nešto naprijed lijevo"></div>
+    </div>
+    <button class="abtn" data-x="book" ${SV.slot ? '' : 'disabled'}>${SV.slot ? `Zakaži · ${dlabel(new Date(SV.day + 'T12:00:00'))} u ${SV.slot}` : 'Izaberi vrijeme'}</button>
+  </div>`;
+}
+
+function svAsk(){
+  if (SV.qdone) return `<div class="ok-box"><div class="big">💬</div><h4>Pitanje poslano</h4><p class="muted" style="margin-bottom:16px">Majstor odgovara obično u roku od sat vremena, u radno vrijeme.</p><button class="abtn" data-x="ask-again">Novo pitanje</button></div>`;
+  return `<div class="pad">
+    <div class="ttl">Pitaj majstora</div>
+    <div class="card">
+      <div class="fld"><span>Auto</span><input id="qCar" maxlength="60" value="${esc(carStr())}" placeholder="npr. Passat B6 1.9 TDI"></div>
+      <div class="fld"><span>Pitanje</span><textarea id="qTxt" maxlength="600" placeholder="npr. Pali se lampica motora i gubi snagu, koliko bi koštala dijagnostika?"></textarea></div>
+      <div class="fld"><span>Slika (nije obavezno)</span><input id="qImg" type="file" accept="image/*"></div>
+      <div class="fld" style="margin:0"><span>Telefon ili Viber za odgovor</span><input id="qTel" maxlength="20" inputmode="tel" placeholder="06x xxx xxx"></div>
+    </div>
+    <button class="abtn" data-x="ask">Pošalji pitanje</button>
+    <div class="card faq" style="margin-top:12px"><h5>Česta pitanja</h5>
+      <details><summary>Mogu li donijeti svoje dijelove?</summary><p>Možeš. Ugradnju naplaćujemo po važećem cjenovniku, a garanciju na dio daje prodavač.</p></details>
+      <details><summary>Koliko traje mali servis?</summary><p>Oko sat vremena. Možeš sačekati u radnji uz kafu.</p></details>
+      <details><summary>Da li primate kartice?</summary><p>Da, gotovina i kartice.</p></details>
+    </div></div>`;
+}
+
+function svBoss(){
+  const nb = S.bookings.filter(b => b.st === 'n').length, np = S.parts.filter(p => p.st === 'n').length, nq = S.questions.filter(q => !q.done).length;
+  const bk = [...S.bookings].reverse(), pr = [...S.parts].reverse(), qs = [...S.questions].reverse();
+  const nextSt = { n: 'c', c: 'w', w: 'd' }, nextL = { n: 'Potvrdi', c: 'Počni rad', w: 'Gotovo' };
+  return `<div class="a-hd" style="background:linear-gradient(140deg,#14171a,#2b323a)"><div class="t">🧰 Ekran majstora</div><div class="s">Auto Centar Mejdan · danas ${dlabel(now())}</div>
+    <div class="row"><button data-x="noop">📅 ${nb} novih termina</button><button data-x="noop">📦 ${np} narudžbi</button><button data-x="noop">💬 ${nq} pitanja</button></div></div>
+  <div class="pad">
+    <div class="ttl">Termini</div>
+    ${bk.length ? bk.map(b => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(dlabel(new Date(b.day + 'T12:00:00')))} · ${b.slot}</b><span class="tagx ${BST[b.st][1]}">${BST[b.st][0]}</span></div>
+      <div class="muted">${esc(SERV[b.svc][1])} · ${esc(b.car || 'auto nije upisan')} · kod ${b.id}</div>
+      <div style="font-size:13px;margin-top:4px">${esc(b.name || 'Kupac')} ${b.tel ? '· ' + esc(b.tel) : ''}${b.note ? `<br><i>„${esc(b.note)}“</i>` : ''}</div>
+      ${nextSt[b.st] ? `<div class="mini-actions"><button class="pri" data-x="bst" data-id="${b.id}" data-s="${nextSt[b.st]}">${nextL[b.st]}</button>${b.st === 'n' ? `<button data-x="bst" data-id="${b.id}" data-s="x">Otkaži</button>` : ''}</div>` : ''}</div>`).join('')
+      : `<div class="card empty">Još nema termina. Prebaci na „Kupac“ i zakaži jedan.</div>`}
+    <div class="ttl">Narudžbe dijelova</div>
+    ${pr.length ? pr.map(p => `<div class="card"><div style="display:flex;justify-content:space-between"><b>${p.id}</b><span class="tagx ${p.st === 'n' ? 'n' : 'c'}">${p.st === 'n' ? 'Nova' : 'Spremno'}</span></div>
+      <div class="muted">${esc(p.car)}${p.ugr ? ' · s ugradnjom' : ''}</div><ul style="list-style:none;font-size:13px;margin:6px 0">${p.items.map(i => `<li>${i.q}× ${esc(i.n)} <span class="muted">${km(i.p * i.q)}</span></li>`).join('')}</ul><b>${km(p.total)}</b>
+      ${p.st === 'n' ? `<div class="mini-actions"><button class="pri" data-x="pst" data-id="${p.id}">Spremno za preuzimanje</button></div>` : ''}</div>`).join('')
+      : `<div class="card empty">Nema narudžbi dijelova.</div>`}
+    <div class="ttl">Pitanja</div>
+    ${qs.length ? qs.map(q => `<div class="card"><div style="display:flex;justify-content:space-between"><b>${esc(q.car || 'Auto')}</b><span class="tagx ${q.done ? 'c' : 'n'}">${q.done ? 'Odgovoreno' : 'Novo'}</span></div>
+      <p style="font-size:13px;margin:4px 0">${esc(q.txt)}</p><div class="muted">${q.img ? '📷 ' + esc(q.img) + ' · ' : ''}${esc(q.tel || '')}</div>
+      ${q.done ? '' : `<div class="mini-actions"><button class="pri" data-x="qdone" data-id="${q.id}">Označi kao odgovoreno</button></div>`}</div>`).join('')
+      : `<div class="card empty">Nema pitanja.</div>`}
+    <button class="abtn ghost" data-x="reset" style="margin-top:4px">Obriši demo podatke</button>
+  </div>`;
+}
+
+function svRender(){
+  const app = $('#svApp'), tabs = $('#svTabs'), keep = app.scrollTop;
+  if (SV.view === 'majstor') {
+    app.innerHTML = svBoss();
+    tabs.hidden = true;
+  } else {
+    tabs.hidden = false;
+    app.innerHTML = { home: svHome, parts: svParts, book: svBook, ask: svAsk }[SV.tab]();
+    const cartN = Object.values(SV.cart).reduce((a, b) => a + b, 0);
+    tabs.innerHTML = [['home', '🏠', 'Početna'], ['parts', '⚙️', 'Dijelovi'], ['book', '📅', 'Termin'], ['ask', '💬', 'Pitaj']]
+      .map(([k, e, l]) => `<button class="${SV.tab === k ? 'on' : ''}" data-x="tab" data-t="${k}"><span>${e}</span>${l}${k === 'parts' && cartN ? `<i class="dot">${cartN}</i>` : ''}</button>`).join('');
+  }
+  if (svRender.keep) app.scrollTop = keep; else app.scrollTop = 0;
+  svRender.keep = false;
+}
+
+function svGo(tab){ SV.tab = tab; svRender(); }
+$('#svScreen').addEventListener('click', e => {
+  const b = e.target.closest('[data-x]'); if (!b) return;
+  const x = b.dataset.x;
+  if (b.tagName === 'A' && b.getAttribute('href') === '#') e.preventDefault();
+  if (x === 'tab') return svGo(b.dataset.t);
+  if (x === 'call' || x === 'viber' || x === 'noop') return;
+  if (x === 'pick-svc') { SV.svc = +b.dataset.i; SV.bdone = null; return svGo('book'); }
+  if (x === 'check' || x === 'mycode') {
+    if (x === 'mycode') SV.check = b.dataset.c; else SV.check = ($('#svCheck').value || '').trim().toUpperCase();
+    SV.checked = true; svRender.keep = true; return svRender();
+  }
+  if (x === 'pcat') { SV.pcat = b.dataset.c; svRender.keep = true; return svRender(); }
+  if (x === 'cart') { const i = b.dataset.i; if (SV.cart[i]) delete SV.cart[i]; else SV.cart[i] = 1; svRender.keep = true; return svRender(); }
+  if (x === 'order-parts') {
+    const all = partsFor(), items = Object.entries(SV.cart).map(([i, q]) => { const p = all.find(k => k.i == i); return p && { n: p.name, p: p.price, q }; }).filter(Boolean);
+    if (!items.length) return;
+    const id = newId('ND');
+    S.parts.push({ id, car: carStr(), items, total: items.reduce((a, i) => a + i.p * i.q, 0), ugr: SV.ugradnja, st: 'n', t: Date.now() });
+    save(); SV.done = id; SV.cart = {}; return svRender();
+  }
+  if (x === 'parts-again') { SV.done = null; return svRender(); }
+  if (x === 'vin-ask') { const id = newId('PI'); S.questions.push({ id, car: 'VIN ' + SV.vin, txt: 'Molim provjeru dijelova po broju šasije.', tel: '', done: false }); save(); SV.qdone = true; return svGo('ask'); }
+  if (x === 'svc') { SV.svc = +b.dataset.i; svRender.keep = true; return svRender(); }
+  if (x === 'day') { SV.day = b.dataset.d; SV.slot = ''; svRender.keep = true; return svRender(); }
+  if (x === 'slot') { SV.slot = b.dataset.s; svRender.keep = true; return svRender(); }
+  if (x === 'book') {
+    if (!SV.slot || taken(SV.day, SV.slot)) return;
+    const id = newId('AC');
+    S.bookings.push({ id, svc: SV.svc, day: SV.day, slot: SV.slot, car: $('#bCar').value.trim(), name: $('#bName').value.trim(), tel: $('#bTel').value.trim(), note: $('#bNote').value.trim(), st: 'n', mine: true });
+    save(); SV.bdone = id; SV.slot = ''; return svRender();
+  }
+  if (x === 'see-status') { SV.check = SV.bdone; SV.checked = true; SV.bdone = null; return svGo('home'); }
+  if (x === 'book-again') { SV.bdone = null; return svRender(); }
+  if (x === 'ask') {
+    const txt = $('#qTxt').value.trim(); if (!txt) { $('#qTxt').focus(); return; }
+    const img = $('#qImg').files[0];
+    S.questions.push({ id: newId('PI'), car: $('#qCar').value.trim(), txt, tel: $('#qTel').value.trim(), img: img ? img.name : '', done: false });
+    save(); SV.qdone = true; return svRender();
+  }
+  if (x === 'ask-again') { SV.qdone = false; return svRender(); }
+  if (x === 'bst') { const k = S.bookings.find(q => q.id === b.dataset.id); if (k) { k.st = b.dataset.s; save(); } svRender.keep = true; return svRender(); }
+  if (x === 'pst') { const k = S.parts.find(q => q.id === b.dataset.id); if (k) { k.st = 'r'; save(); } svRender.keep = true; return svRender(); }
+  if (x === 'qdone') { const k = S.questions.find(q => q.id === b.dataset.id); if (k) { k.done = true; save(); } svRender.keep = true; return svRender(); }
+  if (x === 'reset') { S = fresh(); save(); Object.assign(SV, { cart: {}, done: null, bdone: null, qdone: false, checked: false, check: '' }); rsReset(); svRender(); rsRender(); }
+});
+$('#svScreen').addEventListener('change', e => {
+  const f = e.target.dataset.f; if (!f) return;
+  if (f === 'make') { SV.make = e.target.value; SV.model = ''; SV.eng = ''; SV.cart = {}; }
+  if (f === 'model') { SV.model = e.target.value; SV.eng = ''; SV.cart = {}; }
+  if (f === 'eng') { SV.eng = e.target.value; SV.cart = {}; }
+  if (f === 'ugr') { SV.ugradnja = e.target.checked; return; }
+  if (f === 'vin') return;
+  svRender.keep = true; svRender();
+});
+$('#svScreen').addEventListener('input', e => {
+  if (e.target.dataset.f === 'vin') { const had = SV.vin.length >= 11; SV.vin = e.target.value.toUpperCase(); if (had !== (SV.vin.length >= 11)) { const pos = e.target.selectionStart; svRender.keep = true; svRender(); const i = $('[data-f=vin]'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } }
+});
+$('#svScreen').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'svCheck') { e.preventDefault(); $('[data-x=check]').click(); } });
+$$('[data-sv]').forEach(b => b.addEventListener('click', () => { $$('[data-sv]').forEach(k => k.classList.toggle('on', k === b)); SV.view = b.dataset.sv; svRender(); }));
+
+/* =====================================================================
+   RESTORAN
+   ===================================================================== */
+const MENU = [
+  ['Roštilj', '🥩', 'Ćevapi, 10 kom', 'u somunu, s lukom i kajmakom', 10],
+  ['Roštilj', '🥩', 'Ćevapi, 5 kom', 'u somunu, s lukom', 6],
+  ['Roštilj', '🍔', 'Pljeskavica', 'punjena kajmakom, pomfrit', 12],
+  ['Roštilj', '🍢', 'Ražnjići', 'piletina, povrće, ajvar', 13],
+  ['Roštilj', '🍖', 'Miješano meso za 2', 'ćevapi, pljeskavica, ražnjići, kobasice', 32],
+  ['Domaće', '🥘', 'Begova čorba', 'piletina, bamija, povrće', 6],
+  ['Domaće', '🫑', 'Punjene paprike', 'mljeveno meso, pire krompir', 11],
+  ['Domaće', '🥧', 'Burek', 'domaća pita s mesom, porcija', 6],
+  ['Domaće', '🥧', 'Sirnica', 'domaća pita sa sirom, porcija', 5],
+  ['Salate', '🥗', 'Šopska salata', 'paradajz, krastavac, sir', 5],
+  ['Salate', '🥗', 'Sezonska salata', 'kupus, paradajz, paprika', 4],
+  ['Pića', '☕', 'Bosanska kafa', 'u džezvi, rahatlokum', 2.5],
+  ['Pića', '🥤', 'Coca-Cola 0,33', '', 3],
+  ['Pića', '💧', 'Kisela voda 0,5', '', 2.5],
+  ['Pića', '🍹', 'Domaća limunada', 'svježe cijeđena, 0,4', 4],
+  ['Deserti', '🍯', 'Baklava', 'orasi, agda', 4],
+  ['Deserti', '🍎', 'Tufahija', 'jabuka punjena orasima, šlag', 4.5],
+  ['Deserti', '🍨', 'Sladoled, 2 kugle', 'vanilija, čokolada, jagoda', 4]
+];
+const RCATS = ['Roštilj', 'Domaće', 'Salate', 'Pića', 'Deserti'];
+const RS = { mode: 'sto', table: 5, cat: 'Roštilj', cart: {}, view: 'menu', note: '', my: { sto: null, kiosk: null }, kStep: 'start', kWhere: '' };
+const OST = { n: ['Poslano', 'n'], p: ['U pripremi', 'w'], d: ['Gotovo', 'c'], s: ['Servirano', 'c'] };
+function rsReset(){ RS.cart = {}; RS.view = 'menu'; RS.my = { sto: null, kiosk: null }; RS.kStep = 'start'; RS.note = ''; }
+const cartList = () => Object.entries(RS.cart).map(([i, q]) => ({ i: +i, q, m: MENU[i] }));
+const cartTotal = () => cartList().reduce((a, c) => a + c.m[4] * c.q, 0);
+const cartN = () => cartList().reduce((a, c) => a + c.q, 0);
+
+function dishHtml(i, canOrder){
+  const m = MENU[i], q = RS.cart[i] || 0;
+  return `<div class="dish"><div class="e">${m[1]}</div><div class="m"><b>${esc(m[2])}</b><p>${esc(m[3])}</p><span class="pp">${km(m[4])}</span></div>
+    ${canOrder ? `<div class="r">${q ? `<div class="qty"><button data-x="minus" data-i="${i}" aria-label="Manje">−</button><b>${q}</b><button data-x="plus" data-i="${i}" aria-label="Više">+</button></div>` : `<button class="add" data-x="plus" data-i="${i}" aria-label="Dodaj">+</button>`}</div>` : ''}</div>`;
+}
+function rsMenu(canOrder, kiosk){
+  const items = MENU.map((m, i) => i).filter(i => MENU[i][0] === RS.cat);
+  const n = cartN();
+  return `<div class="${kiosk ? 'kiosk' : ''}">
+    ${kiosk ? `<div class="a-hd" style="background:linear-gradient(135deg,#4a1d0c,#d9480f)"><div class="t">Bistro Kapija</div><div class="s">${RS.kWhere === 'van' ? '🛍️ Za ponijeti' : '🍽️ Jedem ovdje'} · <a href="#" data-x="k-restart" style="color:#fff">promijeni</a></div></div>` :
+      `<div class="r-hero">${RS.mode === 'sto' ? `<span class="tbl">🪑 Sto ${RS.table}</span>` : ''}<div><div class="t">Bistro Kapija</div><div class="s">Roštilj i domaća kuhinja · Tuzla</div></div></div>`}
+    <div class="cats"><div class="chips">${RCATS.map(c => `<button class="${c === RS.cat ? 'on' : ''}" data-x="rcat" data-c="${c}">${c}</button>`).join('')}</div></div>
+    <div class="pad" style="padding-top:0">${items.map(i => dishHtml(i, canOrder)).join('')}
+      ${!canOrder ? `<p class="muted" style="text-align:center;margin-top:14px">Za narudžbu pozovite konobara 🙂<br>Alergeni: pitajte osoblje.</p>` : ''}
+      ${canOrder && RS.mode === 'sto' && !n ? `<div class="two" style="margin-top:14px"><button class="abtn ghost" data-x="call" data-k="Konobar">🙋 Pozovi konobara</button><button class="abtn ghost" data-x="call" data-k="Račun">🧾 Račun molim</button></div>` : ''}
+      ${RS.my[RS.mode] ? `<button class="abtn ghost" style="margin-top:10px" data-x="see-order">📍 Prati moju narudžbu</button>` : ''}
+      ${canOrder && n ? `<div class="bar"><button class="cartbtn" data-x="to-cart"><span class="n">${n}</span><span>Pregled narudžbe</span><span>${km(cartTotal())}</span></button></div>` : ''}
+    </div></div>`;
+}
+function rsCart(){
+  const l = cartList();
+  return `<div class="pad"><button class="abtn ghost" style="width:auto;padding:8px 12px;margin-bottom:10px" data-x="back">← Meni</button>
+    <div class="ttl">Tvoja narudžba ${RS.mode === 'kiosk' ? '' : `<span class="muted">· sto ${RS.table}</span>`}</div>
+    <div class="card" style="padding:4px 14px">${l.map(c => `<div class="li"><div class="e">${c.m[1]}</div><div class="m"><b>${esc(c.m[2])}</b><small>${km(c.m[4])}</small></div>
+      <div class="qty"><button data-x="minus" data-i="${c.i}">−</button><b>${c.q}</b><button data-x="plus" data-i="${c.i}">+</button></div></div>`).join('')}</div>
+    <div class="card"><div class="fld" style="margin:0"><span>Napomena za kuhinju</span><input id="rNote" maxlength="120" placeholder="npr. bez luka, kajmak sa strane" value="${esc(RS.note)}"></div></div>
+    <div class="card" style="display:flex;justify-content:space-between;font-weight:800;font-size:16px"><span>Ukupno</span><span>${km(cartTotal())}</span></div>
+    <p class="muted" style="margin:0 2px 10px">Plaćanje ${RS.mode === 'kiosk' ? 'na kasi ili karticom' : 'kod konobara, gotovinom ili karticom'}.</p>
+    <button class="abtn" data-x="send">${RS.mode === 'kiosk' ? 'Potvrdi i uzmi broj' : 'Pošalji u kuhinju'}</button></div>`;
+}
+function rsStatus(){
+  const o = S.orders.find(k => k.id === RS.my[RS.mode]);
+  if (!o) { RS.my[RS.mode] = null; RS.view = 'menu'; return RS.mode === 'kiosk' ? rsKioskStart() : rsMenu(true); }
+  const ord = ['n', 'p', 'd'], idx = ord.indexOf(o.st === 's' ? 'd' : o.st);
+  return `<div class="ok-box">${o.kiosk ? `<p class="muted">Tvoj broj</p><div class="code" style="font-size:44px">${o.id}</div>` : `<div class="big">${o.st === 'd' || o.st === 's' ? '🍽️' : '👨‍🍳'}</div>`}
+    <h4>${o.st === 'n' ? 'Kuhinja je primila narudžbu' : o.st === 'p' ? 'Spremamo tvoju hranu' : o.kiosk ? 'Gotovo! Preuzmi na pultu' : 'Gotovo! Konobar donosi'}</h4>
+    <div class="steps">${['Primljeno', 'U pripremi', 'Gotovo'].map((l, i) => `<div class="${i <= idx ? 'on' : ''}" style="width:33%"><i>${i <= idx ? '✓' : i + 1}</i>${l}</div>`).join('')}</div>
+    <div class="card" style="text-align:left;margin-top:14px"><ul style="list-style:none;font-size:13px">${o.items.map(i => `<li>${i.q}× ${esc(i.n)}</li>`).join('')}</ul><b>${km(o.total)}</b></div>
+    <p class="muted" style="margin-bottom:12px">Ovaj ekran se sam osvježi kad kuhinja promijeni status.</p>
+    <button class="abtn ghost" data-x="new-order">${o.kiosk ? 'Nova narudžba' : 'Naruči još nešto'}</button></div>`;
+}
+function rsKioskStart(){
+  return `<div class="pad" style="padding-top:30px;text-align:center"><div style="font-size:46px">🔥</div><div class="ttl" style="font-size:24px;margin-top:4px">Dobro došli u<br>Bistro Kapija</div>
+    <p class="muted" style="margin-bottom:22px">Dodirni da počneš narudžbu</p>
+    <div class="kgrid"><button data-x="k-where" data-w="ovdje"><span>🍽️</span>Jedem ovdje</button><button data-x="k-where" data-w="van"><span>🛍️</span>Za ponijeti</button></div>
+    <p class="muted" style="margin-top:22px">🇧🇦 Bosanski · 🇩🇪 Deutsch · 🇬🇧 English</p></div>`;
+}
+function rsKitchen(){
+  const act = S.orders.filter(o => o.st !== 's').slice().reverse(), calls = S.calls.filter(c => !c.done);
+  const nx = { n: ['p', 'U pripremi'], p: ['d', 'Gotovo'], d: ['s', 'Servirano / preuzeto'] };
+  return `<div class="pad">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div class="ttl" style="margin:4px 0">👨‍🍳 Kuhinja i šank</div><span class="muted">${act.length} aktivno</span></div>
+    ${calls.map(c => `<div class="ko call"><div class="h"><span>${c.k === 'Račun' ? '🧾 Račun' : '🙋 Konobar'} · sto ${c.t}</span><span class="muted">${c.time}</span></div><div class="mini-actions"><button class="pri" data-x="call-done" data-id="${c.id}">Riješeno</button></div></div>`).join('')}
+    ${act.length ? act.map(o => `<div class="ko ${o.st === 'p' ? 'prep' : o.st === 'd' ? 'done' : ''}"><div class="h"><span>${o.kiosk ? `Kiosk #${o.id} · ${o.where === 'van' ? 'za ponijeti' : 'ovdje'}` : `Sto ${o.table}`}</span><span class="tagx ${OST[o.st][1]}">${OST[o.st][0]}</span></div>
+      <div class="muted">${o.time} · ${km(o.total)}</div><ul>${o.items.map(i => `<li><b>${i.q}×</b> ${esc(i.n)}</li>`).join('')}</ul>${o.note ? `<div class="nt">📝 ${esc(o.note)}</div>` : ''}
+      <div class="mini-actions"><button class="pri" data-x="ost" data-id="${o.id}" data-s="${nx[o.st][0]}">${nx[o.st][1]}</button></div></div>`).join('')
+      : `<div class="card empty">Nema narudžbi. Prebaci na „Za stolom“ ili „Kiosk“ i naruči nešto.</div>`}
+    <button class="abtn ghost" data-x="reset" style="margin-top:6px">Obriši demo podatke</button></div>`;
+}
+function rsRender(){
+  const app = $('#rsApp'), scr = $('#rsScreen'), keep = app.scrollTop;
+  scr.classList.toggle('kit', RS.mode === 'kuhinja');
+  let h;
+  if (RS.mode === 'kuhinja') h = rsKitchen();
+  else if (RS.mode === 'meni') h = rsMenu(false);
+  else if (RS.mode === 'kiosk' && RS.kStep === 'start' && RS.view !== 'status') h = rsKioskStart();
+  else h = RS.view === 'cart' ? rsCart() : RS.view === 'status' ? rsStatus() : rsMenu(true, RS.mode === 'kiosk');
+  app.innerHTML = h;
+  app.scrollTop = rsRender.keep ? keep : 0; rsRender.keep = false;
+}
+$('#rsScreen').addEventListener('click', e => {
+  const b = e.target.closest('[data-x]'); if (!b) return;
+  const x = b.dataset.x; if (b.tagName === 'A') e.preventDefault();
+  const noteEl = $('#rNote'); if (noteEl) RS.note = noteEl.value;
+  if (x === 'rcat') { RS.cat = b.dataset.c; rsRender.keep = false; return rsRender(); }
+  if (x === 'plus') { RS.cart[b.dataset.i] = (RS.cart[b.dataset.i] || 0) + 1; rsRender.keep = true; return rsRender(); }
+  if (x === 'minus') { const i = b.dataset.i; if (--RS.cart[i] <= 0) delete RS.cart[i]; if (!cartN()) RS.view = 'menu'; rsRender.keep = true; return rsRender(); }
+  if (x === 'to-cart') { RS.view = 'cart'; return rsRender(); }
+  if (x === 'back') { RS.view = 'menu'; return rsRender(); }
+  if (x === 'send') {
+    const items = cartList().map(c => ({ n: c.m[2], q: c.q, p: c.m[4] })); if (!items.length) return;
+    const kiosk = RS.mode === 'kiosk';
+    const id = kiosk ? 'A' + (S.seq % 90 + 10) : newId('S' + RS.table);
+    if (kiosk) S.seq++;
+    S.orders.push({ id, kiosk, where: RS.kWhere, table: RS.table, items, total: cartTotal(), note: RS.note, st: 'n', time: hm(now()) });
+    save(); RS.my[RS.mode] = id; RS.cart = {}; RS.note = ''; RS.view = 'status'; return rsRender();
+  }
+  if (x === 'see-order') { RS.view = 'status'; return rsRender(); }
+  if (x === 'new-order') { RS.view = 'menu'; if (RS.mode === 'kiosk') { RS.kStep = 'start'; RS.my.kiosk = null; } return rsRender(); }
+  if (x === 'call') { S.calls.push({ id: 'C' + Date.now(), k: b.dataset.k, t: RS.table, time: hm(now()), done: false }); save(); b.textContent = '✓ Poslano'; b.disabled = true; return; }
+  if (x === 'k-where') { RS.kWhere = b.dataset.w; RS.kStep = 'menu'; RS.view = 'menu'; return rsRender(); }
+  if (x === 'k-restart') { RS.kStep = 'start'; RS.cart = {}; RS.view = 'menu'; return rsRender(); }
+  if (x === 'ost') { const o = S.orders.find(k => k.id === b.dataset.id); if (o) { o.st = b.dataset.s; save(); } rsRender.keep = true; return rsRender(); }
+  if (x === 'call-done') { const c = S.calls.find(k => k.id === b.dataset.id); if (c) { c.done = true; save(); } rsRender.keep = true; return rsRender(); }
+  if (x === 'reset') { S = fresh(); save(); rsReset(); Object.assign(SV, { cart: {}, done: null, bdone: null, qdone: false, checked: false, check: '' }); svRender(); rsRender(); }
+});
+function setMode(m){
+  $$('[data-rm]').forEach(k => k.classList.toggle('on', k.dataset.rm === m));
+  if (RS.mode !== m) { RS.cart = {}; RS.view = (m === 'sto' || m === 'kiosk') && RS.my[m] && S.orders.some(o => o.id === RS.my[m]) ? 'status' : 'menu'; if (m === 'kiosk' && RS.view !== 'status') RS.kStep = 'start'; }
+  RS.mode = m; rsRender();
+}
+$$('[data-rm]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.rm)));
+
+/* link iz QR koda: #restoran-sto-5 / #servis */
+function fromHash(){
+  const m = location.hash.match(/^#restoran-sto-(\d{1,2})$/);
+  if (m) { RS.table = +m[1]; setMode('sto'); const el = $('#restoran'); el && el.scrollIntoView(); }
+}
+fromHash(); addEventListener('hashchange', fromHash);
+
+/* ---------- QR kodovi ---------- */
+function qr(id, text){
+  try {
+    if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+    const q = qrcode(0, 'M'); q.addData(text); q.make();
+    $(id).innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  } catch (e) { $(id).textContent = 'QR'; }
+}
+const base = 'https://basaofficial.github.io/ponuda/';
+qr('#qr1', base + '#restoran-sto-5');
+qr('#qr2', 'WIFI:T:WPA;S:Bistro-Gosti;P:dobrodosli;;');
+qr('#qr3', base + '#servis');
+
+/* =====================================================================
+   FORMULAR (4 koraka) → FormSubmit
+   ===================================================================== */
+const FEATS = {
+  'Auto servis / dijelovi': [['📅', 'Zakazivanje termina'], ['🔎', 'Provjera statusa popravke'], ['⚙️', 'Pretraga i narudžba dijelova'], ['💬', 'Pitanja majstoru (sa slikom)'], ['🧰', 'Ekran za majstora'], ['📍', 'Google Maps profil i slike'], ['🧾', 'Cjenovnik usluga']],
+  'Restoran / kafić': [['📱', 'QR meni (samo pregled)'], ['🛎️', 'Naručivanje za stolom'], ['👨‍🍳', 'Ekran za kuhinju i šank'], ['🖥️', 'Kiosk na ulazu'], ['🛍️', 'Narudžbe za ponijeti / dostava'], ['📡', 'NFC naljepnice'], ['📶', 'Lokalni server (bez interneta)'], ['📍', 'Google Maps profil i slike']],
+  'Prodavnica': [['🛒', 'Katalog proizvoda'], ['📦', 'Narudžbe i rezervacija robe'], ['🔎', 'Provjera stanja na lageru'], ['🎟️', 'Kartica vjernosti / popusti'], ['📍', 'Google Maps profil i slike']],
+  'Nešto drugo': [['📅', 'Zakazivanje termina'], ['🛒', 'Narudžbe'], ['💬', 'Pitanja i upiti'], ['📍', 'Google Maps profil i slike'], ['🌐', 'Stranica radnje']]
+};
+const W = { step: 1, pre: [] };
+const wiz = $('#wiz');
+function fillFeats(){
+  const r = wiz.radnja.value, list = FEATS[r] || [];
+  $('#featOpts').innerHTML = list.map(([e, l]) => `<label class="opt"><input type="checkbox" name="feat" value="${esc(l)}" ${W.pre.includes(l) ? 'checked' : ''}><span><em>${e}</em>${esc(l)}</span></label>`).join('');
+}
+function chosen(n){ return $$(`[name=${n}]:checked`, wiz).map(i => i.value); }
+function summary(){
+  const f = chosen('feat'), o = chosen('oprema');
+  $('#sum').innerHTML = `<b>Pregled:</b> ${esc(wiz.radnja.value)} · ${f.length ? esc(f.join(', ')) : 'bez izabranih funkcija'} · ${esc(wiz.nacin.value)}${o.length ? ' · oprema: ' + esc(o.join(', ')) : ''} · rok: ${esc(wiz.rok.value)}`;
+}
+function wShow(){
+  $$('.ws', wiz).forEach(s => s.hidden = +s.dataset.s !== W.step);
+  $$('.wsteps i', wiz).forEach((i, k) => i.classList.toggle('on', k < W.step));
+  $('#wBack').hidden = W.step === 1; $('#wNext').hidden = W.step === 4; $('#wSend').hidden = W.step !== 4;
+  if (W.step === 2) fillFeats();
+  if (W.step === 4) summary();
+  $('#wMsg').textContent = ''; $('#wMsg').className = 'msg';
+}
+$('#wNext').addEventListener('click', () => {
+  if (W.step === 2) W.pre = chosen('feat');
+  W.step = Math.min(4, W.step + 1); wShow(); wiz.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('#wBack').addEventListener('click', () => { if (W.step === 2) W.pre = chosen('feat'); W.step = Math.max(1, W.step - 1); wShow(); });
+wiz.addEventListener('change', e => { if (e.target.name === 'radnja') W.pre = []; });
+$$('[data-ask]').forEach(b => b.addEventListener('click', () => {
+  const r = b.dataset.ask === 'servis' ? 'Auto servis / dijelovi' : 'Restoran / kafić';
+  wiz.querySelector(`[name=radnja][value="${r}"]`).checked = true;
+  const map = { 'Aplikacija za servis': ['Zakazivanje termina', 'Provjera statusa popravke', 'Ekran za majstora'], 'Dijelovi za auto': ['Pretraga i narudžba dijelova'],
+    'Google Maps i stranica': ['Google Maps profil i slike'], 'QR meni': ['QR meni (samo pregled)', 'NFC naljepnice'], 'Naručivanje za stolom': ['Naručivanje za stolom', 'Ekran za kuhinju i šank'],
+    'Lokalni sistem i kiosk': ['Lokalni server (bez interneta)', 'Kiosk na ulazu', 'Ekran za kuhinju i šank'] };
+  W.pre = map[b.dataset.pk] || [];
+  if (b.dataset.pk === 'Lokalni sistem i kiosk') wiz.querySelector('[name=nacin][value="Oboje"]').checked = true;
+  W.step = 2; wShow(); $('#upit').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}));
+wiz.addEventListener('submit', async e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(wiz)), msg = $('#wMsg'), btn = $('#wSend');
+  if (d._honey) return;
+  if (!String(d.kontakt || '').trim()) { msg.className = 'msg err'; msg.textContent = 'Upiši telefon, Viber ili email da ti mogu odgovoriti.'; wiz.kontakt.focus(); return; }
+  const body = { 'Radnja': d.radnja, 'Funkcije': chosen('feat').join(', ') || '-', 'Način rada': d.nacin, 'Oprema': chosen('oprema').join(', ') || '-', 'Rok': d.rok,
+    'Ime': d.ime || '-', 'Naziv radnje': d.firma || '-', 'Grad': d.grad || '-', 'Kontakt': d.kontakt, 'Poruka': d.poruka || '-',
+    _subject: `bashlab ponuda: ${d.radnja}${d.firma ? ' – ' + d.firma : ''}${d.grad ? ' (' + d.grad + ')' : ''}`, _template: 'table', _captcha: 'false' };
+  if (/^\S+@\S+\.\S+$/.test(d.kontakt.trim())) body._replyto = d.kontakt.trim();
+  btn.disabled = true; btn.textContent = 'Šaljem…'; msg.className = 'msg'; msg.textContent = '';
+  try {
+    const r = await fetch('https://formsubmit.co/ajax/basagtm@gmail.com', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || String(j.success) !== 'true') throw new Error(j.message || r.status);
+    wiz.reset(); W.step = 1; W.pre = []; wShow();
+    msg.className = 'msg ok'; msg.textContent = '✓ Hvala! Upit je poslan, javim ti se u roku od 24 sata.';
+  } catch (err) {
+    msg.className = 'msg err';
+    msg.innerHTML = `Slanje nije uspjelo. Pošalji mi direktno na <a href="mailto:basagtm@gmail.com?subject=${encodeURIComponent(body._subject)}&body=${encodeURIComponent(Object.entries(body).filter(([k]) => k[0] !== '_').map(([k, v]) => k + ': ' + v).join('\n'))}">basagtm@gmail.com</a> ili na Instagram @basa.gtm.`;
+  } finally { btn.disabled = false; btn.textContent = '✉ Pošalji upit'; }
+});
+
+svRender(); rsRender(); wShow();
+})();
+</script>
+</body>
+</html>

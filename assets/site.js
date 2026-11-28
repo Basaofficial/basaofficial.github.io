@@ -219,6 +219,7 @@ function homeHtml(){
     <div class="term hl" aria-live="polite"><span class="p">root@bashlab:~$</span> <span id="typed"></span><span class="c"></span></div>
     <div class="cta hl">
       <a class="btn pri" href="#projekti" data-scroll="projekti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6M12 19h8"/></svg>./${t('projects').toLowerCase()}</a>
+      <a class="btn" href="ponuda/">🛠️ ${L === 'de' ? 'Apps für dein Geschäft' : L === 'en' ? 'Apps for your business' : 'Aplikacija za tvoju radnju'}</a>
       <a class="btn" href="https://instagram.com/basa.gtm" target="_blank" rel="noopener">${I_IG}@basa.gtm</a>
     </div>
     <div class="mq hl" aria-hidden="true"><div class="mq-t">${mq}${mq}</div></div>
