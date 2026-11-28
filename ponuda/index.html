@@ -539,7 +539,7 @@ footer a{color:var(--t2)}
 </main>
 
 <footer><div class="wrap">
-  © <span id="yr"></span> <b>bashlab</b> · Anel (Basa) · <a href="https://instagram.com/basa.gtm" target="_blank" rel="noopener">Instagram @basa.gtm</a> · <a href="mailto:basagtm@gmail.com">basagtm@gmail.com</a><br>
+  © <span id="yr"></span> <b>bashlab</b> · Anel (Basa) · <a href="https://instagram.com/basa.gtm" target="_blank" rel="noopener">Instagram @basa.gtm</a> · <a href="mailto:wbash.dev@gmail.com">wbash.dev@gmail.com</a><br>
   <a href="../">Početna</a> · <a href="../impressum.html">Impressum</a> · <a href="../datenschutz.html">Datenschutz · Privatnost</a><br>
   <span style="font-size:12px">„Auto Centar Mejdan“ i „Bistro Kapija“ su izmišljene radnje za demo.</span>
 </div></footer>
@@ -1055,14 +1055,14 @@ wiz.addEventListener('submit', async e => {
   if (/^\S+@\S+\.\S+$/.test(d.kontakt.trim())) body._replyto = d.kontakt.trim();
   btn.disabled = true; btn.textContent = 'Šaljem…'; msg.className = 'msg'; msg.textContent = '';
   try {
-    const r = await fetch('https://formsubmit.co/ajax/basagtm@gmail.com', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch('https://formsubmit.co/ajax/wbash.dev@gmail.com', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || String(j.success) !== 'true') throw new Error(j.message || r.status);
     wiz.reset(); W.step = 1; W.pre = []; wShow();
     msg.className = 'msg ok'; msg.textContent = '✓ Hvala! Upit je poslan, javim ti se u roku od 24 sata.';
   } catch (err) {
     msg.className = 'msg err';
-    msg.innerHTML = `Slanje nije uspjelo. Pošalji mi direktno na <a href="mailto:basagtm@gmail.com?subject=${encodeURIComponent(body._subject)}&body=${encodeURIComponent(Object.entries(body).filter(([k]) => k[0] !== '_').map(([k, v]) => k + ': ' + v).join('\n'))}">basagtm@gmail.com</a> ili na Instagram @basa.gtm.`;
+    msg.innerHTML = `Slanje nije uspjelo. Pošalji mi direktno na <a href="mailto:wbash.dev@gmail.com?subject=${encodeURIComponent(body._subject)}&body=${encodeURIComponent(Object.entries(body).filter(([k]) => k[0] !== '_').map(([k, v]) => k + ': ' + v).join('\n'))}">wbash.dev@gmail.com</a> ili na Instagram @basa.gtm.`;
   } finally { btn.disabled = false; btn.textContent = '✉ Pošalji upit'; }
 });
 

@@ -275,7 +275,7 @@ function contactHtml(){
     <p>${esc(t('contactP'))}</p>
     <div class="cta" style="margin-top:0">
       <a class="btn pri" href="https://instagram.com/basa.gtm" target="_blank" rel="noopener">${I_IG}Instagram · @basa.gtm</a>
-      <button class="btn" data-mail type="button">${I_MAIL}basagtm@gmail.com</button>
+      <button class="btn" data-mail type="button">${I_MAIL}wbash.dev@gmail.com</button>
       <a class="btn" href="https://github.com/Basaofficial" target="_blank" rel="noopener">${I_GH}GitHub</a>
     </div>
     <form class="req" id="req" novalidate>
@@ -306,13 +306,13 @@ async function sendReq(e){
     _subject: `bashlab upit: ${d.vrsta}${d.app ? ' – ' + d.app : ''}`, _template: 'table', _captcha: 'false' };
   if (/^\S+@\S+\.\S+$/.test(d.kontakt.trim())) body._replyto = d.kontakt.trim();
   try {
-    const r = await fetch('https://formsubmit.co/ajax/basagtm@gmail.com', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch('https://formsubmit.co/ajax/wbash.dev@gmail.com', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || String(j.success) !== 'true') throw new Error(j.message || r.status);
     f.reset(); st.className = 'req-st ok'; st.textContent = t('fOk'); count('upit', 'Upit poslan', true);
   } catch (err) {
     st.className = 'req-st err';
-    st.innerHTML = `${esc(t('fErr'))} <a href="mailto:basagtm@gmail.com?subject=${encodeURIComponent('bashlab upit')}&body=${encodeURIComponent(d.poruka)}">basagtm@gmail.com</a>`;
+    st.innerHTML = `${esc(t('fErr'))} <a href="mailto:wbash.dev@gmail.com?subject=${encodeURIComponent('bashlab upit')}&body=${encodeURIComponent(d.poruka)}">wbash.dev@gmail.com</a>`;
   } finally { btn.disabled = false; btn.querySelector('span').textContent = t('fSend'); }
 }
 function askFor(name){
@@ -490,7 +490,7 @@ function scramble(node){ if (reduce) return; const final = node.dataset.txt || (
     if (f++ < final.length * 2) requestAnimationFrame(run); else node.textContent = final; };
   run(); }
 const toast = m => { const tt = $('#toast'); tt.textContent = m; tt.classList.add('on'); clearTimeout(tt._h); tt._h = setTimeout(() => tt.classList.remove('on'), 2400); };
-async function copyMail(){ const m = 'basagtm@gmail.com'; try { await navigator.clipboard.writeText(m); toast(t('mailCopied') + m); } catch(e){ location.href = 'mailto:' + m; } }
+async function copyMail(){ const m = 'wbash.dev@gmail.com'; try { await navigator.clipboard.writeText(m); toast(t('mailCopied') + m); } catch(e){ location.href = 'mailto:' + m; } }
 
 /* traka napretka skrola + header kad se skrola */
 const prog = $('#prog');
