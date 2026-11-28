@@ -523,7 +523,7 @@ footer a{color:var(--t2)}
       </div>
       <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="sum" id="sum"></div>
-      <p style="font-size:12px;color:var(--t3);margin-top:10px">Podaci idu preko servisa FormSubmit na moj email i koristim ih samo za odgovor na upit. <a href="../datenschutz.html">Privatnost</a></p>
+      <p style="font-size:12px;color:var(--t3);margin-top:10px">Podaci idu preko servisa Web3Forms na moj email i koristim ih samo za odgovor na upit. <a href="../datenschutz.html">Privatnost</a></p>
     </div>
 
     <div class="wnav">
@@ -1000,8 +1000,25 @@ qr('#qr1', base + '#restoran-sto-5');
 qr('#qr2', 'WIFI:T:WPA;S:Bistro-Gosti;P:dobrodosli;;');
 qr('#qr3', base + '#servis');
 
+
+/* Slanje upita: Web3Forms ako je upisan ključ, inače FormSubmit */
+const W3F_KEY = '96d03e9e-f5b6-40fa-bcf0-e8433ed5e810';
+async function sendMail(body){
+  if (W3F_KEY) {
+    const data = { access_key: W3F_KEY, subject: body._subject, from_name: 'bashlab sajt', botcheck: '' };
+    if (body._replyto) data.replyto = body._replyto;
+    for (const k in body) if (k[0] !== '_') data[k] = body[k];
+    const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.success !== true) throw new Error(j.message || r.status);
+    return;
+  }
+  const r = await fetch('https://formsubmit.co/ajax/wbash.dev@gmail.com', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || String(j.success) !== 'true') throw new Error(j.message || r.status);
+}
 /* =====================================================================
-   FORMULAR (4 koraka) → FormSubmit
+   FORMULAR (4 koraka)
    ===================================================================== */
 const FEATS = {
   'Auto servis / dijelovi': [['📅', 'Zakazivanje termina'], ['🔎', 'Provjera statusa popravke'], ['⚙️', 'Pretraga i narudžba dijelova'], ['💬', 'Pitanja majstoru (sa slikom)'], ['🧰', 'Ekran za majstora'], ['📍', 'Google Maps profil i slike'], ['🧾', 'Cjenovnik usluga']],
@@ -1055,9 +1072,7 @@ wiz.addEventListener('submit', async e => {
   if (/^\S+@\S+\.\S+$/.test(d.kontakt.trim())) body._replyto = d.kontakt.trim();
   btn.disabled = true; btn.textContent = 'Šaljem…'; msg.className = 'msg'; msg.textContent = '';
   try {
-    const r = await fetch('https://formsubmit.co/ajax/wbash.dev@gmail.com', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(body) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || String(j.success) !== 'true') throw new Error(j.message || r.status);
+    await sendMail(body);
     wiz.reset(); W.step = 1; W.pre = []; wShow();
     msg.className = 'msg ok'; msg.textContent = '✓ Hvala! Upit je poslan, javim ti se u roku od 24 sata.';
   } catch (err) {
