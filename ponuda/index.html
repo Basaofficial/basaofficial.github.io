@@ -1062,6 +1062,7 @@ wiz.addEventListener('submit', async e => {
     msg.className = 'msg ok'; msg.textContent = '✓ Hvala! Upit je poslan, javim ti se u roku od 24 sata.';
   } catch (err) {
     msg.className = 'msg err';
+    if (/activ/i.test(String(err.message))) { msg.innerHTML = 'Formular još nije aktiviran. Vlasnik sajta treba potvrditi email adresu (link u mailu od FormSubmita), pa pokušaj ponovo za par minuta.'; return; }
     msg.innerHTML = `Slanje nije uspjelo. Pošalji mi direktno na <a href="mailto:wbash.dev@gmail.com?subject=${encodeURIComponent(body._subject)}&body=${encodeURIComponent(Object.entries(body).filter(([k]) => k[0] !== '_').map(([k, v]) => k + ': ' + v).join('\n'))}">wbash.dev@gmail.com</a> ili na Instagram @basa.gtm.`;
   } finally { btn.disabled = false; btn.textContent = '✉ Pošalji upit'; }
 });
