@@ -97,7 +97,7 @@ const cv=$('#skCv'),cx=cv.getContext('2d');
 function skOnMsg(d){if(d.t==='sk'){if(d.s)skOnView(d.s)}else if(d.t==='sk_strokes')skSetStrokes(d.list||[]);else if(d.t==='sk_draw')skApplyDraw(d);else if(d.t==='sk_ok')skOk(d.id)}
 function skOnView(v){
  const prev=App.skv;v._recv=Date.now();App.skv=v;
- if(!onScreen('sSketch')){hideWin();showScreen('sSketch');requestAnimationFrame(skResize);renderChat()}
+ if(!onScreen('sSketch')){hideWin();showScreen('sSketch');requestAnimationFrame(skLayout);renderChat()}
  if(!SK.timerI)SK.timerI=setInterval(skTimer,250);
  const me=App.me.id,ph=!prev||prev.phase!==v.phase||prev.drawer!==v.drawer;
  if(ph){
@@ -119,7 +119,7 @@ function skRender(){
  else if(v.word&&(dr||v.guessed[me]||v.phase!=='draw')){w.className='skw word';w.textContent=v.word.toUpperCase()}
  else{w.className='skw';w.innerHTML=`${esc(v.mask)}<small>(${v.len})</small>`}
  $('#skCw').classList.toggle('me',dr&&v.phase==='draw');
- $('#skTools').classList.toggle('on',dr&&v.phase==='draw');
+ const tOn=dr&&v.phase==='draw',tEl=$('#skTools');if(tEl.classList.contains('on')!==tOn){tEl.classList.toggle('on',tOn);requestAnimationFrame(skLayout)}
  const ov=$('#skOv');let h='';
  if(v.phase==='choose'){
   if(dr&&v.choices)h=`<h3>Tvoj red! Izaberi šta ćeš crtati:</h3>${v.choices.map((c,i)=>`<button class="btn" data-pick="${i}">${esc(c)} <small>${esc((WORD_CATS[SK_CAT_OF[c]]||'').split(' ')[0])}</small></button>`).join('')}<p class="muted" id="skCnt"></p>`;
@@ -154,7 +154,35 @@ function skResetUI(){clearInterval(SK.timerI);SK.timerI=0;SK.strokes=[];SK.cur=n
 // ---------- canvas ----------
 function skResize(){const r=cv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(2,window.devicePixelRatio||1);
  const W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}skRedraw()}
-window.addEventListener('resize',()=>{if(onScreen('sSketch'))skResize()});
+// ---------- preko cijelog ekrana ----------
+// platno je 3:4 (uspravno, kao ekran telefona) i raste koliko god ima mjesta; ostatak (alati, igrači, chat) se slaže oko njega
+function skLayout(){
+ const scr=$('#sSketch');if(!scr||!onScreen('sSketch'))return;
+ const inp=$('#skIn');if(document.activeElement===inp&&SK.lastH&&window.innerHeight<SK.lastH)return skResize(); // otvorena tastatura – ne smanjuj crtež
+ SK.lastH=window.innerHeight;
+ const cs=getComputedStyle(scr),pad=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom),gap=parseFloat(cs.rowGap)||7;
+ const hOf=el=>el&&el.offsetParent!==null?el.offsetHeight:0;
+ for(let k=0;k<2;k++){ // dva prolaza: širina alata utiče na to u koliko redova se slože
+  const used=hOf(scr.querySelector('.topbar'))+hOf($('#skTools'))+hOf($('#skPl'))+hOf(scr.querySelector('.cin'))+76+gap*5+pad;
+  const cw=Math.floor(Math.max(240,Math.min(window.innerWidth*.96,(window.innerHeight-used)*3/4)));
+  scr.style.setProperty('--cw',cw+'px')}
+ skResize()}
+window.addEventListener('resize',()=>{if(onScreen('sSketch'))skLayout()});
+window.addEventListener('orientationchange',()=>setTimeout(skLayout,250));
+$('#skIn').addEventListener('blur',()=>setTimeout(skLayout,300));
+const skFsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const skFsOk=()=>!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
+function skFsIcon(){const on=!!skFsEl();$('#skFs').innerHTML=on?'<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':'<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+ $('#skFs').title=on?'Izađi iz punog ekrana':'Preko cijelog ekrana';
+ if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches&&!skFsOk())$('#skFs').style.display='none'}
+function skFsToggle(){const d=document,el=d.documentElement;
+ if(skFsEl()){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
+ const r=el.requestFullscreen||el.webkitRequestFullscreen;
+ if(!r){toast('📱 iPhone: Podijeli ⬆️ → „Dodaj na početni ekran”, pa se igra otvara preko cijelog ekrana');return}
+ try{const pr=r.call(el,{navigationUI:'hide'});if(pr&&pr.catch)pr.catch(()=>toast('Pun ekran nije dozvoljen u ovom pregledniku'))}catch(e){toast('Pun ekran nije dozvoljen u ovom pregledniku')}}
+$('#skFs').addEventListener('click',()=>{sfx.click();skFsToggle()});
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{skFsIcon();setTimeout(skLayout,120)}));
+skFsIcon();
 function skRedraw(){cx.globalCompositeOperation='source-over';cx.fillStyle=skBgC();cx.fillRect(0,0,cv.width,cv.height);SK.strokes.forEach(st=>skDrawStroke(st,0))}
 // glatke linije: kvadratne krivulje kroz sredine tačaka (S Pen i prst izgledaju kao pravo pero)
 function skDrawStroke(st,from){
