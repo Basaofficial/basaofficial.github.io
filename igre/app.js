@@ -2,7 +2,7 @@
 'use strict';
 if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|192\.168\.|10\.)/.test(location.hostname))location.replace('https:'+location.href.slice(5));
 
-const APP_VER='20261130a';
+const APP_VER='20261130b';
 (async()=>{try{if(!/^https?:/.test(location.protocol))return;const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
  if(j&&j.v&&j.v!==APP_VER){const k='nljc_rl_'+j.v;if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+j.v+location.hash)}}}catch(e){}})();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -27,7 +27,7 @@ const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l
 const STEP=170,MAXP=5;
 const maxP=lb=>lb&&lb.game==='bs'?2*([1,2,5].includes(+(lb.bs&&lb.bs.size))?+lb.bs.size:5):MAXP;
 const INSTA='https://instagram.com/basa.gtm',DONATE='https://paypal.me/basagtm';
-const SK_DEF={rounds:3,time:80,hints:true,cats:Object.keys(typeof WORD_CATS!=='undefined'?WORD_CATS:{})};
+const SK_DEF={rounds:3,time:80,hints:true,bg:0,cv:2,cats:Object.keys(typeof WORD_CATS!=='undefined'?WORD_CATS:{})};
 
 const App={role:null,me:LS.get('me',null),peer:null,conn:null,conns:new Map(),lobby:null,game:null,st:null,shown:null,sk:null,skv:null,
  q:Promise.resolve(),pending:0,chat:[],unread:0,rot:0,lastThrow:0,lastRose:0,H:{},pel:{},code:'',profId:null};
@@ -455,7 +455,7 @@ function act(t,extra){
 }
 
 // ================= LOBBY =================
-function settings(){const s=LS.get('settings',{});return {game:s.game||'ludo',mode:MODES[s.mode]?s.mode:'1v1',rules:Object.assign({},DEFAULT_RULES,s.rules||{}),sk:(()=>{const k=Object.assign({},SK_DEF,s.sk||{});k.cats=(k.cats||[]).filter(c=>WORDS[c]);if(!k.cats.length)k.cats=Object.keys(WORDS);return k})(),uno:Object.assign({},UN_DEF,s.uno||{}),rm:Object.assign({},RM_DEF,s.rm||{}),bs:Object.assign({map:'dina',diff:1},s.bs||{})}}
+function settings(){const s=LS.get('settings',{});return {game:s.game||'ludo',mode:MODES[s.mode]?s.mode:'1v1',rules:Object.assign({},DEFAULT_RULES,s.rules||{}),sk:(()=>{const k=Object.assign({},SK_DEF,s.sk||{});if(s.sk&&!s.sk.cv&&WORDS.bosna){k.cats=[...new Set([...(k.cats||[]),'bosna'])];k.cv=2}k.bg=k.bg?1:0;k.cats=(k.cats||[]).filter(c=>WORDS[c]);if(!k.cats.length)k.cats=Object.keys(WORDS);return k})(),uno:Object.assign({},UN_DEF,s.uno||{}),rm:Object.assign({},RM_DEF,s.rm||{}),bs:Object.assign({map:'dina',diff:1},s.bs||{})}}
 function createRoom(local){
  if(!saveNick())return;const s=settings();
  App.role=local?'local':'host';App.leaving=false;App.game=null;App.st=null;App.shown=null;App.sk=null;App.skv=null;App.H={};App.chat=[];
@@ -475,7 +475,7 @@ function lobbySummary(lb){
  if(lb.game==='bs'){const b=Object.assign({},BS_DEF,lb.bs);return `🎯 BASH-STRIKE · ${b.size}v${b.size} · mapa ${BS_MAPN[b.map]||'Dina'} · botovi: ${['lako','normalno','teško'][b.diff]} · do ${2*b.size} igrača`}
  if(lb.game==='p3'){return `🌀 Prolaz za dvoje 3D · 13 nivoa · domaćin je ${p3RoleOf(lb,lb.host)==='a'?'🔵 Plavi':'🟠 Narandžasti'}`}
  if(lb.game==='uno'){const u=Object.assign({},UN_DEF,lb.uno);return `🃏 ${u.start} karata · ⏱ ${u.time?u.time+'s':'bez limita'}${u.bots?' · 🤖 '+u.bots+' bot'+(u.bots>1?'a':''):''}${u.stack?' · slaganje +2/+4':''}${u.drawMatch?' · vuci dok ne možeš':''}`}
- if(lb.game==='sketch'){const s=lb.sk;return `🎨 ${s.rounds} ${s.rounds<5?'runde':'rundi'} · ⏱ ${s.time}s po crtanju · ${s.hints?'💡 nagovještaji':'bez nagovještaja'} · ${s.cats.length===Object.keys(WORD_CATS).length?'sve kategorije':s.cats.length+' kategorija'}`}
+ if(lb.game==='sketch'){const s=lb.sk;return `🎨 ${s.rounds} ${s.rounds<5?'runde':'rundi'} · ⏱ ${s.time}s po crtanju · ${s.hints?'💡 nagovještaji':'bez nagovještaja'} · ${s.bg?'⬛ crna ploča':'📄 papir'} · ${s.cats.length===Object.keys(WORD_CATS).length?'sve kategorije':s.cats.length+' kategorija'}`}
  const R=lb.rules,king=Object.keys(PRESETS.king).every(k=>k==='turnTime'||R[k]===PRESETS.king[k]);
  return `🎲 ${MODES[lb.mode].label} · ${king?'👑 Ludo King pravila':'klasična pravila'}${R.turnTime?' · ⏱ '+R.turnTime+'s':''}`;
 }
@@ -550,6 +550,7 @@ function renderSettings(){
  }else if(lb.game==='sketch'){const s=lb.sk;
   h+=`<label class="l">Broj rundi (svako crta po jednom u rundi)</label><div class="seg" data-sk="rounds">${[2,3,4,5,6].map(v=>`<button${s.rounds===v?' class="on"':''} data-v="${v}"${dis}>${v}</button>`).join('')}</div>`;
   h+=`<label class="l">Vrijeme za crtanje</label><div class="seg" data-sk="time">${[45,60,80,100,120].map(v=>`<button${s.time===v?' class="on"':''} data-v="${v}"${dis}>${v}s</button>`).join('')}</div>`;
+  h+=`<label class="l">Pozadina za crtanje (crtač je može promijeniti)</label><div class="seg" data-sk="bg">${[['📄 Bijeli papir',0],['⬛ Crna ploča',1]].map(([l,v])=>`<button${(s.bg?1:0)===v?' class="on"':''} data-v="${v}"${dis}>${l}</button>`).join('')}</div>`;
   h+=`<label class="rule" style="margin-top:8px"><input type="checkbox" data-skc="hints"${s.hints?' checked':''}${dis}><span class="sw"></span><span class="rt"><b>💡 Nagovještaji</b><small>Kako vrijeme ističe, otkrivaju se slova.</small></span></label>`;
   h+=`<label class="l">Kategorije riječi</label><div class="chk">${Object.entries(WORD_CATS).map(([k,l])=>`<label><input type="checkbox" data-cat="${k}"${s.cats.includes(k)?' checked':''}${dis}>${l}</label>`).join('')}</div>`;
  }else{const M=MODES[lb.mode];
