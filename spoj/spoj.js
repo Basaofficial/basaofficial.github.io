@@ -416,7 +416,7 @@ function analyze(net) {
     if (c.r.tr) add('warn', `${c.h.name} ${c.r.n} je ispao — popravi grešku i dodirni osigurač za reset`, c.h.id);
     else if (c.r.fiT) add('warn', `${c.h.name} ${c.r.fi} je ispao (${c.r.n}) — dodirni za reset`, c.h.id);
   }
-  return { F, trips, RT: RTo, stats };
+  return { F, trips, RT: RTo, stats, net };
 }
 
 /* ───────── renderovanje ───────── */
@@ -432,6 +432,32 @@ function coreSvg(col, d, w = 3.2, extra = '') {
   if (col === 'ge') o += `<path d="${d}" stroke="#2fbf4a" stroke-width="${w}" fill="none" stroke-linecap="round" ${extra}/><path d="${d}" stroke="#ffd60a" stroke-width="${w}" fill="none" stroke-dasharray="7 7" ${extra}/>`;
   else o += `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" ${extra}/>`;
   return o;
+}
+// zaobljena pravougaona linija kroz tačke
+function rpath(pts, r = 8) {
+  const P = [];
+  for (const p of pts) { const l = P[P.length - 1]; if (!l || Math.abs(l.x - p.x) > .5 || Math.abs(l.y - p.y) > .5) P.push({ x: p.x, y: p.y }); }
+  if (P.length < 2) return `M${P[0].x} ${P[0].y}`;
+  let d = `M${P[0].x} ${P[0].y}`;
+  for (let i = 1; i < P.length - 1; i++) {
+    const a = P[i - 1], b = P[i], c = P[i + 1];
+    const l1 = Math.hypot(b.x - a.x, b.y - a.y), l2 = Math.hypot(c.x - b.x, c.y - b.y), rr = Math.min(r, l1 / 2, l2 / 2);
+    const p1 = { x: b.x - (b.x - a.x) / l1 * rr, y: b.y - (b.y - a.y) / l1 * rr }, p2 = { x: b.x + (c.x - b.x) / l2 * rr, y: b.y + (c.y - b.y) / l2 * rr };
+    d += `L${p1.x} ${p1.y}Q${b.x} ${b.y} ${p2.x} ${p2.y}`;
+  }
+  const z = P[P.length - 1]; return d + `L${z.x} ${z.y}`;
+}
+// ruta plašta kabla između dvije uvodnice (kao po kanalici)
+function cableRoute(ga, gb, lane) {
+  const st = 26, off = lane * 10;
+  const A1 = { x: ga.x - ga.nx * st, y: ga.y - ga.ny * st }, B1 = { x: gb.x - gb.nx * st, y: gb.y - gb.ny * st };
+  const hA = ga.nx !== 0, hB = gb.nx !== 0;
+  let mid;
+  if (hA && hB) { const mx = (A1.x + B1.x) / 2 + off; mid = [{ x: mx, y: A1.y }, { x: mx, y: B1.y }]; }
+  else if (!hA && !hB) { const my = (A1.y + B1.y) / 2 + off; mid = [{ x: A1.x, y: my }, { x: B1.x, y: my }]; }
+  else if (hA) mid = [{ x: B1.x, y: A1.y }];
+  else mid = [{ x: A1.x, y: B1.y }];
+  return [ga, A1, ...mid, B1, gb];
 }
 function bez(a, c1, c2, b, t) { const m = 1 - t; return { x: m * m * m * a.x + 3 * m * m * t * c1.x + 3 * m * t * t * c2.x + t * t * t * b.x, y: m * m * m * a.y + 3 * m * m * t * c1.y + 3 * m * t * t * c2.y + t * t * t * b.y }; }
 
@@ -494,7 +520,17 @@ function devStatus(d, rt) {
   return ['', '#fff'];
 }
 
+let TRACE_T = null, TRACE = null;
+function cableCarry(c) {
+  if (!NET || !NET.net) return '';
+  const out = new Set();
+  for (const k of c.cores) for (const s of ['a', 'b']) if (k[s].t) { const n = NET.net.node(k[s].t); n.Lt.forEach(x => out.add(cname(x))); n.DA.forEach(x => out.add(cname(x.l))); n.F.forEach(x => out.add(cname(x.l))); }
+  return [...out].slice(0, 3).join('+');
+}
+function hlCore(c, k) { if (TRACE) return TRACE.has(k.a.t) || TRACE.has(k.b.t); if (SEL && SEL.t === 'c') return SEL.id === c.id ? true : false; return null; }
+function hlCab(c) { if (TRACE) return c.cores.some(k => TRACE.has(k.a.t) || TRACE.has(k.b.t)); if (SEL && SEL.t === 'c') return SEL.id === c.id; return null; }
 function render() {
+  TRACE = TRACE_T && T.has(TRACE_T) && NET && NET.net ? new Set(NET.net.node(TRACE_T).terms) : null;
   const v = view(); world.setAttribute('transform', `translate(${v.x} ${v.y}) scale(${v.k})`);
   const W = app.clientWidth, Hh = app.clientHeight - TB;
   const x0 = -v.x / v.k, y0 = -v.y / v.k, ww = W / v.k, hh = Hh / v.k;
@@ -538,27 +574,35 @@ function render() {
         `<g data-k="act" data-h="${h.id}"><circle cx="${cx}" cy="${cy}" r="30" fill="transparent"/>${devSym(h, rt, cx, cy)}</g>`;
     }
   }
-  // wago
+  // wago (crta se poslije žila, žile prolaze iza kleme)
+  let wagoS = '', oSave = o; o = '';
   for (const w of S.W) {
     const h = H(w.h); if (!h) continue; const n = WAGO[w.type], x = h.x + w.x, y = h.y + w.y, wd = n * 16 + 14, is = sel('w', w.id);
-    o += `<g data-k="wago" data-w="${w.id}"><rect x="${x}" y="${y}" width="${wd}" height="50" rx="4" fill="rgba(190,205,215,.16)" stroke="${is ? '#7cff01' : '#8a98a3'}" stroke-width="${is ? 2 : 1}"/>`;
+    o += `<g data-k="wago" data-w="${w.id}"><rect x="${x}" y="${y}" width="${wd}" height="50" rx="4" fill="#1a2228" stroke="${is ? '#7cff01' : '#8a98a3'}" stroke-width="${is ? 2 : 1}"/>`;
     for (let i = 0; i < n; i++) { const sx = x + 7 + i * 16; o += `<rect x="${sx + 1}" y="${y + 3}" width="14" height="22" rx="2.5" fill="#ff8a00" stroke="#a55500"/><rect x="${sx + 4}" y="${y + 6}" width="8" height="5" rx="1" fill="#ffb560"/><rect x="${sx + 3}" y="${y + 30}" width="10" height="17" rx="2" fill="rgba(0,0,0,.55)" stroke="#55626c" stroke-width=".7"/>`; }
     o += `<text x="${x + wd / 2}" y="${y - 4}" text-anchor="middle" font-size="7" fill="#5d6a73">${w.type}</text></g>`;
   }
+  wagoS = o; o = oSave;
   let cabS = '', cabL = '';
   // kablovi (plašt) — ispod tijela, kao da idu iza kutija
   for (const c of S.C) {
     const ha = H(c.a.h), hb = H(c.b.h); if (!ha || !hb) continue;
     const ga = glands(ha)[c.a.g], gb = glands(hb)[c.b.g]; if (!ga || !gb) continue;
     const ct = CAB[c.type], is = sel('c', c.id);
-    const d0 = Math.min(140, Math.hypot(ga.x - gb.x, ga.y - gb.y) * .45);
-    const c1 = { x: ga.x - ga.nx * d0, y: ga.y - ga.ny * d0 }, c2 = { x: gb.x - gb.nx * d0, y: gb.y - gb.ny * d0 };
-    const pd = `M${ga.x} ${ga.y}C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${gb.x} ${gb.y}`, m = bez(ga, c1, c2, gb, .5);
-    const bad = flagged.has(c.id);
- cabS += `<g data-k="cable" data-c="${c.id}"><path d="${pd}" stroke="transparent" stroke-width="22" fill="none"/><path d="${pd}" stroke="${is ? '#7cff01' : bad ? '#ff4d4d' : '#000'}" stroke-width="${is || bad ? 12 : 10}" fill="none"/><path d="${pd}" stroke="${ct.sh}" stroke-width="7" fill="none" opacity=".92"/>` +
-      `<path d="${pd}" stroke="rgba(0,0,0,.25)" stroke-width="1" fill="none" stroke-dasharray="2 9"/></g>`;
-    const lbl = `${ct.n} · ${fmt(+c.len)} m`;
-    cabL += `<g class="nohit"><rect x="${m.x - lbl.length * 3.05 - 6}" y="${m.y - 19}" width="${lbl.length * 6.1 + 12}" height="15" rx="7" fill="#000" stroke="${bad ? '#ff4d4d' : '#26313a'}"/><text x="${m.x}" y="${m.y - 8}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${bad ? '#ff8a8a' : '#cfd6db'}">${esc(lbl)}</text></g>`;
+    const ci = S.C.indexOf(c), pts = cableRoute(ga, gb, (ci % 5) - 2), pd = rpath(pts, 16);
+    const segs = []; for (let i = 0; i < pts.length - 1; i++) segs.push([i, Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y)]);
+    segs.sort((x, y) => y[1] - x[1]);
+    let m = null, vert = false;
+    for (const [i, L] of segs) { if (L < 60) break; for (const f of [.5, .35, .65, .2, .8]) { const q = { x: pts[i].x + (pts[i + 1].x - pts[i].x) * f, y: pts[i].y + (pts[i + 1].y - pts[i].y) * f }; if (!S.H.some(h => inside(h, q, 10))) { m = q; vert = Math.abs(pts[i].x - pts[i + 1].x) < 1; break; } } if (m) break; }
+    if (!m) { const i = segs[0][0]; m = { x: (pts[i].x + pts[i + 1].x) / 2, y: (pts[i].y + pts[i + 1].y) / 2 }; vert = Math.abs(pts[i].x - pts[i + 1].x) < 1; }
+    const bad = flagged.has(c.id), hot = hlCab(c), dim = hot === false;
+    cabS += `<g data-k="cable" data-c="${c.id}" opacity="${dim ? .28 : 1}"><path d="${pd}" stroke="transparent" stroke-width="22" fill="none"/>` +
+      (is || hot ? `<path d="${pd}" stroke="#7cff01" stroke-width="16" fill="none" opacity=".35" stroke-linejoin="round"/>` : '') +
+      `<path d="${pd}" stroke="${is ? '#7cff01' : bad ? '#ff4d4d' : '#000'}" stroke-width="${is || bad ? 12 : 10}" fill="none" stroke-linejoin="round"/><path d="${pd}" stroke="${ct.sh}" stroke-width="7" fill="none" opacity=".95" stroke-linejoin="round"/>` +
+      `<path d="${pd}" stroke="rgba(0,0,0,.22)" stroke-width="1" fill="none" stroke-dasharray="2 9"/></g>`;
+    const carry = cableCarry(c), lbl = `${ct.n.replace('NYM-', '').replace('NHXH-', '')} · ${fmt(+c.len)} m${carry ? ' · ' + carry : ''}`;
+    const lw = lbl.length * 5.6 + 12;
+    cabL += `<g class="nohit" opacity="${dim ? .3 : 1}" transform="translate(${m.x} ${m.y})${vert ? ' rotate(-90)' : ''}"><rect x="${-lw / 2}" y="-7.5" width="${lw}" height="15" rx="7.5" fill="#000" stroke="${bad ? '#ff4d4d' : is || hot ? '#7cff01' : '#2c3740'}"/><text x="0" y="3.4" text-anchor="middle" font-size="9" font-weight="700" fill="${bad ? '#ff8a8a' : '#cfd6db'}">${esc(lbl)}</text></g>`;
   }
   o = o.slice(0, bodyStart) + cabS + o.slice(bodyStart) + cabL;
   // uvodnice
@@ -580,31 +624,44 @@ function render() {
     for (const side of ['a', 'b']) {
       const h = side === 'a' ? ha : hb, g = glands(h)[c[side].g]; if (!g) continue;
       const n = c.cores.length, tx = -g.ny, ty = g.nx;
+      const E = c.cores.map((k, i) => (G && G.k === 'end' && G.c === c.id && G.i === i && G.s === side) ? { x: G.p.x, y: G.p.y, free: 1 } : endPos(c, i, side));
+      const order = E.map((e, i) => [i, (e.x - g.x) * tx + (e.y - g.y) * ty]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
       c.cores.forEach((k, i) => {
-        const off = i - (n - 1) / 2;
-        const s0 = { x: g.x + tx * off * 3.2, y: g.y + ty * off * 3.2 }, p1 = { x: s0.x + g.nx * 16 + tx * off * 4, y: s0.y + g.ny * 16 + ty * off * 4 };
-        let e = endPos(c, i, side);
-        if (G && G.k === 'end' && G.c === c.id && G.i === i && G.s === side) e = { x: G.p.x, y: G.p.y, dx: 0, dy: 0 };
-        o += coreSvg(k.c, wirePath(s0, p1, { x: g.nx, y: g.ny }, e, e), 3.2, 'class="nohit"');
+        const r = order.indexOf(i), off = r - (n - 1) / 2, e = E[i];
+        const s0 = { x: g.x + tx * off * 2.6, y: g.y + ty * off * 2.6 }, P = { x: g.x + g.nx * 14 + tx * off * 7, y: g.y + g.ny * 14 + ty * off * 7 };
+        const hz = g.nx !== 0;
+        let pts;
+        if (!k[side].t || e.free) pts = hz ? [s0, P, { x: e.x, y: P.y }, e] : [s0, P, { x: P.x, y: e.y }, e];
+        else { const ap = 12 + r * 5, Q = { x: e.x + (e.dx || 0) * ap, y: e.y + (e.dy || 0) * ap }; pts = hz ? [s0, P, { x: Q.x, y: P.y }, Q, e] : [s0, P, { x: P.x, y: Q.y }, Q, e]; }
+        const hot = hlCore(c, k), dim = hot === false;
+        if (hot) o += `<path d="${rpath(pts, 7)}" stroke="#7cff01" stroke-width="9" fill="none" opacity=".35" class="nohit" stroke-linejoin="round"/>`;
+        o += coreSvg(k.c, rpath(pts, 7), 3.2, `class="nohit"${dim ? ' opacity=".16"' : ''}`);
         const att = !!k[side].t;
         ends += `<g data-k="end" data-c="${c.id}" data-i="${i}" data-s="${side}"><circle cx="${e.x}" cy="${e.y}" r="13" fill="transparent"/>` +
           (att ? `<circle cx="${e.x}" cy="${e.y}" r="3.6" fill="url(#cu)" stroke="#000" stroke-width=".8"/>` : `<circle cx="${e.x}" cy="${e.y}" r="5" fill="url(#cu)" stroke="${COL[k.c][0] === '#1b1b1b' ? '#666' : COL[k.c][0]}" stroke-width="2"/>`) + `</g>`;
       });
     }
   }
+  o += wagoS;
   // kratke žile (mostovi)
   for (const j of S.J) {
     const a = T.get(j.a), b = T.get(j.b); if (!a || !b) continue;
-    const d = `M${a.x} ${a.y}C${a.x + a.dx * 38} ${a.y + a.dy * 38} ${b.x + b.dx * 38} ${b.y + b.dy * 38} ${b.x} ${b.y}`;
-    o += `<g data-k="jumper" data-j="${j.id}"><path d="${d}" stroke="${sel('j', j.id) ? '#7cff01' : 'transparent'}" stroke-width="12" fill="none" opacity=".5"/>${coreSvg(j.col, d, 3.2)}</g>`;
+    const A = { x: a.x + a.dx * 16, y: a.y + a.dy * 16 }, B = { x: b.x + b.dx * 16, y: b.y + b.dy * 16 };
+    let pts;
+    if (a.dy && b.dy) { const my = a.dy > 0 && b.dy > 0 ? Math.max(A.y, B.y) : a.dy < 0 && b.dy < 0 ? Math.min(A.y, B.y) : (A.y + B.y) / 2; pts = [a, { x: a.x, y: my }, { x: b.x, y: my }, b]; }
+    else if (a.dx && b.dx) { const mx = a.dx > 0 && b.dx > 0 ? Math.max(A.x, B.x) : a.dx < 0 && b.dx < 0 ? Math.min(A.x, B.x) : (A.x + B.x) / 2; pts = [a, { x: mx, y: a.y }, { x: mx, y: b.y }, b]; }
+    else pts = a.dy ? [a, A, { x: A.x, y: B.y }, B, b] : [a, A, { x: B.x, y: A.y }, B, b];
+    const d = rpath(pts, 7), hot = TRACE ? TRACE.has(j.a) || TRACE.has(j.b) : null;
+    o += `<g data-k="jumper" data-j="${j.id}"${hot === false ? ' opacity=".16"' : ''}><path d="${d}" stroke="${sel('j', j.id) || hot ? '#7cff01' : 'transparent'}" stroke-width="12" fill="none" opacity=".4"/>${coreSvg(j.col, d, 3.2)}</g>`;
   }
   if (G && G.k === 'jw') { const a = T.get(G.from); if (a) o += coreSvg(MODE.col, `M${a.x} ${a.y}L${G.p.x} ${G.p.y}`, 3.2, 'class="nohit" opacity=".8"'); }
   // stezaljke
   const hl = G && (G.k === 'end' || G.k === 'jw') ? G.snap : MODE.k === 'wire' ? MODE.from : null;
   for (const [id, t] of T) {
-    if (t.k === 'w') { o += `<g data-k="term" data-t="${id}"><circle cx="${t.x}" cy="${t.y}" r="9" fill="transparent"/>${hl === id ? `<circle cx="${t.x}" cy="${t.y}" r="8" fill="none" stroke="#7cff01" stroke-width="2"/>` : ''}</g>`; continue; }
+    if (t.k === 'w') { o += `<g data-k="term" data-t="${id}"><circle cx="${t.x}" cy="${t.y}" r="9" fill="transparent"/>${hl === id || (TRACE && TRACE.has(id)) ? `<circle cx="${t.x}" cy="${t.y}" r="8" fill="none" stroke="#7cff01" stroke-width="2"/>` : ''}</g>`; continue; }
     const lc = t.k === 'L' ? '#c98a4b' : t.k === 'N' ? '#5c9bff' : t.k === 'PE' ? '#4cd964' : /D/.test(t.k) && t.cid ? '#b994ff' : /F/.test(t.k) ? '#ff6b61' : '#9aa6ae';
-    o += `<g data-k="term" data-t="${id}"><circle cx="${t.x}" cy="${t.y}" r="12" fill="transparent"/><circle cx="${t.x}" cy="${t.y}" r="6" fill="#1a2026" stroke="${hl === id ? '#7cff01' : '#5d6a73'}" stroke-width="${hl === id ? 2.5 : 1.2}"/><path d="M${t.x - 3.5} ${t.y + 3.5}L${t.x + 3.5} ${t.y - 3.5}" stroke="#7b8790" stroke-width="1.2"/></g>` +
+    const tr = TRACE && TRACE.has(id);
+    o += `<g data-k="term" data-t="${id}"><circle cx="${t.x}" cy="${t.y}" r="12" fill="transparent"/>${tr ? `<circle cx="${t.x}" cy="${t.y}" r="10" fill="rgba(124,255,1,.25)"/>` : ''}<circle cx="${t.x}" cy="${t.y}" r="6" fill="#1a2026" stroke="${hl === id || tr ? '#7cff01' : '#5d6a73'}" stroke-width="${hl === id || tr ? 2.5 : 1.2}"/><path d="M${t.x - 3.5} ${t.y + 3.5}L${t.x + 3.5} ${t.y - 3.5}" stroke="#7b8790" stroke-width="1.2"/></g>` +
       `<text x="${t.x}" y="${t.y + (t.dy < 0 ? 18 : -10)}" text-anchor="middle" font-size="9" font-weight="800" fill="${lc}">${esc(t.lb)}</text>`;
   }
   o += ends;
@@ -911,17 +968,31 @@ function tap(g) {
     MODE.from = null; return;
   }
   // ruka
+  TRACE_T = null;
   if (kind === 'act') return devAct(H(ds.h));
   if (kind === 'brk') return rowAct(H(ds.h), ds.r);
   if (kind === 'body') SEL = { t: 'h', id: ds.h };
   else if (kind === 'gland') { const c = S.C.find(c => (c.a.h === ds.h && c.a.g === +ds.g) || (c.b.h === ds.h && c.b.g === +ds.g)); SEL = c ? { t: 'c', id: c.id, side: c.a.h === ds.h && c.a.g === +ds.g ? 'a' : 'b' } : { t: 'h', id: ds.h }; }
   else if (kind === 'cable') SEL = { t: 'c', id: ds.c };
-  else if (kind === 'end') SEL = { t: 'c', id: ds.c, side: ds.s };
+  else if (kind === 'end') { SEL = { t: 'c', id: ds.c, side: ds.s }; const c = S.C.find(c => c.id === ds.c), tid = c.cores[+ds.i][ds.s].t; if (tid) { startTrace(tid); render(); renderInsp(); return; } }
   else if (kind === 'wago') SEL = { t: 'w', id: ds.w };
   else if (kind === 'jumper') SEL = { t: 'j', id: ds.j };
-  else if (kind === 'term') { const t = T.get(ds.t); SEL = t.w ? { t: 'w', id: t.w } : { t: 'h', id: t.h }; }
+  else if (kind === 'term') { startTrace(ds.t); render(); closeInsp(); SEL = null; return; }
   else SEL = null;
   render(); SEL ? renderInsp() : closeInsp();
+}
+
+function startTrace(tid) {
+  if (TRACE_T === tid) { TRACE_T = null; return; }
+  TRACE_T = tid; if (!NET || !NET.net) return;
+  const n = NET.net.node(tid), parts = [];
+  n.Lt.forEach(c => parts.push('L ' + cname(c) + (n.L.has(c) ? '' : ' (isklj.)')));
+  n.N.forEach(c => parts.push('N ' + cname(c)));
+  if (n.PE) parts.push('PE');
+  n.DA.forEach(x => parts.push('DA' + x.p + ' ' + cname(x.l)));
+  n.F.forEach(x => parts.push('BMA' + x.p + ' ' + cname(x.l)));
+  const cnt = n.terms.filter(id => !T.get(id) || T.get(id).k !== 'w' || occ(id)).length;
+  toast(`Prati vod: ${parts.length ? parts.join(' · ') : 'nije spojen na izvor'} — ${cnt} tačaka`);
 }
 
 /* ───────── akcije uređaja ───────── */
@@ -1174,6 +1245,7 @@ function help() {
   <li><b>Žile</b>: izaberi boju (plava, zeleno-žuta, smeđa, crna, siva) i povuci od stezaljke do stezaljke — most između kleme, prekidača…</li>
   <li><b>Test</b>: dodirni simbol prekidača, tastera, meldera, DALI tastera ili javljača. Osigurač u razdjelniku dodirni za uklj./isklj./reset. Kad nešto ne valja, osigurač ili FI ispadne kao u stvarnosti.</li>
   <li><b>Metraža</b>: zbir kablova po tipu (+10 %), najdalji potrošač po krugu, pad napona i dužina DALI linije.</li>
+  <li><b>Praćenje voda</b>: dodirni kraj žile ili stezaljku — zeleno se istakne sve što je s njom spojeno (kroz Wago, mostove i zatvorene prekidače), ostalo se zatamni. Dodir na prazno = poništi.</li>
   <li><b>Pogled</b>: vuci prazan papir = pomjeranje, dva prsta / točkić = zum. Element pomjeraš vučenjem.</li>
   </ul>
   <p>Pad napona se računa pri nazivnoj struji osigurača (najgori slučaj), granica 3 % (DIN 18015). Uslov isključenja: Zs ≤ 230 V / (5·In) za B, (10·In) za C, uz pretpostavljenu impedansu mreže 0,3 Ω. Ovo je alat za provjeru ideje — ne zamjenjuje mjerenje i propise.</p>
@@ -1192,7 +1264,7 @@ addEventListener('resize', fitApp);
 addEventListener('orientationchange', () => setTimeout(fitApp, 200));
 addEventListener('keydown', e => {
   if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
-  if (e.key === 'Escape') { setMode({ k: 'hand' }); closeDlg(); SEL = null; closeInsp(); render(); }
+  if (e.key === 'Escape') { setMode({ k: 'hand' }); closeDlg(); SEL = null; TRACE_T = null; closeInsp(); render(); }
   if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
   if ((e.key === 'Delete' || e.key === 'Backspace') && SEL) insp.querySelector('[data-a="del"]')?.click();
 });
