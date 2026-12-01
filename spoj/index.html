@@ -80,9 +80,14 @@ button,input,select{font:inherit;color:inherit}
 .ev{font:500 11px/1.45 var(--mono);color:var(--t2);padding:4px 0;border-bottom:1px dashed var(--ln)}
 .ev b{color:var(--e)}
 
-#mode{position:absolute;left:50%;bottom:12px;transform:translate(-50%,20px);background:rgba(6,10,8,.96);border:1px solid var(--g);color:var(--g);border-radius:30px;padding:7px 8px 7px 16px;display:flex;align-items:center;gap:10px;font:600 12px var(--mono);z-index:7;opacity:0;pointer-events:none;transition:.2s;max-width:92%}
+#mode{position:absolute;left:50%;bottom:52px;transform:translate(-50%,20px);background:rgba(6,10,8,.96);border:1px solid var(--g);color:var(--g);border-radius:30px;padding:7px 8px 7px 16px;display:flex;align-items:center;gap:10px;font:600 12px var(--mono);z-index:7;opacity:0;pointer-events:none;transition:.2s;max-width:92%}
 #mode.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #mode button{border:0;background:rgba(124,255,1,.15);color:var(--g);border-radius:20px;width:26px;height:26px;cursor:pointer}
+#flb{position:absolute;left:8px;bottom:8px;display:flex;gap:4px;z-index:5;background:rgba(3,5,6,.92);border:1px solid var(--ln);border-radius:12px;padding:4px;max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none}
+#flb::-webkit-scrollbar{display:none}
+#flb button{flex:none;border:1px solid var(--ln2);background:#080b0d;border-radius:8px;padding:4px 8px;font:800 11px var(--mono);color:var(--tc,var(--t2));cursor:pointer;min-width:30px}
+#flb button.on{background:var(--c,#7cff01);color:#000;--tc:#000;border-color:var(--c,#7cff01)}
+#flb .sep{width:1px;background:var(--ln);margin:2px 2px}
 #toast{position:absolute;left:50%;top:calc(var(--tb) + 10px);transform:translate(-50%,-8px);background:#0b0f12;border:1px solid var(--ln2);border-radius:10px;padding:8px 14px;font:600 12px var(--mono);z-index:9;opacity:0;pointer-events:none;transition:.25s;max-width:80%;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #toast.e{border-color:var(--e);color:#ffb3b3}
@@ -131,9 +136,11 @@ button,input,select{font:inherit;color:inherit}
   <div id="hint"><b>PRAZAN LIST</b>Gore izaberi kutiju, razdjelnik ili uređaj i dodirni papir.<br>Kabal: izaberi tip pa dodirni dva elementa.<br>Meni → Primjer za gotovu situaciju K1 / K2.</div>
   <aside id="insp" class="drawer"></aside>
   <aside id="flt" class="drawer"></aside>
+  <div id="flb"></div>
   <div id="mode"><span id="modeT"></span><button type="button" id="modeX" aria-label="Odustani">✕</button></div>
   <div id="menu">
     <button data-m="ex">⚡ Primjer: AV → K2 → K1 + DALI iz ASP</button>
+    <button data-m="ex3">🟫 Primjer: L1 / L2 / L3 — svjetlo, utičnica, štednjak</button>
     <button data-m="exs">🟩 Primjer: SiBe (ZB, Netzwächter, akku)</button>
     <button data-m="new">🗋 Novi prazan list</button>
     <hr>
@@ -151,6 +158,6 @@ button,input,select{font:inherit;color:inherit}
   <div id="dlg"><div class="box" id="dlgB"></div></div>
   <input type="file" id="file" accept=".json,application/json" hidden>
 </div>
-<script src="spoj.js?v=4"></script>
+<script src="spoj.js?v=6"></script>
 </body>
 </html>

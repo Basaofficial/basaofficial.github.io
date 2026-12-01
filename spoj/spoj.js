@@ -43,13 +43,14 @@ const DEV = {
   dlamp: { n: 'DALI lampa', lb: 'DALI lampa', t: [['L', 'L'], ['N', 'N'], ['PE', 'PE'], ['D1', 'DA'], ['D2', 'DA']], c1: true },
   dtast: { n: 'DALI taster', lb: 'DALI taster', t: [['D1', 'DA'], ['D2', 'DA']] },
   dpm: { n: 'DALI presence', lb: 'DALI melder', t: [['D1', 'DA'], ['D2', 'DA']] },
+  herd: { n: 'Štednjak 400 V', lb: 'Štednjak', t: [['L1', 'L1'], ['L2', 'L2'], ['L3', 'L3'], ['N', 'N'], ['PE', 'PE']], c1: true },
   sibe: { n: 'SiBe svjetiljka', lb: 'SiBe', t: [['L', 'L'], ['N', 'N'], ['PE', 'PE'], ['Ls', 'Ls']], c1: true },
   sibeE: { n: 'SiBe Einzelbatterie', lb: 'SiBe akku', t: [['L', 'L'], ['N', 'N'], ['PE', 'PE'], ['Ls', 'Ls']], c1: true },
   nw: { n: 'Netzwächter', lb: 'Netzwächter', t: [['L', 'L'], ['N', 'N'], ['a', 'S+'], ['b', 'S−']] },
   smoke: { n: 'Javljač požara', lb: 'Javljač', t: [['a', '+'], ['b', '−'], ['c', '+'], ['d', '−']] },
 };
 const PANEL = {
-  av: { name: 'AV', rows: [{ t: '230', n: 'F1.1', b: 16, ch: 'B', ph: 'L1', fi: 'FI1' }, { t: '230', n: 'F2.1', b: 16, ch: 'B', ph: 'L2', fi: 'FI2' }] },
+  av: { name: 'AV', rows: [{ t: '230', n: 'F1.1', b: 16, ch: 'B', ph: 'L1', fi: 'FI1' }, { t: '230', n: 'F2.1', b: 16, ch: 'B', ph: 'L2', fi: 'FI2' }, { t: '400', n: 'F3.1 3~', b: 16, ch: 'B', ph: 'L1', fi: 'FI1' }] },
   asp: { name: 'ASP', rows: [{ t: 'dali', n: 'DA1' }] },
   bmz: { name: 'BMZ', rows: [{ t: 'bmz', n: 'Linija 1' }] },
   zb: { name: 'ZB', rows: [{ t: 'sibe', n: 'SK1', b: 6, ch: 'B', ph: 'L1', fi: 'SiBe' }, { t: 'nw', n: 'NW petlja' }] },
@@ -96,9 +97,13 @@ function layout() {
       t.forEach(([k, lb], i) => T.set(h.id + ':' + k, { x: h.x + (n === 1 ? s.w / 2 : 22 + i * (s.w - 44) / (n - 1)), y: h.y + s.h - 24, h: h.id, lb, k, dx: 0, dy: -1, cap: 2 }));
     } else if (h.kind === 'panel') {
       h.rows.forEach((r, i) => {
-        const cid = h.id + ':' + r.id; CIR.set(cid, { h, r });
-        const ks = r.t === '230' || r.t === 'sibe' ? [['L', 'L'], ['N', 'N'], ['PE', 'PE']] : r.t === 'nw' ? [['S+', 'S+'], ['S-', 'S−']] : r.t === 'dali' ? [['D+', 'DA+'], ['D-', 'DA−']] : [['F+', '+'], ['F-', '−']];
-        ks.forEach(([k, lb], j) => T.set(cid + ':' + k, { x: h.x + 206 + j * 44, y: h.y + 46 + i * 48 + 31, h: h.id, lb, k, dx: 0, dy: 1, cap: k === 'PE' ? 6 : 4, cid, row: r }));
+        const cid = h.id + ':' + r.id, tri = r.t === '400';
+        CIR.set(cid, { h, r, ph: tri ? 'L1' : r.ph, lt: cid + (tri ? ':L1' : ':L'), nt: cid + ':N' });
+        if (tri) { CIR.set(cid + '#L2', { h, r, ph: 'L2', lt: cid + ':L2', nt: cid + ':N' }); CIR.set(cid + '#L3', { h, r, ph: 'L3', lt: cid + ':L3', nt: cid + ':N' }); }
+        const ks = tri ? [['L1', 'L1', 'L', cid], ['L2', 'L2', 'L', cid + '#L2'], ['L3', 'L3', 'L', cid + '#L3'], ['N', 'N', 'N', cid], ['PE', 'PE', 'PE', cid]]
+          : (r.t === '230' || r.t === 'sibe' ? [['L', 'L', 'L'], ['N', 'N', 'N'], ['PE', 'PE', 'PE']] : r.t === 'nw' ? [['S+', 'S+', 'S+'], ['S-', 'S−', 'S-']] : r.t === 'dali' ? [['D+', 'DA+', 'D+'], ['D-', 'DA−', 'D-']] : [['F+', '+', 'F+'], ['F-', '−', 'F-']]).map(x => [...x, cid]);
+        const sp = ks.length > 3 ? 32 : 44, x0 = ks.length > 3 ? 196 : 206;
+        ks.forEach(([k, lb, src, c2], j) => T.set(cid + ':' + k, { x: h.x + x0 + j * sp, y: h.y + 46 + i * 48 + 31, h: h.id, lb, k, src, dx: 0, dy: 1, cap: k === 'PE' ? 6 : 4, cid: c2, row: r }));
       });
     }
   }
@@ -123,8 +128,9 @@ const RTM = {}, RTL = {}, PREVCOIL = {}; // tajmeri meldera, DALI linija, pretho
 const now = () => performance.now();
 const motion = d => (RTM[d.id] || 0) > now();
 const fiKey = cid => { const c = CIR.get(cid); return c ? c.h.id + ':' + c.r.fi : cid; };
-const cname = cid => { const c = CIR.get(cid); return c ? c.r.n : '?'; };
-const live = r => (r.t === '230' && r.on !== false && !r.tr && !r.fiT && !S.blackout) || (r.t === 'sibe' && r.on !== false && !r.tr);
+const cname = cid => { const c = CIR.get(cid); return c ? c.r.n + (c.r.t === '400' ? ' ' + c.ph : '') : '?'; };
+const is230 = r => r.t === '230' || r.t === '400';
+const live = r => (is230(r) && r.on !== false && !r.tr && !r.fiT && !S.blackout) || (r.t === 'sibe' && r.on !== false && !r.tr);
 const isSb = cid => { const c = CIR.get(cid); return !!c && c.r.t === 'sibe'; };
 const lineOn = cid => { const c = CIR.get(cid); return c && !c.r.dead && (c.r.on || (RTL[cid] || 0) > now()); };
 
@@ -142,12 +148,13 @@ function build(contacts) {
   for (const [id, t] of T) {
     const n = nd(f(id)); n.terms.push(id);
     if (!t.cid) continue;
-    const r = t.row;
-    if (t.k === 'L') { n.Lt.add(t.cid); if (live(r)) n.L.add(t.cid); }
-    else if (t.k === 'N') n.N.add(t.cid);
-    else if (t.k === 'PE') n.PE = true;
-    else if (t.k === 'D+' || t.k === 'D-') n.DA.push({ l: t.cid, p: t.k[1] });
-    else if (t.k === 'F+' || t.k === 'F-') n.F.push({ l: t.cid, p: t.k[1] });
+    const r = t.row, k = t.src;
+    if (k === 'L') { n.Lt.add(t.cid); if (live(r)) n.L.add(t.cid); }
+    else if (k === 'N') n.N.add(t.cid);
+    else if (k === 'PE') n.PE = true;
+    else if (k === 'D+' || k === 'D-') n.DA.push({ l: t.cid, p: k[1] });
+    else if (k === 'F+' || k === 'F-') n.F.push({ l: t.cid, p: k[1] });
+    else if (k === 'S+' || k === 'S-') n.NW = true;
   }
   return { f, nodes, node: id => nd(f(id)) };
 }
@@ -179,6 +186,24 @@ function converge() {
   net.contacts = contacts;
   return net;
 }
+const SWC = { sw1: [['L', '1']], tast: [['L', '1']], sw2: [['P', '1'], ['P', '2']], swx: [['1', '3'], ['1', '4'], ['2', '3'], ['2', '4']], pm: [['L', 'Lo']], pms: [['L', 'Lo']], rel: [['11', '14']] };
+function buildAll() { const c = []; for (const d of S.H) if (SWC[d.type]) for (const [a, b] of SWC[d.type]) c.push([d.id + ':' + a, d.id + ':' + b]); return build(c); }
+// naziv potencijala na stezaljci: L1/L2/L3, N, PE, L1↗ (preko prekidača), DA±, BMA±, SiBe, NW
+const NORD = ['PE', 'N', 'L1', 'L2', 'L3', '↗', 'SiBe', 'DA', 'BMA', 'NW', '?'];
+const NCOL = { L1: '#a8672c', L2: '#2a2a2a', L3: '#8e959c', N: '#2d7dff', PE: '#2fbf4a', '↗': '#ff8a00', SiBe: '#19c46a', DA: '#a25cff', BMA: '#ff3b30', NW: '#d4b000', '?': '#5d6a73' };
+function potName(tid, net, all) {
+  if (!tid || !net || !T.has(tid)) return null;
+  const n = net.node(tid), lt = [...n.Lt];
+  if (lt.length) { const c = CIR.get(lt[0]); if (c.r.t === 'sibe') return { nm: 'L', g: 'SiBe', full: 'SiBe L · ' + cname(lt[0]) }; return { nm: c.ph, g: c.ph, full: c.ph + ' · ' + c.r.n }; }
+  if (n.N.size) { const c = [...n.N][0]; return isSb(c) ? { nm: 'N', g: 'SiBe', full: 'SiBe N · ' + cname(c) } : { nm: 'N', g: 'N', full: 'N · ' + CIR.get(c).r.n }; }
+  if (n.PE) return { nm: 'PE', g: 'PE', full: 'PE' };
+  if (n.DA.length) { const x = n.DA[0], p = x.p === '+' ? '+' : '−'; return { nm: 'DA' + p, g: 'DA', full: 'DA' + p + ' · ' + cname(x.l) }; }
+  if (n.F.length) { const x = n.F[0], p = x.p === '+' ? '+' : '−'; return { nm: 'BMA' + p, g: 'BMA', full: 'BMA' + p + ' · ' + cname(x.l) }; }
+  if (n.NW) return { nm: 'NW', g: 'NW', full: 'NW petlja' };
+  if (all) { const a = all.node(tid); if (a.Lt.size) { const c = CIR.get([...a.Lt][0]); return { nm: c.ph + '↗', g: '↗', full: c.ph + '↗ · ' + c.r.n + ' (preko prekidača)' }; } if (a.N.size) return { nm: 'N↗', g: 'N', full: 'N preko prekidača!' }; }
+  return null;
+}
+const coreName = (k, net, all) => potName(k.a.t || k.b.t, net || (NET && NET.net), all || (NET && NET.all));
 function sim() {
   layout();
   EVENTS = EVENTS.slice(-30);
@@ -195,7 +220,7 @@ function sim() {
       }
       if (!flip) break; net = converge();
     }
-    res = analyze(net);
+    res = analyze(net, buildAll());
     if (!res.trips.length) break;
     res.trips.sort((x, y) => y.fi - x.fi);
     for (const tr of res.trips) applyTrip(tr);
@@ -204,7 +229,7 @@ function sim() {
 }
 function applyTrip(tr) {
   const c = CIR.get(tr.cid); if (!c) return;
-  if (tr.fi) { for (const r of c.h.rows) if (r.t === '230' && r.fi === c.r.fi && live(r)) r.fiT = true; logEv(`${c.h.name} ${c.r.fi} ISPAO — ${tr.why}`); }
+  if (tr.fi) { for (const r of c.h.rows) if (is230(r) && r.fi === c.r.fi && live(r)) r.fiT = true; logEv(`${c.h.name} ${c.r.fi} ISPAO — ${tr.why}`); }
   else if (live(c.r)) { c.r.tr = true; logEv(`${c.h.name} ${c.r.n} (${c.r.ch}${c.r.b}) ISPAO — ${tr.why}`); }
   save();
 }
@@ -212,7 +237,7 @@ function logEv(m) {
   const t = new Date(); EVENTS.push({ t: t.toTimeString().slice(0, 8), m }); toast('⚡ ' + m, true);
 }
 
-function analyze(net) {
+function analyze(net, all) {
   const F = [], trips = [], RTo = {}, stats = { circ: {}, dali: {} };
   const add = (sev, msg, ref) => { if (!F.some(x => x.msg === msg)) F.push({ sev, msg, ref }); };
   const trip = (cid, fi, why) => { const c = CIR.get(cid); if (c && live(c.r)) trips.push({ cid, fi, why }); };
@@ -230,7 +255,7 @@ function analyze(net) {
       if (sbL.length && nmL.length) sbL.forEach(c => trip(c, false, 'SiBe izlaz spojen s mrežnom fazom'));
     }
     if (Lt.length > 1 && !(sbL.length && nmL.length)) {
-      const ph = new Set(Lt.map(c => CIR.get(c).r.ph));
+      const ph = new Set(Lt.map(c => CIR.get(c).ph));
       const nm = Lt.map(cname).join(' + ');
       if (ph.size > 1) { add('err', `Kratki spoj faza–faza ${[...ph].join('–')} (${nm}) — 400 V!`, ref); Lt.forEach(c => trip(c, false, `kratki spoj ${[...ph].join('–')}`)); }
       else add('err', `Premošteni krugovi ${nm} na istoj fazi ${[...ph][0]} — zabranjeno (osigurači paralelno, nema isključenja kruga)`, ref);
@@ -283,8 +308,21 @@ function analyze(net) {
   }
   for (const id in boxKinds) if (boxKinds[id].sb && boxKinds[id].gen) add('warn', `SiBe i opća instalacija u istoj kutiji ${hn(id)} — SiBe ide u zasebnu E30 kutiju`, id);
   for (const id in boxKinds) if (boxKinds[id].fire && boxKinds[id].p) add('warn', `Vatrodojava i 230 V u istoj kutiji ${hn(id)} — razdvoji (zasebna kutija / pregrada)`, id);
-  // Wago
-  for (const w of S.W) { /* ok */ }
+  // boje i oznake žila (VDE: zeleno-žuta samo PE, plava N; druga upotreba mora biti označena)
+  for (const c of S.C) {
+    const ct = CAB[c.type]; if (ct.k === 'fire' || ct.k === 'dali') continue;
+    for (const k of c.cores) {
+      const nm = potName(k.a.t || k.b.t, net, all); const col = COL[k.c][1], where = `${ct.n} (${hn(c.a.h)}–${hn(c.b.h)})`;
+      if (k.nm && nm && ['L1', 'L2', 'L3', 'N', 'PE'].includes(k.nm) && nm.g !== 'SiBe' && k.nm !== nm.nm.replace('↗', '')) add('err', `Žila označena ${k.nm} nosi ${nm.nm} — ${col}, ${where}`, c.id);
+      if (k.nm === 'rezerva' && nm && /L|N/.test(nm.g)) add('warn', `Rezervna žila (${col}) je spojena na ${nm.nm} — ${where}`, c.id);
+      if (!nm) continue;
+      if (k.c === 'ge' && nm.g !== 'PE') add('err', `Zeleno-žuta žila koristi se kao ${nm.nm} — zeleno-žuta smije biti SAMO PE (${where})`, c.id);
+      if (k.c !== 'ge' && nm.g === 'PE') add('warn', `${col} žila koristi se kao PE — PE mora biti zeleno-žuta (${where})`, c.id);
+      if (k.c === 'bl' && /^L|↗/.test(nm.nm) && !k.nm) add('warn', `Plava žila kao fazni vodič ${nm.nm} — označi je (crna/smeđa traka) ili joj daj naziv (${where})`, c.id);
+      if (k.c !== 'bl' && nm.nm === 'N' && nm.g === 'N' && !k.nm) add('info', `${col} žila koristi se kao N — uobičajeno je plava (${where})`, c.id);
+    }
+  }
+  for (const j of S.J) { const nm = potName(j.a, net, all); if (nm && j.col === 'ge' && nm.g !== 'PE') add('err', `Zeleno-žuti most koristi se kao ${nm.nm} — samo PE`, (T.get(j.a) || {}).h); }
 
   // otpor puta za pad napona (Dijkstra po vodičima)
   const adj = new Map();
@@ -322,7 +360,17 @@ function analyze(net) {
   for (const d of S.H) {
     if (d.kind !== 'dev') continue;
     const t = k => d.id + ':' + k, rt = RTo[d.id] = {}, def = DEV[d.type];
-    const hasLN = def.t.some(x => x[0] === 'N');
+    const hasLN = def.t.some(x => x[0] === 'N') && d.type !== 'herd';
+    if (d.type === 'herd') {
+      const ls = ['L1', 'L2', 'L3'].map(k => [...net.node(t(k)).L]), nn = net.node(t('N'));
+      const phs = ls.map(l => l.length ? CIR.get(l[0]).ph : null), got = phs.filter(Boolean);
+      rt.pow = got.length === 3 && new Set(got).size === 3 && nn.N.size > 0; rt.phs = phs;
+      if (got.length && got.length < 3) add('warn', `${d.name}: nedostaje faza na ${['L1', 'L2', 'L3'].filter((k, i) => !phs[i]).join(', ')}`, d.id);
+      if (new Set(got).size < got.length) add('err', `${d.name}: ista faza dvaput (${phs.map((p, i) => 'L' + (i + 1) + '=' + (p || '—')).join(', ')}) — nema 400 V`, d.id);
+      phs.forEach((p, i) => { if (p && p !== 'L' + (i + 1)) add('warn', `${d.name}: na stezaljci L${i + 1} je ${p} — fazni redoslijed zamijenjen (bitno za motore)`, d.id); });
+      if (got.length && !nn.N.size) add('warn', `${d.name}: N nije spojen`, d.id);
+      if (!net.node(t('PE')).PE) add('warn', `${d.name}: PE nije spojen`, d.id);
+    }
     if (hasLN) {
       const nl = net.node(t('L')), nn = net.node(t('N')), lv = [...nl.L], ns = [...nn.N];
       const pow = lv.length > 0 && ns.length > 0 && nl !== nn;
@@ -338,7 +386,7 @@ function analyze(net) {
       if (pow) {
         const cid = lv[0], cr = CIR.get(cid).r;
         // pad napona / uslov isključenja
-        const pc = CIR.get(cid), pL = path(`${pc.h.id}:${pc.r.id}:L`, t('L')), nc = ns.includes(cid) ? cid : ns[0], pN = path(t('N'), `${CIR.get(nc).h.id}:${CIR.get(nc).r.id}:N`);
+        const pc = CIR.get(cid), pL = path(pc.lt, t('L')), nc = ns.includes(cid) ? cid : ns[0], pN = path(t('N'), CIR.get(nc).nt);
         if (pL && pN) {
           const R = pL.r + pN.r, In = cr.b, du = In * R / 230 * 100, zs = 0.3 + R, zmax = 230 / ((cr.ch === 'C' ? 10 : 5) * In);
           rt.du = du; rt.len = pL.len; rt.zs = zs; rt.zmax = zmax;
@@ -411,12 +459,12 @@ function analyze(net) {
     else if (len > 250) add('warn', `${c.h.name} ${c.r.n}: DALI linija ${fmt(len, 0)} m — blizu granice 300 m`, c.h.id);
     if (c.r.dead) add('err', `${c.h.name} ${c.r.n}: DALI napajanje oštećeno (230 V) — popravi spoj pa resetuj u razdjelniku`, c.h.id);
   }
-  for (const [cid, c] of CIR) if (c.r.t === '230' || c.r.t === 'sibe') {
+  for (const [cid, c] of CIR) if (is230(c.r) || c.r.t === 'sibe') {
     if (c.r.t === 'sibe' && c.r.on === false) add('warn', `${c.h.name} ${c.r.n}: SiBe krug isključen`, c.h.id);
     if (c.r.tr) add('warn', `${c.h.name} ${c.r.n} je ispao — popravi grešku i dodirni osigurač za reset`, c.h.id);
     else if (c.r.fiT) add('warn', `${c.h.name} ${c.r.fi} je ispao (${c.r.n}) — dodirni za reset`, c.h.id);
   }
-  return { F, trips, RT: RTo, stats, net };
+  return { F, trips, RT: RTo, stats, net, all };
 }
 
 /* ───────── renderovanje ───────── */
@@ -480,10 +528,11 @@ function routeCores() {
     c.cores.forEach((k, i) => {
       const r = order.indexOf(i), off = r - (n - 1) / 2, e = E[i];
       const G0 = { x: g.x + tx * off * 5, y: g.y + ty * off * 5 };
-      items.push({ key: c.id + ':' + i + ':' + side, h: h.id, g, G0, e, att: !!k[side].t && !e.free, d: Math.abs(e.x - g.x) + Math.abs(e.y - g.y) });
+      const nm = coreName(k);
+      items.push({ key: c.id + ':' + i + ':' + side, h: h.id, g, G0, e, att: !!k[side].t && !e.free, d: Math.abs(e.x - g.x) + Math.abs(e.y - g.y), o: NORD.indexOf(nm ? nm.g : '?') });
     });
   }
-  items.sort((a, b) => (b.att - a.att) || (a.d - b.d));
+  items.sort((a, b) => (b.att - a.att) || (a.o - b.o) || (a.d - b.d));
   for (const it of items) {
     const { g, G0, e } = it, hz = g.nx !== 0, pl = placed.get(it.h) || placed.set(it.h, []).get(it.h);
     if (!it.att) { const P = { x: G0.x + g.nx * 12, y: G0.y + g.ny * 12 }; R.set(it.key, hz ? [G0, P, { x: e.x, y: P.y }, e] : [G0, P, { x: P.x, y: e.y }, e]); continue; }
@@ -543,6 +592,7 @@ function devSym(d, rt, cx, cy) {
         `<path d="M${cx - 15} ${cy}h16m-6 -6l6 6l-6 6" stroke="#fff" stroke-width="2.4" fill="none" opacity="${rt.on ? 1 : .35}"/><rect x="${cx + 6}" y="${cy - 9}" width="12" height="18" fill="none" stroke="#fff" stroke-width="1.6" opacity="${rt.on ? 1 : .35}"/>` +
         `<text x="${cx}" y="${cy + 28}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${rt.em ? '#ffb020' : '#5fd49a'}">${rt.em ? (d.type === 'sibeE' ? 'AKKU' : 'NUŽDA') : ({ ds: 'DS', bs: 'BS', gs: 'GS' }[d.st.mode || 'bs'])}</text>`;
     }
+    case 'herd': return `<rect x="${cx - 24}" y="${cy - 20}" width="48" height="40" rx="5" fill="#0c1013" stroke="${rt.pow ? '#ff6a3d' : off}" stroke-width="2"/>` + [[-11, -9], [11, -9], [-11, 9], [11, 9]].map(([dx, dy]) => `<circle cx="${cx + dx}" cy="${cy + dy}" r="7" fill="${rt.pow ? 'rgba(255,90,40,.55)' : 'none'}" stroke="${rt.pow ? '#ff6a3d' : off}" stroke-width="1.5"/>`).join('');
     case 'nw': return `<rect x="${cx - 22}" y="${cy - 16}" width="44" height="32" rx="5" fill="#0c1013" stroke="${rt.pow ? on : '#ffb020'}" stroke-width="2"/><text x="${cx}" y="${cy - 1}" text-anchor="middle" font-size="10" font-weight="800" fill="${rt.pow ? on : '#ffb020'}">NW</text><text x="${cx}" y="${cy + 11}" text-anchor="middle" font-size="8" fill="#9aa6ae">${rt.pow ? 'S+ ● S−' : 'S+ ○ S−'}</text>`;
     case 'smoke': { const c = CIR.get(rt.fl), al = c && c.r.al === d.name; return `<circle cx="${cx}" cy="${cy}" r="18" fill="${al ? 'rgba(255,59,48,.35)' : '#0c1013'}" stroke="${rt.fst === 'ok' ? '#ff5a4e' : off}" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="4" fill="${al ? '#ff3b30' : rt.fst === 'ok' ? '#5a1612' : off}"/><path d="M${cx - 9} ${cy - 9}a12 12 0 0 1 18 0" stroke="${off}" fill="none" stroke-width="1.5"/>`; }
   }
@@ -557,6 +607,7 @@ function devStatus(d, rt) {
     case 'pm': case 'pms': return rt.pow ? [motion(d) ? 'prisutnost' : 'čeka', motion(d) ? '#7cff01' : '#9aa6ae'] : ['bez napona', '#5d6a73'];
     case 'dpm': case 'dtast': return rt.dst === 'ok' ? [cname(rt.dl), '#a77cff'] : ['nije na DALI', '#5d6a73'];
     case 'sibe': case 'sibeE': return rt.on ? [rt.em ? (d.type === 'sibeE' ? 'AKKU' : 'NUŽDA') : 'svijetli', rt.em ? '#ffb020' : '#19e37a'] : [rt.pow ? 'pripravno' : 'bez napona', '#5d6a73'];
+    case 'herd': return rt.pow ? ['400 V ✓', '#ff6a3d'] : ['bez 3~', '#5d6a73'];
     case 'nw': return rt.pow ? ['napon OK', '#7cff01'] : ['NEMA NAPONA', '#ffb020'];
     case 'smoke': return rt.fst === 'ok' ? [cname(rt.fl), '#ff5a4e'] : rt.fst === 'rev' ? ['+/− obrnut', '#ffb020'] : ['nije spojen', '#5d6a73'];
     case 'rel': return rt.coil ? ['zavojnica ON', '#7cff01'] : ['zavojnica OFF', '#5d6a73'];
@@ -575,8 +626,13 @@ function cableCarry(c) {
   for (const k of c.cores) for (const s of ['a', 'b']) if (k[s].t) { const n = NET.net.node(k[s].t); n.Lt.forEach(x => out.add(cname(x))); n.DA.forEach(x => out.add(cname(x.l))); n.F.forEach(x => out.add(cname(x.l))); }
   return [...out].slice(0, 3).join('+');
 }
-function hlCore(c, k) { if (TRACE) return TRACE.has(k.a.t) || TRACE.has(k.b.t); if (SEL && SEL.t === 'c') return SEL.id === c.id ? true : false; return null; }
-function hlCab(c) { if (TRACE) return c.cores.some(k => TRACE.has(k.a.t) || TRACE.has(k.b.t)); if (SEL && SEL.t === 'c') return SEL.id === c.id; return null; }
+let FILTER = null;
+function chip(x, y, nm, op = 1) {
+  const col = NCOL[nm.g] || '#5d6a73', w = nm.nm.length * 4.7 + 5, dark = nm.g === 'L2';
+  return `<g class="nohit" opacity="${op}"><rect x="${x - w / 2}" y="${y - 6}" width="${w}" height="12" rx="3" fill="${dark ? '#111' : '#000'}" stroke="${dark ? '#9aa6ae' : col}" stroke-width="1.2"/><text x="${x}" y="${y + 3}" text-anchor="middle" font-size="7.5" font-weight="800" fill="${dark ? '#e8edf0' : col}">${esc(nm.nm)}</text></g>`;
+}
+function hlCore(c, k) { if (!TRACE && FILTER) { const nm = coreName(k); return !!nm && nm.g === FILTER; } if (TRACE) return TRACE.has(k.a.t) || TRACE.has(k.b.t); if (SEL && SEL.t === 'c') return SEL.id === c.id ? true : false; return null; }
+function hlCab(c) { if (!TRACE && FILTER) return c.cores.some(k => { const nm = coreName(k); return nm && nm.g === FILTER; }); if (TRACE) return c.cores.some(k => TRACE.has(k.a.t) || TRACE.has(k.b.t)); if (SEL && SEL.t === 'c') return SEL.id === c.id; return null; }
 function render() {
   TRACE = TRACE_T && T.has(TRACE_T) && NET && NET.net ? new Set(NET.net.node(TRACE_T).terms) : null;
   const v = view(); world.setAttribute('transform', `translate(${v.x} ${v.y}) scale(${v.k})`);
@@ -605,7 +661,7 @@ function render() {
       h.rows.forEach((r, i) => {
         const y = h.y + 46 + i * 48, cid = h.id + ':' + r.id;
         let fill = '#151b20', tx = '0', tc = '#7b8790', l1 = r.n, l2 = '';
-        if (r.t === '230') { const lv = live(r); fill = r.tr || r.fiT ? '#5a1414' : lv ? '#1e4a0a' : '#151b20'; tx = r.tr || r.fiT ? '⚡' : lv ? 'I' : '0'; tc = r.tr || r.fiT ? '#ff6b6b' : lv ? '#7cff01' : '#7b8790'; l2 = `${r.ch}${r.b} · ${r.ph} · ${r.fi}${r.fiT ? ' ISPAO' : ''}`; }
+        if (is230(r)) { const lv = live(r); fill = r.tr || r.fiT ? '#5a1414' : lv ? '#1e4a0a' : '#151b20'; tx = r.tr || r.fiT ? '⚡' : lv ? 'I' : '0'; tc = r.tr || r.fiT ? '#ff6b6b' : lv ? '#7cff01' : '#7b8790'; l2 = `${r.ch}${r.b} · ${r.t === '400' ? '3~ L1 L2 L3' : r.ph} · ${r.fi}${r.fiT ? ' ISPAO' : ''}`; }
         else if (r.t === 'sibe') { const z = (STATS.zb || {})[h.id] || {}, lv = live(r); fill = r.tr ? '#5a1414' : !lv ? '#151b20' : z.em ? '#4a3606' : '#0d3b24'; tx = r.tr ? '⚡' : lv ? 'I' : '0'; tc = r.tr ? '#ff6b6b' : lv ? (z.em ? '#ffb020' : '#19e37a') : '#7b8790'; l2 = `SiBe ${r.b} A · ${z.em ? 'AKKU — ' + (z.why || '') : 'mrežni pogon'}`; }
         else if (r.t === 'nw') { const z = (STATS.zb || {})[h.id] || {}; fill = '#151b20'; tx = z.em && !S.blackout ? '!' : 'NW'; tc = z.em && !S.blackout ? '#ffb020' : '#7b8790'; l2 = 'Netzwächter petlja (S+ / S−)'; }
         else if (r.t === 'dali') { const on = lineOn(cid); fill = r.dead ? '#5a1414' : on ? '#2c1a50' : '#151b20'; tx = r.dead ? '✕' : on ? 'ON' : 'OFF'; tc = r.dead ? '#ff6b6b' : on ? '#c8a8ff' : '#7b8790'; const st = STATS.dali && STATS.dali[cid]; l2 = r.dead ? 'OŠTEĆENO' : `DALI · ${st ? st.n : 0} uređ. · ${st ? fmt(st.len, 0) : 0} m`; }
@@ -628,7 +684,10 @@ function render() {
     const h = H(w.h); if (!h) continue; const n = WAGO[w.type], x = h.x + w.x, y = h.y + w.y, wd = n * 16 + 14, is = sel('w', w.id);
     o += `<g data-k="wago" data-w="${w.id}"><rect x="${x}" y="${y}" width="${wd}" height="50" rx="4" fill="#1a2228" stroke="${is ? '#7cff01' : '#8a98a3'}" stroke-width="${is ? 2 : 1}"/>`;
     for (let i = 0; i < n; i++) { const sx = x + 7 + i * 16; o += `<rect x="${sx + 1}" y="${y + 3}" width="14" height="22" rx="2.5" fill="#ff8a00" stroke="#a55500"/><rect x="${sx + 4}" y="${y + 6}" width="8" height="5" rx="1" fill="#ffb560"/><rect x="${sx + 3}" y="${y + 30}" width="10" height="17" rx="2" fill="rgba(0,0,0,.55)" stroke="#55626c" stroke-width=".7"/>`; }
-    o += `<text x="${x + wd / 2}" y="${y - 4}" text-anchor="middle" font-size="7" fill="#5d6a73">${w.type}</text></g>`;
+    const wn = S.names !== false && potName(w.id + ':0', NET && NET.net, NET && NET.all);
+    const wc = wn && (wn.g === 'L2' ? '#d0d6db' : NCOL[wn.g]), sub = wn && wn.full.includes(' · ') ? wn.full.split(' · ')[1].replace(' (preko prekidača)', '') : '';
+    o += wn ? `<g opacity="${FILTER && wn.g !== FILTER ? .3 : 1}"><rect x="${x + wd / 2 - Math.max(wd, sub.length * 4.6 + 8) / 2}" y="${y - (sub ? 25 : 15)}" width="${Math.max(wd, sub.length * 4.6 + 8)}" height="${sub ? 23 : 13}" rx="3" fill="#000" stroke="${wc}" stroke-width=".8"/><text x="${x + wd / 2}" y="${y - (sub ? 14 : 5)}" text-anchor="middle" font-size="10" font-weight="800" fill="${wc}">${esc(wn.nm)}</text>${sub ? `<text x="${x + wd / 2}" y="${y - 5}" text-anchor="middle" font-size="7" fill="#9aa6ae">${esc(sub)}</text>` : ''}</g></g>`
+      : `<text x="${x + wd / 2}" y="${y - 4}" text-anchor="middle" font-size="7" fill="#5d6a73">${w.type}</text></g>`;
   }
   wagoS = o; o = oSave;
   let cabS = '', cabL = '';
@@ -677,7 +736,8 @@ function render() {
         const hot = hlCore(c, k), dim = hot === false;
         if (hot) o += `<path d="${rpath(pts, 7)}" stroke="#7cff01" stroke-width="9" fill="none" opacity=".35" class="nohit" stroke-linejoin="round"/>`;
         o += coreSvg(k.c, rpath(pts, 7), 3.2, `class="nohit"${dim ? ' opacity=".16"' : ''}`);
-        const att = !!k[side].t;
+        const att = !!k[side].t, nm = S.names !== false && (k.nm ? { nm: k.nm, g: (coreName(k) || {}).g || '?' } : coreName(k));
+        if (nm) { const pp = pts.length > 2 ? pts[pts.length - 2] : e, dx = Math.sign(pp.x - e.x), dy = Math.sign(pp.y - e.y), dd = att ? 14 : 16; ends += chip(e.x + dx * dd, e.y + dy * dd, nm, dim ? .2 : 1); }
         ends += `<g data-k="end" data-c="${c.id}" data-i="${i}" data-s="${side}"><circle cx="${e.x}" cy="${e.y}" r="13" fill="transparent"/>` +
           (att ? `<circle cx="${e.x}" cy="${e.y}" r="3.6" fill="url(#cu)" stroke="#000" stroke-width=".8"/>` : `<circle cx="${e.x}" cy="${e.y}" r="5" fill="url(#cu)" stroke="${COL[k.c][0] === '#1b1b1b' ? '#666' : COL[k.c][0]}" stroke-width="2"/>`) + `</g>`;
       });
@@ -721,7 +781,7 @@ function nextName(base, kind) {
 function addHolder(kind, type, p) {
   const h = { id: uid('h'), kind, type, x: 0, y: 0, name: '', st: {} };
   if (kind === 'box') h.name = nextName('K', true);
-  else if (kind === 'panel') { const t = PANEL[type]; h.name = S.H.some(x => x.name === t.name) ? nextName(t.name, true) : t.name; h.rows = t.rows.map(r => ({ ...r, id: uid('r'), on: r.t === '230' || r.t === 'sibe' })); }
+  else if (kind === 'panel') { const t = PANEL[type]; h.name = S.H.some(x => x.name === t.name) ? nextName(t.name, true) : t.name; h.rows = t.rows.map(r => ({ ...r, id: uid('r'), on: is230(r) || r.t === 'sibe' })); }
   else { h.name = nextName(DEV[type].n); if (type === 'pm' || type === 'pms' || type === 'dpm') h.st.nach = 8; if (type === 'rel') h.st.mode = 'k'; if (type === 'sibe' || type === 'sibeE') h.st.mode = 'bs'; }
   const s = size(h); h.x = Math.round((p.x - s.w / 2) / 10) * 10; h.y = Math.round((p.y - s.h / 2) / 10) * 10;
   S.H.push(h); return h;
@@ -780,7 +840,8 @@ function autoWire(c, side, opt) {
   const h = H(c[side].h), ct = CAB[c.type];
   if (h.kind === 'panel') {
     const P = id => h.id + ':' + id;
-    if (opt.circ) { const r = P(opt.circ); attach(c, side, c.cores.some(k => k.c === 'br') ? 'br' : 'bk', r + ':L'); if (ct.c.includes('bl')) attach(c, side, 'bl', r + ':N'); attach(c, side, 'ge', r + ':PE'); }
+    if (opt.circ && rowById(h, opt.circ)?.t === '400') { const r = P(opt.circ); attach(c, side, 'br', r + ':L1'); attach(c, side, 'bk', r + ':L2'); attach(c, side, 'gr', r + ':L3'); attach(c, side, 'bl', r + ':N'); attach(c, side, 'ge', r + ':PE'); }
+    else if (opt.circ) { const r = P(opt.circ); attach(c, side, c.cores.some(k => k.c === 'br') ? 'br' : 'bk', r + ':L'); if (ct.c.includes('bl')) attach(c, side, 'bl', r + ':N'); attach(c, side, 'ge', r + ':PE'); }
     if (opt.dali) { const r = P(opt.dali); if (ct.k === 'dali') { attach(c, side, 'vi', r + ':D+'); attach(c, side, 'gr', r + ':D-'); } else if (ct.c.length === 5) { attach(c, side, 'gr', r + ':D+'); attach(c, side, 'bk', r + ':D-'); } }
     if (opt.nw) { const r = P(opt.nw), cs = ct.c.filter(x => x !== 'ge'); const used = new Set(c.cores.filter(k => k[side].t).map(k => k.c)); const fr = cs.filter(x => !used.has(x)); if (fr[0]) attach(c, side, fr[0], r + ':S+'); if (fr[1]) attach(c, side, fr[1], r + ':S-'); }
     if (opt.bmz) { const r = P(opt.bmz); attach(c, side, 'rd', r + ':F+'); attach(c, side, 'bk', r + ':F-'); }
@@ -792,6 +853,7 @@ function autoWire(c, side, opt) {
   if (h.type === 'lamp' || h.type === 'socket') map = { br: 'L', bl: 'N', ge: 'PE' };
   else if (h.type === 'dlamp') map = ct.k === 'dali' ? dk : { br: 'L', bl: 'N', ge: 'PE', ...dk };
   else if (h.type === 'dtast' || h.type === 'dpm') map = dk;
+  else if (h.type === 'herd') map = { br: 'L1', bk: 'L2', gr: 'L3', bl: 'N', ge: 'PE' };
   else if (h.type === 'sibe' || h.type === 'sibeE') map = { br: 'L', bl: 'N', ge: 'PE' };
   else if (h.type === 'nw') { const o = H(c[side === 'a' ? 'b' : 'a'].h); map = o.kind === 'panel' && o.rows.some(r => r.t === 'nw') && !o.rows.some(r => r.t === '230') ? { br: 'a', bl: 'b' } : { br: 'L', bl: 'N' }; }
   else if (h.type === 'smoke') map = occ(t('a')) ? { rd: 'c', bk: 'd' } : { rd: 'a', bk: 'b' };
@@ -846,7 +908,7 @@ const TOOLS = [
   ['g', 'Uređaji'], ['dev:lamp', ic.lamp, 'Lampa'], ['dev:socket', ic.socket, 'Šuko'], ['dev:sw1', ic.sw, 'Prekidač'], ['dev:sw2', ic.sw2, 'Naizmj.'], ['dev:swx', ic.swx, 'Križni'],
   ['dev:tast', ic.tast, 'Taster'], ['dev:rel', ic.rel, 'Relej'], ['dev:pm', ic.pm, 'PM master'], ['dev:pms', ic.pm, 'PM slave'],
   ['g', 'SiBe'], ['dev:sibe', ic.sibe, 'SiBe lampa'], ['dev:sibeE', ic.sibe, 'SiBe akku'], ['dev:nw', ic.nw, 'Netzwächter'],
-  ['g', 'DALI · BMA'], ['dev:dlamp', ic.dali, 'DALI lampa'], ['dev:dtast', ic.dali, 'DALI taster'], ['dev:dpm', ic.pm, 'DALI PM'], ['dev:smoke', ic.smoke, 'Javljač'],
+  ['g', 'DALI · BMA'], ['dev:dlamp', ic.dali, 'DALI lampa'], ['dev:dtast', ic.dali, 'DALI taster'], ['dev:dpm', ic.pm, 'DALI PM'], ['dev:smoke', ic.smoke, 'Javljač'], ['dev:herd', ic.big, 'Štednjak 3~'],
 ];
 function buildTb() {
   $('#tbs').innerHTML = TOOLS.map(t => t[0] === 'g' ? `<span class="tg">${t[1]}</span>` : `<button class="tl" type="button" data-tool="${t[0]}">${t[1]}<span>${esc(t[2])}</span></button>`).join('');
@@ -1056,7 +1118,7 @@ function devAct(d) {
 function rowAct(h, rid) {
   const r = rowById(h, rid); if (!r) return;
   if (r.t === 'nw') return toast('Netzwächter petlja: S+ i S− idu kroz kontakte Netzwächtera (serijski)');
-  if (r.t === '230' || r.t === 'sibe') {
+  if (is230(r) || r.t === 'sibe') {
     if (r.fiT) { for (const x of h.rows) if (x.fi === r.fi) x.fiT = false; toast(`${r.fi} resetovan`); }
     else if (r.tr) { r.tr = false; r.on = true; toast(`${r.n} resetovan`); }
     else r.on = r.on === false;
@@ -1082,9 +1144,9 @@ function cableDlg(type, ha, hb) {
   const dist = (() => { const a = size(ha), b = size(hb); return Math.hypot(ha.x + a.w / 2 - hb.x - b.w / 2, ha.y + a.h / 2 - hb.y - b.h / 2); })();
   const len = Math.max(1, Math.round(dist / PX_M * 2) / 2);
   const rowsSel = (h, t, nm) => h.kind !== 'panel' ? '' : (() => {
-    const rs = h.rows.filter(r => r.t === t || (t === '230' && r.t === 'sibe')); if (!rs.length) return '';
-    const pre = t === '230' && CAB[type].k === '230' ? rs[0].id : t === 'dali' && (CAB[type].k === 'dali' || (CAB[type].c.length === 5 && !h.rows.some(r => r.t === '230'))) ? rs[0].id : t === 'bmz' && CAB[type].k === 'fire' ? rs[0].id : '';
-    return `<label class="fl">${esc(h.name)} — ${t === '230' ? 'strujni krug' : t === 'dali' ? 'DALI linija' : t === 'nw' ? 'Netzwächter petlja' : 'BMZ linija'}</label><select class="in" data-o="${nm}">${['<option value="">— ništa —</option>'].concat(rs.map(r => `<option value="${r.id}" ${r.id === pre ? 'selected' : ''}>${esc(r.n)}${r.t === '230' ? ` (${r.ch}${r.b}, ${r.ph}, ${r.fi})` : r.t === 'sibe' ? ` (SiBe ${r.b} A)` : ''}</option>`)).join('')}</select>`;
+    const rs = h.rows.filter(r => r.t === t || (t === '230' && (r.t === 'sibe' || r.t === '400'))); if (!rs.length) return '';
+    const pre = t === '230' && CAB[type].k === '230' ? ((CAB[type].c.length === 5 && rs.find(r => r.t === '400')) || rs.find(r => r.t !== '400') || rs[0]).id : t === 'dali' && (CAB[type].k === 'dali' || (CAB[type].c.length === 5 && !h.rows.some(r => r.t === '230'))) ? rs[0].id : t === 'bmz' && CAB[type].k === 'fire' ? rs[0].id : '';
+    return `<label class="fl">${esc(h.name)} — ${t === '230' ? 'strujni krug' : t === 'dali' ? 'DALI linija' : t === 'nw' ? 'Netzwächter petlja' : 'BMZ linija'}</label><select class="in" data-o="${nm}">${['<option value="">— ništa —</option>'].concat(rs.map(r => `<option value="${r.id}" ${r.id === pre ? 'selected' : ''}>${esc(r.n)}${r.t === '230' ? ` (${r.ch}${r.b}, ${r.ph}, ${r.fi})` : r.t === '400' ? ` (3~ ${r.ch}${r.b}, ${r.fi})` : r.t === 'sibe' ? ` (SiBe ${r.b} A)` : ''}</option>`)).join('')}</select>`;
   })();
   const pSide = h => h.kind === 'panel' ? rowsSel(h, '230', h === ha ? 'a.circ' : 'b.circ') + rowsSel(h, 'dali', h === ha ? 'a.dali' : 'b.dali') + rowsSel(h, 'bmz', h === ha ? 'a.bmz' : 'b.bmz') + rowsSel(h, 'nw', h === ha ? 'a.nw' : 'b.nw') : '';
   const chips = n => `<div class="chips">${LABELS.map(l => `<span class="chip" data-l="${n}">${l}</span>`).join('')}</div>`;
@@ -1126,13 +1188,15 @@ function renderInsp(soft) {
       h = head(x.name, BOX[x.type].n) + `<label class="fl">Naziv</label><input class="in" data-f="name" value="${esc(x.name)}">` +
         `<label class="fl">Uvodnice (${cabs.length}/${BOX[x.type].g.length})</label>` +
         (cabs.length ? cabs.map(c => { const s = c.a.h === x.id ? 'a' : 'b'; return `<div class="prow"><div style="font:600 11px var(--mono);color:var(--t2)">${esc(CAB[c.type].n)} · ${fmt(+c.len)} m</div><input class="in" style="margin-top:4px" data-f="lb" data-c="${c.id}" data-s="${s}" value="${esc(c[s].lb)}"></div>`; }).join('') : '<div class="st">Još nema kablova. Izaberi kabal gore pa dodirni ovu kutiju i drugi element.</div>') +
-        `<div class="st">Wago u kutiji: <b>${S.W.filter(w => w.h === x.id).map(w => w.type).join(', ') || '—'}</b></div>`;
+        `<div class="st">Wago u kutiji: <b>${S.W.filter(w => w.h === x.id).map(w => { const n = potName(w.id + ':0', NET && NET.net, NET && NET.all); return w.type + (n ? ' (' + n.nm + ')' : ''); }).join(', ') || '—'}</b></div>` +
+        (S.W.some(w => w.h === x.id) ? `<div class="bts"><button class="btn s" data-a="sortw" type="button">Složi Wago po nazivima (PE · N · L1 · L2 · L3 · ↗ · DA)</button></div>` : '');
     } else if (x.kind === 'panel') {
       h = head(x.name, 'Razdjelnik / izvor') + `<label class="fl">Naziv</label><input class="in" data-f="name" value="${esc(x.name)}"><label class="fl">Krugovi i linije</label>` +
-        x.rows.map(r => `<div class="prow"><div class="r2"><input class="in" data-f="rn" data-r="${r.id}" value="${esc(r.n)}"><select class="in" data-f="rt" data-r="${r.id}">${opts([['230', '230 V'], ['sibe', 'SiBe krug'], ['nw', 'NW petlja'], ['dali', 'DALI'], ['bmz', 'BMZ']], r.t)}</select><button class="x" data-a="rdel" data-r="${r.id}" type="button" style="flex:none">🗑</button></div>` +
+        x.rows.map(r => `<div class="prow"><div class="r2"><input class="in" data-f="rn" data-r="${r.id}" value="${esc(r.n)}"><select class="in" data-f="rt" data-r="${r.id}">${opts([['230', '230 V'], ['400', '400 V 3~'], ['sibe', 'SiBe krug'], ['nw', 'NW petlja'], ['dali', 'DALI'], ['bmz', 'BMZ']], r.t)}</select><button class="x" data-a="rdel" data-r="${r.id}" type="button" style="flex:none">🗑</button></div>` +
           (r.t === 'sibe' ? `<div class="r2"><span style="font-size:11px;color:var(--t3)">Osigurač</span><select class="in" data-f="rb" data-r="${r.id}">${opts([2, 4, 6, 10], r.b)}</select></div>` : '') +
+          (r.t === '400' ? `<div class="r2"><select class="in" data-f="rch" data-r="${r.id}">${opts(['B', 'C'], r.ch)}</select><select class="in" data-f="rb" data-r="${r.id}">${opts([10, 13, 16, 20, 25, 32], r.b)}</select><select class="in" data-f="rfi" data-r="${r.id}">${opts(['FI1', 'FI2', 'FI3', 'FI4'], r.fi)}</select></div>` : '') +
           (r.t === '230' ? `<div class="r2"><select class="in" data-f="rch" data-r="${r.id}">${opts(['B', 'C'], r.ch)}</select><select class="in" data-f="rb" data-r="${r.id}">${opts([6, 10, 13, 16, 20, 25, 32], r.b)}</select><select class="in" data-f="rph" data-r="${r.id}">${opts(['L1', 'L2', 'L3'], r.ph)}</select><select class="in" data-f="rfi" data-r="${r.id}">${opts(['FI1', 'FI2', 'FI3', 'FI4'], r.fi)}</select></div>` : '') + `</div>`).join('') +
-        `<div class="bts"><button class="btn s" data-a="radd" data-t="230" type="button">+ 230 V krug</button><button class="btn s" data-a="radd" data-t="dali" type="button">+ DALI</button><button class="btn s" data-a="radd" data-t="bmz" type="button">+ BMZ</button><button class="btn s" data-a="radd" data-t="sibe" type="button">+ SiBe krug</button><button class="btn s" data-a="radd" data-t="nw" type="button">+ NW petlja</button><button class="btn s" data-a="reset" type="button">Reset svega</button></div>`;
+        `<div class="bts"><button class="btn s" data-a="radd" data-t="230" type="button">+ 230 V krug</button><button class="btn s" data-a="radd" data-t="400" type="button">+ 400 V 3~</button><button class="btn s" data-a="radd" data-t="dali" type="button">+ DALI</button><button class="btn s" data-a="radd" data-t="bmz" type="button">+ BMZ</button><button class="btn s" data-a="radd" data-t="sibe" type="button">+ SiBe krug</button><button class="btn s" data-a="radd" data-t="nw" type="button">+ NW petlja</button><button class="btn s" data-a="reset" type="button">Reset svega</button></div>`;
       const cs = Object.values(STATS.circ || {}).filter(c => c.p === x.name);
       if (cs.length) h += `<div class="st">${cs.map(c => `<b>${esc(c.name)}</b>: najdalje ${fmt(c.len, 0)} m (${esc(c.dev)}), ΔU ${'<span class="' + (c.du > 3 ? 'wr' : 'ok') + '">' + fmt(c.du) + ' %</span>'}`).join('<br>')}</div>`;
     } else {
@@ -1158,7 +1222,8 @@ function renderInsp(soft) {
       `<div class="r2"><div><label class="fl">Dužina (m)</label><input class="in" type="number" min="0.1" step="0.5" data-f="len" value="${c.len}"></div><div><label class="fl">Presjek</label><div class="in" style="opacity:.7">${fmt(ct.a)} mm²</div></div></div>` +
       `<label class="fl">Oznaka na ${esc(ha.name)}</label><input class="in" data-f="lb" data-c="${c.id}" data-s="a" value="${esc(c.a.lb)}" ${SEL.side === 'a' ? 'autofocus' : ''}>${ha.kind === 'box' ? chips('a') : ''}` +
       `<label class="fl">Oznaka na ${esc(hb.name)}</label><input class="in" data-f="lb" data-c="${c.id}" data-s="b" value="${esc(c.b.lb)}">${hb.kind === 'box' ? chips('b') : ''}` +
-      `<label class="fl">Žile</label><div class="st">${c.cores.map(k => `<span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${k.c === 'ge' ? 'linear-gradient(90deg,#2fbf4a 50%,#ffd60a 50%)' : COL[k.c][0]};border:1px solid #555;margin-right:5px"></span>${COL[k.c][1]}: ${k.a.t ? T.get(k.a.t)?.lb || '•' : '○'} ↔ ${k.b.t ? T.get(k.b.t)?.lb || '•' : '○'}`).join('<br>')}</div>` +
+      `<label class="fl">Žile — naziv / oznaka</label>${c.cores.map((k, i) => { const an = coreName(k); return `<div class="r2" style="margin-top:5px"><span style="flex:none;display:inline-block;width:12px;height:12px;border-radius:6px;background:${k.c === 'ge' ? 'linear-gradient(90deg,#2fbf4a 50%,#ffd60a 50%)' : COL[k.c][0]};border:1px solid #666"></span><span style="flex:1.2;font:600 11px var(--mono);color:var(--t2)">${COL[k.c][1]}</span><select class="in" style="flex:1.6;padding:4px 6px;font-size:12px" data-f="knm" data-i="${i}">${opts([['', 'auto' + (an ? ': ' + an.nm : '')], 'L1', 'L2', 'L3', 'N', 'PE', 'L↗', 'kor. 1', 'kor. 2', 'DA+', 'DA−', 'rezerva'], k.nm || '')}</select></div>`; }).join('')}` +
+      `<div class="st" style="color:var(--t3)">„auto” = naziv po onome što žila stvarno nosi. Ručni naziv je kao oznaka trakom: ako se ne slaže sa stvarnim, test javlja grešku.</div>` +
       `<div class="bts"><button class="btn s" data-a="free" type="button">Odspoji sve žile</button><button class="btn d" data-a="del" type="button">Izvuci kabal</button></div>`;
   } else if (SEL.t === 'w') {
     h = head('WAGO ' + o.type, `${WAGO[o.type]} pola · u ${H(o.h)?.name || '?'}`) + `<label class="fl">Vrsta</label><select class="in" data-f="wtype">${opts(Object.keys(WAGO).filter(k => WAGO[k] >= Math.max(...[...Array(WAGO[o.type]).keys()].filter(i => occ(o.id + ':' + i) > 0).map(i => i + 1), 0)), o.type)}</select>` +
@@ -1173,11 +1238,12 @@ insp.addEventListener('click', e => {
   if (a === 'close') { SEL = null; closeInsp(); render(); return; }
   if (!o) return;
   if (a === 'del') { mut(() => { if (SEL.t === 'h') S.H = S.H.filter(x => x !== o); else if (SEL.t === 'c') S.C = S.C.filter(x => x !== o); else if (SEL.t === 'w') S.W = S.W.filter(x => x !== o); else S.J = S.J.filter(x => x !== o); SEL = null; }); closeInsp(); return; }
+  if (a === 'sortw') return mut(() => { sortWagos(o); toast('Wago složene po nazivima'); });
   if (a === 'free') return mut(() => o.cores.forEach(k => { k.a = { t: null }; k.b = { t: null }; }));
   if (a === 'lbl') { const s = b.dataset.s; return mut(() => { o[s].lb = b.textContent; }); }
   if (a === 'rdel') return mut(() => { o.rows = o.rows.filter(r => r.id !== b.dataset.r); });
-  if (a === 'radd') return mut(() => { const t = b.dataset.t, n = o.rows.filter(r => r.t === t).length + 1; o.rows.push(t === '230' ? { id: uid('r'), t, n: 'F' + (n) + '.1', b: 16, ch: 'B', ph: ['L1', 'L2', 'L3'][(n - 1) % 3], fi: 'FI1', on: true } : t === 'dali' ? { id: uid('r'), t, n: 'DA' + n } : t === 'sibe' ? { id: uid('r'), t, n: 'SK' + n, b: 6, ch: 'B', ph: 'L1', fi: 'SiBe', on: true } : t === 'nw' ? { id: uid('r'), t, n: 'NW petlja ' + n } : { id: uid('r'), t, n: 'Linija ' + n }); });
-  if (a === 'reset') return mut(() => o.rows.forEach(r => { r.tr = r.fiT = r.dead = false; r.al = null; if (r.t === '230') r.on = true; }));
+  if (a === 'radd') return mut(() => { const t = b.dataset.t, n = o.rows.filter(r => r.t === t).length + 1; o.rows.push(t === '400' ? { id: uid('r'), t, n: 'F' + n + '.1 3~', b: 16, ch: 'B', ph: 'L1', fi: 'FI1', on: true } : t === '230' ? { id: uid('r'), t, n: 'F' + (n) + '.1', b: 16, ch: 'B', ph: ['L1', 'L2', 'L3'][(n - 1) % 3], fi: 'FI1', on: true } : t === 'dali' ? { id: uid('r'), t, n: 'DA' + n } : t === 'sibe' ? { id: uid('r'), t, n: 'SK' + n, b: 6, ch: 'B', ph: 'L1', fi: 'SiBe', on: true } : t === 'nw' ? { id: uid('r'), t, n: 'NW petlja ' + n } : { id: uid('r'), t, n: 'Linija ' + n }); });
+  if (a === 'reset') return mut(() => o.rows.forEach(r => { r.tr = r.fiT = r.dead = false; r.al = null; if (is230(r)) r.on = true; }));
 });
 insp.addEventListener('change', e => {
   const f = e.target.dataset.f; if (!f) return; const o = findSel(), v = e.target.value; if (!o) return;
@@ -1187,10 +1253,11 @@ insp.addEventListener('change', e => {
     else if (f === 'len') o.len = Math.max(.1, parseFloat(v.replace(',', '.')) || o.len);
     else if (f === 'nach') o.st.nach = Math.max(1, +v || 8);
     else if (f === 'smode') o.st.mode = v;
+    else if (f === 'knm') { const k = o.cores[+e.target.dataset.i]; if (v) k.nm = v; else delete k.nm; }
     else if (f === 'rmode') { o.st.mode = v; o.st.on = false; }
     else if (f === 'wtype') o.type = v;
     else if (f === 'jcol') o.col = v;
-    else if (f[0] === 'r') { const r = rowById(o, e.target.dataset.r); if (!r) return; if (f === 'rn') r.n = v; if (f === 'rt') { r.t = v; Object.assign(r, v === '230' ? { b: 16, ch: 'B', ph: 'L1', fi: 'FI1', on: true } : v === 'sibe' ? { b: 6, ch: 'B', ph: 'L1', fi: 'SiBe', on: true } : {}); } if (f === 'rch') r.ch = v; if (f === 'rb') r.b = +v; if (f === 'rph') r.ph = v; if (f === 'rfi') r.fi = v; }
+    else if (f[0] === 'r') { const r = rowById(o, e.target.dataset.r); if (!r) return; if (f === 'rn') r.n = v; if (f === 'rt') { r.t = v; Object.assign(r, v === '230' || v === '400' ? { b: 16, ch: 'B', ph: 'L1', fi: 'FI1', on: true } : v === 'sibe' ? { b: 6, ch: 'B', ph: 'L1', fi: 'SiBe', on: true } : {}); } if (f === 'rch') r.ch = v; if (f === 'rb') r.b = +v; if (f === 'rph') r.ph = v; if (f === 'rfi') r.fi = v; }
   });
   renderInsp();
 });
@@ -1237,7 +1304,7 @@ function bom() {
     `<tr><th>Ukupno</th><th></th><th class="n">${fmt(tot)}</th><th class="n">${Math.ceil(tot * 1.1)}</th></tr></table>`;
   if (circ.length) h += `<table><tr><th>Krug</th><th class="n">najdalje</th><th class="n">ΔU pri In</th><th class="n">max za 3 %</th></tr>` + circ.map(c => {
     const cid = [...CIR.keys()].find(k => CIR.get(k).r.n === c.name && CIR.get(k).h.name === c.p), r = cid && CIR.get(cid).r;
-    const cab = S.C.find(x => x.cores.some(k => [k.a.t, k.b.t].includes(`${cid}:L`))), a = cab ? CAB[cab.type].a : 1.5;
+    const lt = (CIR.get(cid) || {}).lt, cab = S.C.find(x => x.cores.some(k => [k.a.t, k.b.t].includes(lt))), a = cab ? CAB[cab.type].a : 1.5;
     const lmax = r ? 0.03 * 230 * 56 * a / (2 * r.b) : 0;
     return `<tr><td>${esc(c.p)} ${esc(c.name)}</td><td class="n">${fmt(c.len, 0)} m</td><td class="n" style="color:${c.du > 3 ? 'var(--w)' : 'var(--g)'}">${fmt(c.du)} %</td><td class="n">≈ ${fmt(lmax, 0)} m (${fmt(a)} mm²)</td></tr>`;
   }).join('') + `</table>`;
@@ -1263,6 +1330,7 @@ $('#bMenu').onclick = () => { $('#autoT').textContent = S.auto ? 'UKLJ.' : 'ISKL
 menu.addEventListener('click', e => {
   const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m; closeMenu();
   if (m === 'new') { if (S.H.length && !confirm('Obrisati sve s lista?')) return; snap(); const a = S.auto; S = blank(); S.auto = a; SEL = null; closeInsp(); save(); refresh(); }
+  if (m === 'ex3') { if (S.H.length && !confirm('Zamijeniti list primjerom?')) return; snap(); example3(); }
   if (m === 'exs') { if (S.H.length && !confirm('Zamijeniti list primjerom?')) return; snap(); exampleSibe(); }
   if (m === 'ex') { if (S.H.length && !confirm('Zamijeniti list primjerom?')) return; snap(); example(); }
   if (m === 'auto') { S.auto = !S.auto; save(); toast('Auto-spajanje uređaja: ' + (S.auto ? 'uključeno' : 'isključeno')); }
@@ -1286,6 +1354,7 @@ function help() {
   <li><b>Žile</b>: izaberi boju (plava, zeleno-žuta, smeđa, crna, siva) i povuci od stezaljke do stezaljke — most između kleme, prekidača…</li>
   <li><b>Test</b>: dodirni simbol prekidača, tastera, meldera, DALI tastera ili javljača. Osigurač u razdjelniku dodirni za uklj./isklj./reset. Kad nešto ne valja, osigurač ili FI ispadne kao u stvarnosti.</li>
   <li><b>Metraža</b>: zbir kablova po tipu (+10 %), najdalji potrošač po krugu, pad napona i dužina DALI linije.</li>
+  <li><b>Nazivi žila</b>: svaka žila sama dobije naziv po onome što stvarno nosi — <b>L1 / L2 / L3</b> (po fazi kruga), <b>N</b>, <b>PE</b>, <b>L1↗</b> (faza preko prekidača), <b>DA±</b>, SiBe. Vidi se na Wago klemi i na kraju svake žile. Dole izaberi L1, N, PE… da vidiš samo te žile. U kablu žili možeš dati svoj naziv (kao traka) — ako se ne slaže sa stvarnim, test javi grešku. Kutija → „Složi Wago po nazivima”.</li>
   <li><b>Praćenje voda</b>: dodirni kraj žile ili stezaljku — zeleno se istakne sve što je s njom spojeno (kroz Wago, mostove i zatvorene prekidače), ostalo se zatamni. Dodir na prazno = poništi.</li>
   <li><b>Pogled</b>: vuci prazan papir = pomjeranje, dva prsta / točkić = zum. Element pomjeraš vučenjem.</li>
   </ul>
@@ -1372,8 +1441,52 @@ function exampleSibe() {
   toast('SiBe primjer: dodirni „Nestanak” gore ili isključi F1.1 u AV.');
 }
 
+function sortWagos(o) {
+  sim();
+  const sz = size(o), ws = S.W.filter(w => w.h === o.id).map(w => { const n = potName(w.id + ':0', NET.net, NET.all); return { w, k: NORD.indexOf(n ? n.g : '?') * 10 + (n && /−/.test(n.nm) ? 1 : 0) + (n && n.g === '↗' ? ['L1', 'L2', 'L3'].indexOf(n.nm.slice(0, 2)) : 0) }; }).sort((a, b) => a.k - b.k);
+  let x = 22, y = 62; for (const { w } of ws) { const wd = WAGO[w.type] * 16 + 14; if (x + wd > sz.w - 22) { x = 22; y += 118; } w.x = x; w.y = Math.min(y, sz.h - 70); x += wd + 14; }
+}
+function example3() {
+  const a = S.auto; S = blank(); S.auto = a; SEL = null; closeInsp();
+  const av = addHolder('panel', 'av', { x: 0, y: 0 }); av.x = 40; av.y = 60;
+  const k1 = addHolder('box', 'big', { x: 0, y: 0 }); k1.name = 'K1'; k1.x = 520; k1.y = 40;
+  const sw = addHolder('dev', 'sw1', { x: 0, y: 0 }); sw.name = 'Prekidač'; sw.x = 560; sw.y = 480;
+  const la = addHolder('dev', 'lamp', { x: 0, y: 0 }); la.name = 'Lampa'; la.x = 1100; la.y = 30;
+  const so = addHolder('dev', 'socket', { x: 0, y: 0 }); so.name = 'Utičnica'; so.x = 1100; so.y = 220;
+  const he = addHolder('dev', 'herd', { x: 0, y: 0 }); he.name = 'Štednjak'; he.x = 1100; he.y = 410;
+  layout();
+  const [F1, F2, F3] = av.rows.map(r => r.id);
+  const zL = addCable('n3x15', av, k1, 9, { a: { circ: F1 } }), zS = addCable('n3x25', av, k1, 15, { a: { circ: F2 } }), zH = addCable('n5x25', av, k1, 12, { a: { circ: F3 } });
+  const cSw = addCable('o3x15', k1, sw, 3), cLa = addCable('n3x15', k1, la, 3), cSo = addCable('n3x25', k1, so, 3), cHe = addCable('n5x25', k1, he, 3);
+  layout();
+  const W = t => addWago(t, k1, { x: k1.x + 60, y: k1.y + 100 });
+  const put = (c, side, col, w, i) => { const k = c.cores.find(k => k.c === col && !k[side].t); k[side].t = w.id + ':' + i; };
+  const pe = W('2273-208'); const n1 = W('221-412'), n2 = W('221-412'), n3 = W('221-412'), l1 = W('221-412'), l1s = W('221-412'), l2 = W('221-412'), h1 = W('221-412'), h2 = W('221-412'), h3 = W('221-412');
+  layout();
+  [[zL, 'b'], [zS, 'b'], [zH, 'b'], [cLa, 'a'], [cSo, 'a'], [cHe, 'a']].forEach(([c, s], i) => put(c, s, 'ge', pe, i));
+  put(zL, 'b', 'bl', n1, 0); put(cLa, 'a', 'bl', n1, 1); put(zS, 'b', 'bl', n2, 0); put(cSo, 'a', 'bl', n2, 1); put(zH, 'b', 'bl', n3, 0); put(cHe, 'a', 'bl', n3, 1);
+  put(zL, 'b', 'br', l1, 0); put(cSw, 'a', 'br', l1, 1); put(cSw, 'a', 'bk', l1s, 0); put(cLa, 'a', 'br', l1s, 1);
+  put(zS, 'b', 'br', l2, 0); put(cSo, 'a', 'br', l2, 1);
+  put(zH, 'b', 'br', h1, 0); put(cHe, 'a', 'br', h1, 1); put(zH, 'b', 'bk', h2, 0); put(cHe, 'a', 'bk', h2, 1); put(zH, 'b', 'gr', h3, 0); put(cHe, 'a', 'gr', h3, 1);
+  cSw.cores.find(k => k.c === 'br').b.t = sw.id + ':L'; cSw.cores.find(k => k.c === 'bk').b.t = sw.id + ':1';
+  layout(); sortWagos(k1); save(); refresh(); fitAll();
+  toast('Primjer L1/L2/L3: dole izaberi L1, N ili PE da vidiš samo te žile. Dodirni prekidač.');
+}
+/* ───────── filter po nazivima ───────── */
+function buildFlb() {
+  const G = [['', 'Sve', '#7cff01'], ['L1', 'L1'], ['L2', 'L2', '#c9cfd4'], ['L3', 'L3'], ['N', 'N'], ['PE', 'PE'], ['↗', 'L↗'], ['SiBe', 'SiBe'], ['DA', 'DALI'], ['BMA', 'BMA']];
+  $('#flb').innerHTML = G.map(([g, l, c]) => `<button type="button" data-g="${g}" style="--c:${c || NCOL[g]};${g && g !== 'L2' ? '--tc:' + NCOL[g] : ''}" class="${(FILTER || '') === g ? 'on' : ''}">${l}</button>`).join('') +
+    `<span class="sep"></span><button type="button" data-g="#nm" class="${S.names !== false ? 'on' : ''}" title="Nazivi na žilama">Aa</button>`;
+}
+$('#flb').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const g = b.dataset.g;
+  if (g === '#nm') { S.names = S.names === false; save(); }
+  else { FILTER = g && FILTER !== g ? g : null; TRACE_T = null; if (FILTER) { const n = S.C.reduce((a, c) => a + c.cores.filter(k => { const m = coreName(k); return m && m.g === FILTER; }).length, 0); toast(`${b.textContent}: ${n} žila`); } }
+  buildFlb(); render();
+});
+
 /* ───────── start ───────── */
 window.__spoj = { S: () => S, refresh, faults: () => FAULTS, rt: () => RT, ev: () => EVENTS, T: () => T, devAct: id => devAct(H(id)), rowAct: (h, r) => rowAct(H(h), r) };
-buildTb(); markTb(); fitApp(); refresh();
+buildTb(); buildFlb(); markTb(); fitApp(); refresh();
 if (!S.H.length && !localStorage.getItem(KEY + '_seen')) { try { localStorage.setItem(KEY + '_seen', '1'); } catch (_) {} setTimeout(help, 400); }
 })();
