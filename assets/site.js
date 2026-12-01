@@ -235,41 +235,45 @@ function homeHtml(){
   const napk = P.filter(p => p.apk).length, live = P.filter(p => p.status === 'live');
   const games = live.filter(p => p.group === 'games'), apps = live.filter(p => p.group === 'apps'), soon = P.filter(p => p.status === 'soon');
   const tabs = [['all', t('fAllT'), live.length + soon.length], ['games', t('games'), games.length], ['apps', t('apps'), apps.length], ['soonH', t('soonH'), soon.length]].filter(x => x[2]);
-  const ls = live.map(p => `<a href="#/p/${p.id}" style="--c1:${p.c[0]};--c2:${p.c[1]}"><i></i>${esc(p.id)}</a>`).join('');
+  const ls = live.map((p, k) => `<a href="#/p/${p.id}" style="--k:${k};--c1:${p.c[0]};--c2:${p.c[1]}"><i></i>${esc(p.id)}</a>`).join('');
+  const tk1 = live.map(p => `<a href="#/p/${p.id}">${appIc(p, 'sm')}${esc(p.name)}</a>`).join('');
+  const tk2 = ['HTML', 'CSS', 'JavaScript', 'Android', 'Kotlin', 'Firebase', 'WebGL', 'Three.js', 'PWA', 'Android Auto', 'GitHub Actions', 'Offline-first'].map(x => `<span><b>$</b>${x}</span>`).join('');
   const BI = ['wrench', 'food', 'tablet', 'cloud'];
   return `
   <section class="hero" id="top">
     <div class="hero-in container">
       <div class="hero-copy">
-        <span class="tag hl">BASHLAB · ONLINE</span>
-        <h1 class="h-display hl">basaofficial <span class="dev">dev</span></h1>
+        <span class="tag hl" data-loop>BASHLAB · ONLINE</span>
+        <h1 class="h-display" aria-label="basaofficial dev"><span class="w" aria-hidden="true"><span style="--d:0">basaofficial</span></span> <span class="w" aria-hidden="true"><span class="dev" style="--d:1">dev</span></span></h1>
         <p class="lead hl">${esc(t('lead'))}</p>
         <div class="cta hl">
           <a class="btn pri" href="#/projekti" data-go="projekti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6M12 19h8"/></svg>${t('seeProj')}</a>
           <a class="btn" href="#/biznis" data-go="biznis">${t('bizBtn')}</a>
         </div>
         <dl class="kpis hl">
-          <div><dt>${t('nproj')}</dt><dd>${live.length}</dd></div>
-          <div><dt>${t('napk')}</dt><dd>${napk}</dd></div>
+          <div><dt>${t('nproj')}</dt><dd data-c="${live.length}">${live.length}</dd></div>
+          <div><dt>${t('napk')}</dt><dd data-c="${napk}">${napk}</dd></div>
           <div><dt>${t('updated')}</dt><dd id="lastUpd"><small>…</small></dd></div>
         </dl>
       </div>
       <div class="hero-vis" aria-hidden="false">
         <div class="win"><div class="bar"><i></i><i></i><i></i><span>~/bashlab — zsh</span></div>
           <div class="term">
-            <div><span class="p">root@bashlab:~$</span> whoami</div>
-            <div class="o">anel aka basa · web &amp; android dev</div>
-            <div><span class="p">root@bashlab:~$</span> ls ./${t('projects').toLowerCase()}</div>
-            <nav class="ls" aria-label="${t('projects')}">${ls}</nav>
-            <div class="line" aria-live="polite"><span class="p">root@bashlab:~$</span> <span id="typed"></span><span class="c"></span></div>
+            <div style="--n:0"><span class="p">root@bashlab:~$</span> whoami</div>
+            <div class="o" style="--n:1">anel aka basa · web &amp; android dev</div>
+            <div style="--n:2"><span class="p">root@bashlab:~$</span> ls ./${t('projects').toLowerCase()}</div>
+            <nav class="ls" aria-label="${t('projects')}" style="--n:2">${ls}</nav>
+            <div class="line" aria-live="polite" style="--n:5"><span class="p">root@bashlab:~$</span> <span id="typed"></span><span class="c"></span></div>
           </div></div>
       </div>
     </div>
   </section>
 
+  <div class="ticker" aria-hidden="true" data-loop><div class="tk">${tk1}${tk1}</div><div class="tk">${tk2}${tk2}</div></div>
+
   <section class="sec" id="projekti"><div class="container">
-    <div class="sh rv"><div><span class="eyebrow">01 · ${t('projects')}</span><h2>${t('projects')}</h2><p>${esc(t('projSub'))}</p></div>
-      <div class="tabs" role="tablist" aria-label="${t('projects')}">${tabs.map((x, i) => `<button type="button" role="tab" data-f="${x[0]}" aria-selected="${i === 0}" class="${i === 0 ? 'on' : ''}">${esc(x[1])}<span>${x[2]}</span></button>`).join('')}</div></div>
+    <div class="sh rv"><div><span class="eyebrow ln">01 · ${t('projects')}</span><h2><span class="mk"><span>${t('projects')}</span></span></h2><p>${esc(t('projSub'))}</p></div>
+      <div class="tabs" role="tablist" aria-label="${t('projects')}"><i class="ind" aria-hidden="true"></i>${tabs.map((x, i) => `<button type="button" role="tab" data-f="${x[0]}" aria-selected="${i === 0}" class="${i === 0 ? 'on' : ''}">${esc(x[1])}<span>${x[2]}</span></button>`).join('')}</div></div>
     <article class="feat rv" data-id="${f.id}" data-grp-f="${f.group}" tabindex="0" role="link" aria-label="${esc(f.name)}" style="--c1:${f.c[0]};--c2:${f.c[1]}">
       <div class="feat-txt">
         <span class="eyebrow">${f.isNew ? '✨ ' + t('newL') : t('featured')} · <span data-ver="${f.id}">live</span></span>
@@ -279,7 +283,7 @@ function homeHtml(){
         <div class="feat-app">${appIc(f)}<div><b>${esc(f.name)}</b><small>${esc(catName(f))} · ${esc(f.platform)}</small></div></div>
         <div class="cta">${actions(f, true)}</div>
       </div>
-      <div class="feat-shots">${f.shots.slice(0, 2).map((s, i) => `<img src="assets/shots/${s}.webp" alt="${esc(f.name)}" width="600" height="1298" ${i === 0 ? `style="view-transition-name:shot-${f.id}"` : ''} loading="lazy">`).join('')}</div>
+      <div class="feat-shots" data-loop>${f.shots.slice(0, 2).map((s, i) => `<img src="assets/shots/${s}.webp" alt="${esc(f.name)}" width="600" height="1298" ${i === 0 ? `style="view-transition-name:shot-${f.id}"` : ''} loading="lazy">`).join('')}</div>
     </article>
     ${groupHtml('games', games, t('gamesSub'))}
     ${groupHtml('apps', apps, t('appsSub'))}
@@ -288,14 +292,14 @@ function homeHtml(){
 
   <section class="sec" id="biznis"><div class="container">
     <div class="biz rv">
-      <div><span class="eyebrow">02 · ${t('bizEy')}</span><h2>${t('bizH')}</h2><p>${esc(t('bizP'))}</p>
+      <div><span class="eyebrow ln">02 · ${t('bizEy')}</span><h2><span class="mk"><span>${t('bizH')}</span></span></h2><p>${esc(t('bizP'))}</p>
         <div class="cta"><a class="btn pri" href="ponuda/">${t('bizCta')}${I_ARR}</a><button class="btn" type="button" data-ask="Ponuda">${I_MAIL}${t('bizAsk')}</button></div></div>
-      <div class="bizg">${t('bizItems').map((x, i) => `<div class="bizc"><span class="ic">${svg(BI[i], 2)}</span><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('')}</div>
+      <div class="bizg" data-loop>${t('bizItems').map((x, i) => `<div class="bizc" style="--i:${i}"><span class="ic">${svg(BI[i], 2)}</span><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('')}</div>
     </div>
   </div></section>
 
   <section class="sec" id="o-meni"><div class="container">
-    <div class="sh rv"><div><span class="eyebrow">03 · ${t('aboutEy')}</span><h2>${t('about')}</h2><p>${esc(t('aboutSub'))}</p></div></div>
+    <div class="sh rv"><div><span class="eyebrow ln">03 · ${t('aboutEy')}</span><h2><span class="mk"><span>${t('about')}</span></span></h2><p>${esc(t('aboutSub'))}</p></div></div>
     <div class="about">
       <div class="win rv"><div class="bar"><i></i><i></i><i></i><span>whoami.sh</span></div>
 <pre><span class="m"># bashlab — ${L === 'bs' ? 'bivši' : L === 'de' ? 'ehemals' : 'formerly'} DiqLAB</span>
@@ -322,7 +326,7 @@ ${L === 'de' ? 'Alles begann 2016 mit WoW auf dem Warmane-Server. Die Truppe bra
 }
 function contactHtml(n){
   return `<section class="sec" id="kontakt"><div class="container"><div class="contact">
-    <div class="intro rv"><span class="eyebrow">${n ? n + ' · ' : ''}${t('contactEy')}</span><h2>${t('contactH')}</h2>
+    <div class="intro rv"><span class="eyebrow ln">${n ? n + ' · ' : ''}${t('contactEy')}</span><h2><span class="mk"><span>${t('contactH')}</span></span></h2>
       <p>${esc(t('contactP'))}</p>
       <div class="chans">
         <a class="chan" href="https://instagram.com/basa.gtm" target="_blank" rel="noopener"><span class="ic">${I_IG}</span><span><b>Instagram · @basa.gtm</b><small>${t('chIg')}</small></span><span class="arr">↗</span></a>
@@ -481,7 +485,15 @@ function filterTo(f){
   $$('#projekti .grp').forEach(g => g.hidden = f !== 'all' && g.dataset.grp !== f);
   const ft = $('#projekti .feat'); if (ft) ft.hidden = !(f === 'all' || (f === 'games' && ft.dataset.grpF === 'games') || (f === 'apps' && ft.dataset.grpF === 'apps'));
   $$('#projekti .rv').forEach(n => n.classList.add('in'));
+  if (!reduce) $$('#projekti .grp:not([hidden]) .tile').forEach(n => { n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); });
+  tabInd();
 }
+function tabInd(){
+  const tb = $('.tabs'), on = tb && tb.querySelector('button.on'), ind = tb && tb.querySelector('.ind'); if (!on || !ind) return;
+  ind.style.width = on.offsetWidth + 'px'; ind.style.height = on.offsetHeight + 'px';
+  ind.style.transform = `translate(${on.offsetLeft}px,${on.offsetTop}px)`;
+}
+addEventListener('resize', () => requestAnimationFrame(tabInd));
 
 /* ---------------- router + View Transitions ---------------- */
 let firstPaint = true, lastHomeScroll = 0;
@@ -563,7 +575,7 @@ function qr(url){
 }
 
 /* ---------------- događaji + animacije ---------------- */
-let revIO;
+let revIO, loopIO;
 function bind(){
   $$('[data-id]').forEach(c => {
     c.addEventListener('click', e => { if (e.target.closest('a,button')) return; openProject(c.dataset.id); });
@@ -594,10 +606,15 @@ function bind(){
   revIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); revIO.unobserve(e.target); } }), { threshold: .1, rootMargin: '0px 0px -6% 0px' });
   $$('.rv').forEach(n => revIO.observe(n));
   const cio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.querySelectorAll('[data-c]').forEach(countUp); cio.unobserve(e.target); } }), { threshold: .3 });
-  $$('.stats').forEach(n => cio.observe(n));
+  $$('.stats,.kpis').forEach(n => cio.observe(n));
+  // beskonačne animacije rade samo dok su na ekranu
+  loopIO && loopIO.disconnect();
+  loopIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('paused', !e.isIntersecting)), { rootMargin: '80px' });
+  $$('[data-loop]').forEach(n => loopIO.observe(n));
+  requestAnimationFrame(tabInd);
   $$('.sh h2, .gh h3').forEach(h => h.addEventListener('mouseenter', () => scramble(h)));
 }
-function countUp(b){ const tg = +b.dataset.c, st = tg > 100 ? tg - 30 : 0, t0 = performance.now();
+function countUp(b){ if (reduce) return; const tg = +b.dataset.c, st = tg > 100 ? tg - 30 : 0, t0 = performance.now();
   const step = now => { const k = Math.min(1, (now - t0) / 1200); b.textContent = Math.round(st + (tg - st) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step); }
 const CH = '!<>-_\\/[]{}—=+*^?#01';
@@ -610,8 +627,18 @@ async function copyMail(){ const m = 'wbash.dev@gmail.com'; try { await navigato
 
 /* traka napretka skrola + header kad se skrola */
 const prog = $('#prog');
-function onScroll(){ const h = document.documentElement.scrollHeight - innerHeight; if (prog) prog.style.transform = `scaleX(${h > 0 ? scrollY / h : 0})`; document.body.classList.toggle('scrolled', scrollY > 24); }
-addEventListener('scroll', onScroll, { passive: true });
+let lastY = 0, ticking = false;
+const topBtn = $('#top-btn'), ring = topBtn && topBtn.querySelector('circle');
+function onScroll(){
+  ticking = false;
+  const y = scrollY, h = document.documentElement.scrollHeight - innerHeight, k = h > 0 ? y / h : 0;
+  if (prog) prog.style.transform = `scaleX(${k})`;
+  document.body.classList.toggle('scrolled', y > 24);
+  if (Math.abs(y - lastY) > 6) { document.body.classList.toggle('hdr-hide', y > lastY && y > 480 && !hdr.classList.contains('open')); lastY = y; }
+  if (topBtn) { topBtn.classList.toggle('on', y > 700); ring.style.strokeDashoffset = 100 - k * 100; }
+}
+addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+if (topBtn) topBtn.addEventListener('click', () => scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }));
 
 /* lightbox */
 function lightbox(i){
@@ -710,7 +737,9 @@ function size(){
   drops = [];
 }
 size(); addEventListener('resize', size);
-addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; const g = $('#glow'); g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; }, { passive: true });
+const glowEl = $('#glow'); let glowRaf = 0;
+addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY;
+  if (!glowRaf && fine) glowRaf = requestAnimationFrame(() => { glowRaf = 0; glowEl.style.transform = `translate3d(calc(${mouse.x}px - 50%),calc(${mouse.y}px - 50%),0)`; }); }, { passive: true });
 addEventListener('pointerleave', () => { mouse.x = mouse.y = -9999; });
 addEventListener('click', e => { if (Q) for (let i = 0; i < 6; i++) pts.push({ x: e.clientX, y: e.clientY, vx: (Math.random() - .5) * 3, vy: (Math.random() - .5) * 3, r: Math.random() * 1.8 + .6, life: 220 }); });
 let lastT = 0, slow = 0, frames = 0, running = false;

@@ -44,8 +44,8 @@ button{font:inherit}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* ================= pozadina (mirnija, profesionalnija) ================= */
-.blobs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;filter:blur(80px);opacity:.7}
-.blobs i{position:absolute;border-radius:50%;opacity:.5;animation:blob 28s ease-in-out infinite alternate}
+.blobs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:.7;contain:strict}
+.blobs i{position:absolute;border-radius:50%;opacity:.5;animation:blob 28s ease-in-out infinite alternate;will-change:transform}
 .blobs i:nth-child(1){width:44vmax;height:44vmax;left:-16vmax;top:-14vmax;background:radial-gradient(circle,rgba(124,255,1,.35),transparent 62%)}
 .blobs i:nth-child(2){width:36vmax;height:36vmax;right:-16vmax;top:30vh;background:radial-gradient(circle,rgba(0,200,190,.32),transparent 62%);animation-duration:32s}
 .blobs i:nth-child(3){width:34vmax;height:34vmax;left:24vw;bottom:-22vmax;background:radial-gradient(circle,rgba(120,90,255,.35),transparent 62%);animation-duration:36s}
@@ -55,14 +55,15 @@ button{font:inherit}
 .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 20%,transparent 0%,rgba(5,8,11,.35) 60%,rgba(5,8,11,.9) 100%)}
 .vignette::after{content:"";position:absolute;inset:-50%;opacity:.045;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.glow{position:fixed;z-index:1;pointer-events:none;width:35rem;height:35rem;border-radius:50%;
-  background:radial-gradient(circle,rgba(124,255,1,.05),transparent 65%);transform:translate(-50%,-50%);left:50%;top:30%}
+.glow{position:fixed;z-index:1;pointer-events:none;width:35rem;height:35rem;border-radius:50%;will-change:transform;
+  background:radial-gradient(circle,rgba(124,255,1,.05),transparent 65%);left:0;top:0;transform:translate3d(calc(50vw - 50%),calc(30vh - 50%),0);transition:opacity .4s}
 main,header,footer{position:relative;z-index:3}
 #prog{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;transform-origin:0 50%;transform:scaleX(0);
   background:linear-gradient(90deg,var(--g),var(--g2),#22d3ee);box-shadow:0 0 12px rgba(124,255,1,.6)}
 
 /* ================= header + navigacija ================= */
-header{position:fixed;top:0;left:0;right:0;z-index:20;transition:background .35s,border-color .35s,backdrop-filter .35s;border-bottom:1px solid transparent}
+header{position:fixed;top:0;left:0;right:0;z-index:20;transition:background .35s,border-color .35s,backdrop-filter .35s,transform .45s var(--ease);border-bottom:1px solid transparent}
+body.hdr-hide header:not(.open){transform:translateY(-100%)}
 body.scrolled header,header.open{background:rgba(6,9,12,.72);border-bottom-color:var(--gb);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
 .hdr{display:flex;align-items:center;gap:1rem;height:var(--hdr)}
 .logo{font-family:var(--mono);font-weight:800;letter-spacing:.02em;font-size:1rem;display:flex;align-items:center;gap:.5rem;flex:none}
@@ -204,8 +205,8 @@ header.open .menu i::after{top:0;transform:rotate(-45deg)}
 .feat-shots{position:relative;height:clamp(17rem,30vw,28rem)}
 .feat-shots img{position:absolute;width:48%;max-width:15rem;aspect-ratio:600/1298;object-fit:cover;object-position:top;border-radius:1.625rem;border:1px solid var(--gb2);
   box-shadow:0 1.875rem 3.75rem -1.25rem rgba(0,0,0,.9);transition:transform .7s var(--ease)}
-.feat-shots img:first-child{left:14%;top:2%;transform:rotate(-6deg);z-index:2}
-.feat-shots img:nth-child(2){right:8%;top:10%;transform:rotate(6deg);opacity:.92}
+.feat-shots img:first-child{left:14%;top:2%;transform:rotate(-6deg);z-index:2;animation:floaty 7s ease-in-out infinite}
+.feat-shots img:nth-child(2){right:8%;top:10%;transform:rotate(6deg);opacity:.92;animation:floaty 8s -3s ease-in-out infinite reverse}
 .feat:hover .feat-shots img:first-child{transform:rotate(-3deg) translateY(-.5rem)}
 .feat:hover .feat-shots img:nth-child(2){transform:rotate(3deg) translateY(-.25rem)}
 @media (max-width:760px){
@@ -222,7 +223,10 @@ header.open .menu i::after{top:0;transform:rotate(-45deg)}
 .tabs button{display:inline-flex;align-items:center;gap:.5rem;font-size:var(--fs-sm);font-weight:600;color:var(--t2);background:transparent;border:0;border-radius:999px;padding:.5rem 1rem;cursor:pointer;white-space:nowrap;transition:.25s var(--ease)}
 .tabs button span{font-family:var(--mono);font-size:.6875rem;color:var(--t3);padding:.0625rem .4375rem;border-radius:99px;background:rgba(255,255,255,.06)}
 .tabs button:hover{color:var(--t)}
-.tabs button.on{color:#061003;background:var(--g)}
+.tabs{position:relative}
+.tabs .ind{position:absolute;left:0;top:0;border-radius:999px;background:var(--g);box-shadow:0 .5rem 1.5rem -.5rem rgba(124,255,1,.6);z-index:0;pointer-events:none;transition:transform .5s var(--ease),width .5s var(--ease),height .5s var(--ease)}
+.tabs button{position:relative;z-index:1}
+.tabs button.on{color:#061003}
 .tabs button.on span{color:#061003;background:rgba(0,0,0,.12)}
 .grp + .grp{margin-top:clamp(2.5rem,4vw,3.5rem)}
 .gh{display:flex;align-items:baseline;gap:.875rem;margin-bottom:1.25rem}
@@ -444,5 +448,108 @@ dialog::backdrop{background:rgba(2,4,6,.72);backdrop-filter:blur(10px);-webkit-b
 }
 /* TV / daljinski: jasan fokus */
 @media (min-width:1920px){:focus-visible{outline-width:3px;outline-offset:4px}}
+
+
+/* =====================================================================
+   ANIMACIJE — samo transform/opacity (GPU), petlje se pauziraju van ekrana
+   ===================================================================== */
+.paused,.paused *{animation-play-state:paused!important}
+@keyframes floaty{50%{translate:0 -.75rem}}
+
+/* hero: riječi izlaze iz maske jedna po jedna */
+.h-display .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}
+.h-display .w>span{display:inline-block;transform:translateY(105%);animation:wordUp 1s var(--ease) forwards;animation-delay:calc(.15s + var(--d,0) * .12s)}
+.h-display .w>.dev{animation:wordUp 1s var(--ease) forwards,shimmer 8s 1.2s linear infinite;animation-delay:calc(.15s + var(--d,0) * .12s),1.2s}
+@keyframes wordUp{to{transform:none}}
+
+/* terminal: linije se ispisuju redom, projekti iskaču */
+.term>*{opacity:0;transform:translateY(.25rem);animation:tIn .45s var(--ease) forwards;animation-delay:calc(.7s + var(--n,0) * .32s)}
+.term .ls a{opacity:0;transform:translateX(-.375rem);animation:tIn .4s var(--ease) forwards;animation-delay:calc(1.45s + var(--k,0) * .06s)}
+@keyframes tIn{to{opacity:1;transform:none}}
+.win{transition:transform .6s var(--ease),box-shadow .6s,border-color .4s}
+.hero-vis .win:hover{transform:translateY(-.25rem) rotate(-.4deg);border-color:var(--gb2)}
+
+/* naslovi sekcija: tekst klizi iz maske, linija ispred oznake se crta */
+.mk{display:block;overflow:hidden;padding-bottom:.06em;margin-bottom:-.06em}
+.mk>span{display:inline-block;transform:translateY(105%);transition:transform 1.1s var(--ease) .1s}
+.in .mk>span,.mk.in>span{transform:none}
+.eyebrow.ln::before{content:"";display:inline-block;width:1.5rem;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .9s var(--ease) .2s}
+.in .eyebrow.ln::before{transform:none}
+
+/* traka koja klizi (projekti + tehnologije) */
+.ticker{position:relative;z-index:3;padding-block:1.25rem;border-block:1px solid var(--gb);background:rgba(255,255,255,.015);overflow:hidden;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.tk{display:flex;gap:.75rem;width:max-content;animation:tick 48s linear infinite}
+.tk + .tk{margin-top:.75rem;animation-direction:reverse;animation-duration:56s}
+.ticker:hover .tk{animation-play-state:paused}
+.tk a,.tk span{display:inline-flex;align-items:center;gap:.625rem;padding:.4375rem 1rem .4375rem .4375rem;border-radius:1rem;border:1px solid var(--gb);background:var(--gl);font-size:.8125rem;font-weight:600;color:#dfe5e1;white-space:nowrap;transition:border-color .3s,transform .3s var(--ease)}
+.tk a:hover{border-color:var(--gb2);transform:translateY(-2px)}
+.tk span{padding:.5rem 1rem;font-family:var(--mono);font-weight:500;font-size:.75rem;color:var(--t2)}
+.tk span b{color:var(--g);font-weight:500;margin-right:.375rem}
+@keyframes tick{to{transform:translateX(calc(-50% - .375rem))}}
+
+/* kartice: odsjaj preleti, ikona poskoči */
+.tile::before{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;z-index:1;pointer-events:none;transform:skewX(-18deg) translateX(0);opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.09),transparent)}
+.tile:hover::before{animation:sweep 1.1s var(--ease)}
+@keyframes sweep{0%{opacity:0;transform:skewX(-18deg) translateX(0)}20%{opacity:1}100%{opacity:0;transform:skewX(-18deg) translateX(420%)}}
+.tile:hover .appic,.feat:hover .feat-app .appic{animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px) rotate(-4deg)}}
+.tile.pop{animation:pop2 .55s var(--ease) both;animation-delay:calc(var(--i,0) * 45ms)}
+@keyframes pop2{from{opacity:0;transform:translateY(.75rem) scale(.97)}}
+.badge.new{animation:glowB 2.4s ease-in-out infinite}
+@keyframes glowB{50%{box-shadow:0 0 .875rem -.125rem rgba(124,255,1,.55)}}
+
+/* dugmad: odsjaj preko glavnog dugmeta */
+.btn::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;z-index:-1;transform:skewX(-20deg);opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)}
+.btn:hover::after{animation:sweep .9s var(--ease)}
+.hero .btn.pri::after{animation:sweep 1.2s 2.4s var(--ease)}
+
+/* za biznis: ikone dišu, kartice ulaze stepenasto */
+.bizc{transition:transform .45s var(--ease),border-color .3s,background .3s}
+.bizc:hover{transform:translateY(-.25rem);border-color:rgba(124,255,1,.3);background:rgba(124,255,1,.04)}
+.bizc .ic{position:relative}
+.bizc .ic::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:1px solid var(--g);opacity:0;animation:ring 3.2s ease-out infinite;animation-delay:calc(var(--i,0) * .8s)}
+@keyframes ring{0%{opacity:.6;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.6)}}
+.biz{position:relative;overflow:hidden}
+.biz::before{content:"";position:absolute;width:30rem;height:30rem;right:-10rem;top:-12rem;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(124,255,1,.12),transparent 65%);animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(-8rem,10rem) scale(1.15)}}
+
+/* o meni + kontakt */
+.stat{transition:transform .45s var(--ease),border-color .3s}
+.stat:hover{transform:translateY(-.25rem);border-color:var(--gb2)}
+.chan .ic{transition:transform .4s var(--ease),background .3s,color .3s}
+.chan:hover .ic{transform:rotate(-8deg) scale(1.08);background:rgba(124,255,1,.12);color:var(--g)}
+
+/* dugme "na vrh" s prstenom napretka */
+#top-btn{position:fixed;right:clamp(1rem,3vw,2rem);bottom:clamp(1rem,3vw,2rem);z-index:30;width:3rem;height:3rem;border-radius:50%;border:1px solid var(--gb);
+  background:rgba(8,12,15,.75);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);color:var(--t);cursor:pointer;display:grid;place-items:center;
+  opacity:0;transform:translateY(1rem) scale(.9);pointer-events:none;transition:opacity .4s,transform .4s var(--ease),border-color .3s}
+#top-btn.on{opacity:1;transform:none;pointer-events:auto}
+#top-btn:hover{border-color:rgba(124,255,1,.5);transform:translateY(-.1875rem)}
+#top-btn svg{position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);transform:rotate(-90deg)}
+#top-btn circle{fill:none;stroke:var(--g);stroke-width:2;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100}
+#top-btn b{font-size:1rem;line-height:1}
+
+/* scroll-driven animacije (Chrome/Edge): radi ih kompozitor, 0 JS-a */
+@supports (animation-timeline:view()){
+  .feat-shots{animation:par linear both;animation-timeline:view();animation-range:entry 0% exit 100%}
+  @keyframes par{from{transform:translateY(2.5rem)}to{transform:translateY(-2.5rem)}}
+  .hero-vis{animation:up 1s .3s var(--ease) both,heroOut linear both;animation-timeline:auto,scroll(root);animation-range:normal,0 90vh}
+  .hero-copy{animation:heroOut2 linear both;animation-timeline:scroll(root);animation-range:0 90vh}
+  @keyframes heroOut{to{transform:translateY(-4rem) scale(.96);opacity:.25}}
+  @keyframes heroOut2{to{transform:translateY(-2rem);opacity:.35}}
+  .bizg .bizc{animation:rise linear both;animation-timeline:view();animation-range:entry 0% cover 30%}
+  @keyframes rise{from{transform:translateY(2rem);opacity:0}}
+}
+@media (hover:none){.tile:hover::before,.btn:hover::after{animation:none}}
+@media (prefers-reduced-motion:reduce){
+  .h-display .w>span,.mk>span{transform:none!important}
+  .term>*,.term .ls a{opacity:1!important;transform:none!important}
+  .tk{animation:none!important}
+  .feat-shots,.hero-vis,.hero-copy,.bizg .bizc{animation:none!important;opacity:1!important;transform:none!important}
+}
 
 .seo{position:relative;z-index:2;max-width:47.5rem;margin:6rem auto 2.5rem;padding:0 1.25rem;color:#c9d1cc;line-height:1.6}.seo h1{font-size:1.75rem;color:#fff}.seo a{color:#7cff01}
