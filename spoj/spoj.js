@@ -428,7 +428,8 @@ function wirePath(s, p1, n, e, d) {
 }
 function coreSvg(col, d, w = 3.2, extra = '') {
   const c = COL[col][0];
-  let o = `<path d="${d}" stroke="#4a5258" stroke-width="${w + 2}" fill="none" stroke-linecap="round" ${extra}/>`;
+  let o = `<path d="${d}" stroke="#000" stroke-width="${w + 4}" fill="none" stroke-linejoin="round" ${extra}/>`;
+  if (col === 'bk') return o + `<path d="${d}" stroke="#7a838b" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round" ${extra}/><path d="${d}" stroke="#141414" stroke-width="${w - 1.6}" fill="none" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
   if (col === 'ge') o += `<path d="${d}" stroke="#2fbf4a" stroke-width="${w}" fill="none" stroke-linecap="round" ${extra}/><path d="${d}" stroke="#ffd60a" stroke-width="${w}" fill="none" stroke-dasharray="7 7" ${extra}/>`;
   else o += `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" ${extra}/>`;
   return o;
@@ -447,17 +448,64 @@ function rpath(pts, r = 8) {
   }
   const z = P[P.length - 1]; return d + `L${z.x} ${z.y}`;
 }
-// ruta plašta kabla između dvije uvodnice (kao po kanalici)
-function cableRoute(ga, gb, lane) {
-  const st = 26, off = lane * 10;
-  const A1 = { x: ga.x - ga.nx * st, y: ga.y - ga.ny * st }, B1 = { x: gb.x - gb.nx * st, y: gb.y - gb.ny * st };
-  const hA = ga.nx !== 0, hB = gb.nx !== 0;
-  let mid;
-  if (hA && hB) { const mx = (A1.x + B1.x) / 2 + off; mid = [{ x: mx, y: A1.y }, { x: mx, y: B1.y }]; }
-  else if (!hA && !hB) { const my = (A1.y + B1.y) / 2 + off; mid = [{ x: A1.x, y: my }, { x: B1.x, y: my }]; }
-  else if (hA) mid = [{ x: B1.x, y: A1.y }];
-  else mid = [{ x: A1.x, y: B1.y }];
-  return [ga, A1, ...mid, B1, gb];
+// ── raspoređivač traka: svaki segment dobije svoju traku, bez preklapanja ──
+function segsOf(pts) { const o = []; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; if (Math.abs(a.x - b.x) < .5 && Math.abs(a.y - b.y) < .5) continue; o.push(Math.abs(a.y - b.y) < .5 ? { h: 1, c: a.y, a: Math.min(a.x, b.x), b: Math.max(a.x, b.x) } : Math.abs(a.x - b.x) < .5 ? { h: 0, c: a.x, a: Math.min(a.y, b.y), b: Math.max(a.y, b.y) } : null); } return o.filter(Boolean); }
+function clash(pts, placed, tol) {
+  let n = 0;
+  for (const s of segsOf(pts)) for (const q of placed) if (q.h === s.h && Math.abs(q.c - s.c) < tol && Math.min(q.b, s.b) - Math.max(q.a, s.a) > 1) n += Math.min(q.b, s.b) - Math.max(q.a, s.a);
+  return n;
+}
+const LANES = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8];
+function routeCables() {
+  const R = new Map(), placed = [], st = 26;
+  const list = S.C.map(c => { const ha = H(c.a.h), hb = H(c.b.h); if (!ha || !hb) return null; const ga = glands(ha)[c.a.g], gb = glands(hb)[c.b.g]; if (!ga || !gb) return null; return { c, ga, gb, d: Math.hypot(ga.x - gb.x, ga.y - gb.y) }; }).filter(Boolean).sort((x, y) => x.d - y.d);
+  for (const { c, ga, gb } of list) {
+    const A1 = { x: ga.x - ga.nx * st, y: ga.y - ga.ny * st }, B1 = { x: gb.x - gb.nx * st, y: gb.y - gb.ny * st };
+    const hA = ga.nx !== 0, hB = gb.nx !== 0;
+    const make = o => hA ? (() => { const X = (hB ? (A1.x + B1.x) / 2 : B1.x) + o; return [ga, A1, { x: X, y: A1.y }, { x: X, y: B1.y }, B1, gb]; })()
+      : (() => { const Y = (!hB ? (A1.y + B1.y) / 2 : B1.y) + o; return [ga, A1, { x: A1.x, y: Y }, { x: B1.x, y: Y }, B1, gb]; })();
+    let best = null, bc = Infinity;
+    for (const l of LANES) { const pts = make(l * 14), k = clash(pts, placed, 11); if (k < bc) { bc = k; best = pts; } if (!k) break; }
+    placed.push(...segsOf(best)); R.set(c.id, best);
+  }
+  return R;
+}
+function routeCores() {
+  const R = new Map(), placed = new Map(), items = [];
+  for (const c of S.C) for (const side of ['a', 'b']) {
+    const h = H(c[side].h); if (!h) continue; const g = glands(h)[c[side].g]; if (!g) continue;
+    const n = c.cores.length, tx = -g.ny, ty = g.nx;
+    const E = c.cores.map((k, i) => (G && G.k === 'end' && G.c === c.id && G.i === i && G.s === side) ? { x: G.p.x, y: G.p.y, free: 1 } : endPos(c, i, side));
+    const order = E.map((e, i) => [i, (e.x - g.x) * tx + (e.y - g.y) * ty]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+    c.cores.forEach((k, i) => {
+      const r = order.indexOf(i), off = r - (n - 1) / 2, e = E[i];
+      const G0 = { x: g.x + tx * off * 5, y: g.y + ty * off * 5 };
+      items.push({ key: c.id + ':' + i + ':' + side, h: h.id, g, G0, e, att: !!k[side].t && !e.free, d: Math.abs(e.x - g.x) + Math.abs(e.y - g.y) });
+    });
+  }
+  items.sort((a, b) => (b.att - a.att) || (a.d - b.d));
+  for (const it of items) {
+    const { g, G0, e } = it, hz = g.nx !== 0, pl = placed.get(it.h) || placed.set(it.h, []).get(it.h);
+    if (!it.att) { const P = { x: G0.x + g.nx * 12, y: G0.y + g.ny * 12 }; R.set(it.key, hz ? [G0, P, { x: e.x, y: P.y }, e] : [G0, P, { x: P.x, y: e.y }, e]); continue; }
+    let best = null, bc = Infinity;
+    const tryP = pts => { const k = clash(pts, pl, 4.5); if (k < bc) { bc = k; best = pts; } return !k; };
+    outer: for (let k = 0; k < 14; k++) for (let m = 0; m < (hz ? 10 : 1); m++) {
+      const ap = 9 + k * 5;
+      let pts;
+      if (e.dy) {
+        const Y = e.y + e.dy * ap;
+        if (!hz) pts = [G0, { x: G0.x, y: Y }, { x: e.x, y: Y }, e];
+        else { const X = G0.x + g.nx * (12 + m * 6); pts = [G0, { x: X, y: G0.y }, { x: X, y: Y }, { x: e.x, y: Y }, e]; }
+      } else {
+        const X = e.x + (e.dx || 0) * ap;
+        if (hz) pts = [G0, { x: X, y: G0.y }, { x: X, y: e.y }, e];
+        else { const Y2 = G0.y + g.ny * (12 + m * 6); pts = [G0, { x: G0.x, y: Y2 }, { x: X, y: Y2 }, { x: X, y: e.y }, e]; }
+      }
+      if (tryP(pts)) break outer;
+    }
+    pl.push(...segsOf(best)); R.set(it.key, best);
+  }
+  return R;
 }
 function bez(a, c1, c2, b, t) { const m = 1 - t; return { x: m * m * m * a.x + 3 * m * m * t * c1.x + 3 * m * t * t * c2.x + t * t * t * b.x, y: m * m * m * a.y + 3 * m * m * t * c1.y + 3 * m * t * t * c2.y + t * t * t * b.y }; }
 
@@ -584,12 +632,13 @@ function render() {
   }
   wagoS = o; o = oSave;
   let cabS = '', cabL = '';
+  const CR = routeCables(), KR = routeCores();
   // kablovi (plašt) — ispod tijela, kao da idu iza kutija
   for (const c of S.C) {
     const ha = H(c.a.h), hb = H(c.b.h); if (!ha || !hb) continue;
     const ga = glands(ha)[c.a.g], gb = glands(hb)[c.b.g]; if (!ga || !gb) continue;
     const ct = CAB[c.type], is = sel('c', c.id);
-    const ci = S.C.indexOf(c), pts = cableRoute(ga, gb, (ci % 5) - 2), pd = rpath(pts, 16);
+    const pts = CR.get(c.id), pd = rpath(pts, 16);
     const segs = []; for (let i = 0; i < pts.length - 1; i++) segs.push([i, Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y)]);
     segs.sort((x, y) => y[1] - x[1]);
     let m = null, vert = false;
@@ -614,7 +663,7 @@ function render() {
       const lb = esc(oc.c[oc.s].lb), ox = g.x - g.nx * 16, oy = g.y - g.ny * 16;
       if (g.ny === 1) o += `<text x="${ox}" y="${oy}" font-size="10" font-weight="700" fill="#e8edf0" transform="rotate(-32 ${ox} ${oy})">${lb}</text>`;
       else if (g.ny === -1) o += `<text x="${ox}" y="${oy + 6}" font-size="10" font-weight="700" fill="#e8edf0" transform="rotate(32 ${ox} ${oy})">${lb}</text>`;
-      else o += `<text x="${ox}" y="${oy - 8}" text-anchor="${g.nx === 1 ? 'end' : 'start'}" font-size="10" font-weight="700" fill="#e8edf0">${lb}</text>`;
+      else o += `<text x="${ox}" y="${oy - 14}" text-anchor="${g.nx === 1 ? 'end' : 'start'}" font-size="10" font-weight="700" fill="#e8edf0">${lb}</text>`;
     }
   });
   // žile kablova
@@ -623,16 +672,8 @@ function render() {
     const ha = H(c.a.h), hb = H(c.b.h); if (!ha || !hb) continue;
     for (const side of ['a', 'b']) {
       const h = side === 'a' ? ha : hb, g = glands(h)[c[side].g]; if (!g) continue;
-      const n = c.cores.length, tx = -g.ny, ty = g.nx;
-      const E = c.cores.map((k, i) => (G && G.k === 'end' && G.c === c.id && G.i === i && G.s === side) ? { x: G.p.x, y: G.p.y, free: 1 } : endPos(c, i, side));
-      const order = E.map((e, i) => [i, (e.x - g.x) * tx + (e.y - g.y) * ty]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
       c.cores.forEach((k, i) => {
-        const r = order.indexOf(i), off = r - (n - 1) / 2, e = E[i];
-        const s0 = { x: g.x + tx * off * 2.6, y: g.y + ty * off * 2.6 }, P = { x: g.x + g.nx * 14 + tx * off * 7, y: g.y + g.ny * 14 + ty * off * 7 };
-        const hz = g.nx !== 0;
-        let pts;
-        if (!k[side].t || e.free) pts = hz ? [s0, P, { x: e.x, y: P.y }, e] : [s0, P, { x: P.x, y: e.y }, e];
-        else { const ap = 12 + r * 5, Q = { x: e.x + (e.dx || 0) * ap, y: e.y + (e.dy || 0) * ap }; pts = hz ? [s0, P, { x: Q.x, y: P.y }, Q, e] : [s0, P, { x: P.x, y: Q.y }, Q, e]; }
+        const pts = KR.get(c.id + ':' + i + ':' + side); if (!pts) return; const e = pts[pts.length - 1];
         const hot = hlCore(c, k), dim = hot === false;
         if (hot) o += `<path d="${rpath(pts, 7)}" stroke="#7cff01" stroke-width="9" fill="none" opacity=".35" class="nohit" stroke-linejoin="round"/>`;
         o += coreSvg(k.c, rpath(pts, 7), 3.2, `class="nohit"${dim ? ' opacity=".16"' : ''}`);
