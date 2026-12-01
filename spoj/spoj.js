@@ -26,9 +26,9 @@ const IZ = { 0.5: 0, 1.5: 19.5, 2.5: 27, 4: 36, 6: 46 }; // Iz [A], polaganje C
 const WAGO = { '221-412': 2, '221-413': 3, '221-415': 5, '2273-208': 8 };
 const g4 = (fx, fy, nx, ny) => [fx, fy, nx, ny];
 const BOX = {
-  dozna: { n: 'UP dozna Ø68', w: 230, h: 190, g: [g4(.3, 0, 0, 1), g4(.7, 0, 0, 1), g4(0, .5, 1, 0), g4(1, .5, -1, 0), g4(.5, 1, 0, -1)] },
-  box: { n: 'Razvodna kutija', w: 340, h: 250, g: [g4(.22, 0, 0, 1), g4(.5, 0, 0, 1), g4(.78, 0, 0, 1), g4(.22, 1, 0, -1), g4(.5, 1, 0, -1), g4(.78, 1, 0, -1), g4(0, .33, 1, 0), g4(0, .67, 1, 0), g4(1, .33, -1, 0), g4(1, .67, -1, 0)] },
-  big: { n: 'Velika kutija', w: 470, h: 320, g: [g4(.17, 0, 0, 1), g4(.39, 0, 0, 1), g4(.61, 0, 0, 1), g4(.83, 0, 0, 1), g4(.17, 1, 0, -1), g4(.39, 1, 0, -1), g4(.61, 1, 0, -1), g4(.83, 1, 0, -1), g4(0, .25, 1, 0), g4(0, .5, 1, 0), g4(0, .75, 1, 0), g4(1, .25, -1, 0), g4(1, .5, -1, 0), g4(1, .75, -1, 0)] },
+  dozna: { n: 'Mala kutija 85×85', w: 230, h: 190, g: [g4(.3, 0, 0, 1), g4(.7, 0, 0, 1), g4(0, .5, 1, 0), g4(1, .5, -1, 0), g4(.5, 1, 0, -1)] },
+  box: { n: 'Razvodna kutija 100×100', w: 340, h: 250, g: [g4(.22, 0, 0, 1), g4(.5, 0, 0, 1), g4(.78, 0, 0, 1), g4(.22, 1, 0, -1), g4(.5, 1, 0, -1), g4(.78, 1, 0, -1), g4(0, .33, 1, 0), g4(0, .67, 1, 0), g4(1, .33, -1, 0), g4(1, .67, -1, 0)] },
+  big: { n: 'Velika kutija 160×130', w: 470, h: 320, g: [g4(.17, 0, 0, 1), g4(.39, 0, 0, 1), g4(.61, 0, 0, 1), g4(.83, 0, 0, 1), g4(.17, 1, 0, -1), g4(.39, 1, 0, -1), g4(.61, 1, 0, -1), g4(.83, 1, 0, -1), g4(0, .25, 1, 0), g4(0, .5, 1, 0), g4(0, .75, 1, 0), g4(1, .25, -1, 0), g4(1, .5, -1, 0), g4(1, .75, -1, 0)] },
 };
 const DEV = {
   lamp: { n: 'Lampa', lb: 'Lampa', t: [['L', 'L'], ['N', 'N'], ['PE', 'PE']], c1: true },
@@ -655,10 +655,15 @@ function render() {
     const s = size(h), isSel = sel('h', h.id), stroke = isSel ? '#7cff01' : flagged.has(h.id) ? '#ff4d4d' : warnd.has(h.id) ? '#ffb020' : h.kind === 'panel' ? '#2d3a44' : '#262f36';
     const sw = isSel || pickA === h.id ? 2.5 : 1.5;
     if (h.kind === 'box') {
-      o += `<g data-k="body" data-h="${h.id}"><rect x="${h.x}" y="${h.y}" width="${s.w}" height="${s.h}" rx="${h.type === 'dozna' ? 70 : 16}" fill="#07090b" stroke="${pickA === h.id ? '#7cff01' : stroke}" stroke-width="${sw}"/>` +
-        `<rect x="${h.x + 8}" y="${h.y + 8}" width="${s.w - 16}" height="${s.h - 16}" rx="${h.type === 'dozna' ? 62 : 11}" fill="none" stroke="#121a1f" stroke-dasharray="3 5"/></g>` +
-        `<text x="${h.x + s.w / 2}" y="${h.y + s.h / 2 + 10}" text-anchor="middle" font-size="${h.type === 'big' ? 44 : 34}" font-weight="800" fill="#10171c">${esc(h.name)}</text>` +
-        `<text x="${h.x + 14}" y="${h.y + 24}" font-size="13" font-weight="800" fill="#7cff01">${esc(h.name)}</text><text x="${h.x + 14}" y="${h.y + 37}" font-size="8.5" fill="#5d6a73">${BOX[h.type].n.toUpperCase()}</text>`;
+      const R = 22, W2 = 14, bs = isSel || pickA === h.id ? '#7cff01' : flagged.has(h.id) ? '#ff4d4d' : warnd.has(h.id) ? '#ffb020' : '#9aa4ab';
+      const scr = (cx, cy) => `<circle cx="${cx}" cy="${cy}" r="8" fill="#f1f4f5" stroke="#a3acb3"/><circle cx="${cx}" cy="${cy}" r="4.5" fill="#dfe4e7" stroke="#8d979e" stroke-width=".8"/><path d="M${cx - 3} ${cy}h6M${cx} ${cy - 3}v6" stroke="#6c777f" stroke-width="1.3"/>`;
+      o += `<g data-k="body" data-h="${h.id}"><rect x="${h.x}" y="${h.y}" width="${s.w}" height="${s.h}" rx="${R}" fill="url(#boxg)" stroke="${bs}" stroke-width="${bs === '#9aa4ab' ? 1.5 : 3}"/>` +
+        `<rect x="${h.x + 3}" y="${h.y + 3}" width="${s.w - 6}" height="${s.h - 6}" rx="${R - 2}" fill="none" stroke="#ffffff" stroke-opacity=".7"/>` +
+        `<rect x="${h.x + W2}" y="${h.y + W2}" width="${s.w - 2 * W2}" height="${s.h - 2 * W2}" rx="${R - 9}" fill="#d4dadf" stroke="#b3bcc2"/>` +
+        `<rect x="${h.x + W2 + 2}" y="${h.y + W2 + 2}" width="${s.w - 2 * W2 - 4}" height="${s.h - 2 * W2 - 4}" rx="${R - 10}" fill="none" stroke="#c2cacf" stroke-width="3"/>` +
+        scr(h.x + 27, h.y + 27) + scr(h.x + s.w - 27, h.y + 27) + scr(h.x + 27, h.y + s.h - 27) + scr(h.x + s.w - 27, h.y + s.h - 27) + `</g>` +
+        `<text x="${h.x + s.w / 2}" y="${h.y + s.h / 2 + 14}" text-anchor="middle" font-size="${h.type === 'big' ? 46 : 36}" font-weight="800" fill="#c6cdd2">${esc(h.name)}</text>` +
+        `<text x="${h.x + 42}" y="${h.y + 31}" font-size="13" font-weight="800" fill="#1d2830">${esc(h.name)}</text><text x="${h.x + 42}" y="${h.y + 42}" font-size="7.5" font-weight="700" fill="#7a8790">${BOX[h.type].n.toUpperCase()}</text>`;
     } else if (h.kind === 'panel') {
       o += `<g data-k="body" data-h="${h.id}"><rect x="${h.x}" y="${h.y}" width="${s.w}" height="${s.h}" rx="10" fill="#06090b" stroke="${pickA === h.id ? '#7cff01' : stroke}" stroke-width="${sw}"/><rect x="${h.x}" y="${h.y}" width="${s.w}" height="34" rx="10" fill="#0c1217"/></g>` +
         `<text x="${h.x + 12}" y="${h.y + 22}" font-size="14" font-weight="800" fill="#e8edf0">${esc(h.name)}</text><text x="${h.x + s.w - 40}" y="${h.y + 21}" text-anchor="end" font-size="8.5" fill="#5d6a73">RAZDJELNIK</text>`;
@@ -686,7 +691,7 @@ function render() {
   let wagoS = '', oSave = o; o = '';
   for (const w of S.W) {
     const h = H(w.h); if (!h) continue; const n = WAGO[w.type], x = h.x + w.x, y = h.y + w.y, wd = n * 16 + 14, is = sel('w', w.id);
-    o += `<g data-k="wago" data-w="${w.id}"><rect x="${x}" y="${y}" width="${wd}" height="50" rx="4" fill="#1a2228" stroke="${is ? '#7cff01' : '#8a98a3'}" stroke-width="${is ? 2 : 1}"/>`;
+    o += `<g data-k="wago" data-w="${w.id}"><rect x="${x}" y="${y}" width="${wd}" height="50" rx="4" fill="#aeb9c1" fill-opacity=".85" stroke="${is ? '#7cff01' : '#66737d'}" stroke-width="${is ? 2 : 1}"/>`;
     for (let i = 0; i < n; i++) { const sx = x + 7 + i * 16; o += `<rect x="${sx + 1}" y="${y + 3}" width="14" height="22" rx="2.5" fill="#ff8a00" stroke="#a55500"/><rect x="${sx + 4}" y="${y + 6}" width="8" height="5" rx="1" fill="#ffb560"/><rect x="${sx + 3}" y="${y + 30}" width="10" height="17" rx="2" fill="rgba(0,0,0,.55)" stroke="#55626c" stroke-width=".7"/>`; }
     const wn = S.names !== false && potName(w.id + ':0', NET && NET.net, NET && NET.all);
     const wc = wn && (wn.g === 'L2' ? '#d0d6db' : NCOL[wn.g]), sub = wn && wn.full.includes(' · ') ? wn.full.split(' · ')[1].replace(' (preko prekidača)', '') : '';
@@ -720,10 +725,19 @@ function render() {
   // uvodnice
   for (const h of S.H) glands(h).forEach((g, i) => {
     const oc = occG.get(h.id + '#' + i);
+    if (h.kind === 'box') {
+      const ox2 = -g.nx, oy2 = -g.ny, tx2 = -g.ny, ty2 = g.nx, P = (a, b) => `${g.x + ox2 * a + tx2 * b} ${g.y + oy2 * a + ty2 * b}`;
+      const cone = `M${P(-4, 14)}L${P(17, 8)}L${P(17, -8)}L${P(-4, -14)}Z`;
+      o += `<g data-k="gland" data-h="${h.id}" data-g="${i}"><circle cx="${g.x + ox2 * 8}" cy="${g.y + oy2 * 8}" r="16" fill="transparent"/>` +
+        `<path d="${cone}" fill="${oc ? '#c9d0d5' : '#dde2e5'}" stroke="#8f9aa2" stroke-width="1.2" stroke-linejoin="round"/>` +
+        `<path d="M${P(4, 12)}L${P(4, -12)}M${P(10, 10.2)}L${P(10, -10.2)}" stroke="#a7b0b7" stroke-width="1.2"/>` +
+        (oc ? `<path d="M${P(17, 7)}L${P(17, -7)}" stroke="#000" stroke-width="5" stroke-linecap="round"/><path d="M${P(17, 5)}L${P(17, -5)}" stroke="${CAB[oc.c.type].sh}" stroke-width="3.5" stroke-linecap="round"/>`
+          : `<path d="M${P(17, 4)}L${P(17, -4)}" stroke="#b5bec4" stroke-width="2" stroke-linecap="round"/>`) + `</g>`;
+    } else
     o += `<g data-k="gland" data-h="${h.id}" data-g="${i}"><circle cx="${g.x}" cy="${g.y}" r="10" fill="#0b0f12" stroke="${oc ? '#56636d' : '#2a333a'}" stroke-width="1.5"/>` +
       (oc ? `<circle cx="${g.x}" cy="${g.y}" r="5.5" fill="${CAB[oc.c.type].sh}"/>` : `<path d="M${g.x - 4} ${g.y}H${g.x + 4}M${g.x} ${g.y - 4}V${g.y + 4}" stroke="#2a333a"/>`) + `</g>`;
     if (oc && oc.c[oc.s].lb && h.kind === 'box') {
-      const lb = esc(oc.c[oc.s].lb), ox = g.x - g.nx * 16, oy = g.y - g.ny * 16;
+      const lb = esc(oc.c[oc.s].lb), ox = g.x - g.nx * 26, oy = g.y - g.ny * 26;
       if (g.ny === 1) o += `<text x="${ox}" y="${oy}" font-size="10" font-weight="700" fill="#e8edf0" transform="rotate(-32 ${ox} ${oy})">${lb}</text>`;
       else if (g.ny === -1) o += `<text x="${ox}" y="${oy + 6}" font-size="10" font-weight="700" fill="#e8edf0" transform="rotate(32 ${ox} ${oy})">${lb}</text>`;
       else o += `<text x="${ox}" y="${g.nx === 1 ? oy + 24 : oy - 14}" text-anchor="${g.nx === 1 ? 'end' : 'start'}" font-size="10" font-weight="700" fill="#e8edf0">${lb}</text>`;
@@ -904,7 +918,7 @@ const cabIc = t => `<svg viewBox="0 0 24 24"><path d="M2 14C8 14 9 8 15 8h7" str
 const wagoIc = n => `<svg viewBox="0 0 24 24"><rect x="${12 - n * 1.6 - 1}" y="5" width="${n * 3.2 + 2}" height="14" rx="1.5" fill="rgba(190,205,215,.25)" stroke="#8a98a3" stroke-width=".8"/>${Array.from({ length: n }, (_, i) => `<rect x="${12 - n * 1.6 + i * 3.2 + .3}" y="6" width="2.6" height="7" rx=".6" fill="#ff8a00"/>`).join('')}</svg>`;
 const TOOLS = [
   ['g', 'Alat'], ['hand', ic.hand, 'Ruka'], ['undo', ic.undo, 'Nazad'],
-  ['g', 'Kutije'], ['box:dozna', ic.dozna, 'Dozna'], ['box:box', ic.box, 'Razvodna'], ['box:big', ic.big, 'Velika'],
+  ['g', 'Kutije'], ['box:dozna', ic.box, 'Mala'], ['box:box', ic.box, 'Razvodna'], ['box:big', ic.big, 'Velika'],
   ['g', 'Izvori'], ['panel:av', ic.panel, 'AV 230V'], ['panel:asp', ic.panel, 'ASP DALI'], ['panel:bmz', ic.panel, 'BMZ'], ['panel:zb', ic.panel, 'ZB SiBe'], ['netz', ic.netz, 'Nestanak'],
   ['g', 'Kablovi'], ...Object.keys(CAB).map(k => ['cable:' + k, cabIc(k), CAB[k].n.replace('NYM-', '').replace('J-Y(St)Y ', '').replace(' BMA', ' BMA')]),
   ['g', 'Wago'], ...Object.keys(WAGO).map(k => ['wago:' + k, wagoIc(WAGO[k]), k]),
@@ -1449,7 +1463,7 @@ function exampleSibe() {
 function sortWagos(o) {
   sim();
   const sz = size(o), ws = S.W.filter(w => w.h === o.id).map(w => { const n = potName(w.id + ':0', NET.net, NET.all); return { w, k: NORD.indexOf(n ? n.g : '?') * 10 + (n && /−/.test(n.nm) ? 1 : 0) + (n && n.g === '↗' ? ['L1', 'L2', 'L3'].indexOf(n.nm.slice(0, 2)) : 0) }; }).sort((a, b) => a.k - b.k);
-  let x = 22, y = 62; for (const { w } of ws) { const wd = WAGO[w.type] * 16 + 14; if (x + wd > sz.w - 22) { x = 22; y += 118; } w.x = x; w.y = Math.min(y, sz.h - 70); x += wd + 14; }
+  let x = 26, y = 76; for (const { w } of ws) { const wd = WAGO[w.type] * 16 + 14; if (x + wd > sz.w - 26) { x = 26; y += 112; } w.x = x; w.y = Math.min(y, sz.h - 70); x += wd + 14; }
 }
 function example3() {
   const a = S.auto; S = blank(); S.auto = a; SEL = null; closeInsp();
