@@ -118,7 +118,7 @@ function endPos(c, i, side) {
   const g = glands(h)[end.g]; if (!g) return { x: h.x, y: h.y };
   if (e.x != null) return { x: h.x + e.x, y: h.y + e.y, dx: -g.nx, dy: -g.ny };
   const n = c.cores.length, off = i - (n - 1) / 2, tx = -g.ny, ty = g.nx;
-  return { x: g.x + g.nx * 58 + tx * off * 20, y: g.y + g.ny * 58 + ty * off * 20, dx: -g.nx, dy: -g.ny };
+  return { x: g.x + g.nx * 34 + tx * off * SP, y: g.y + g.ny * 34 + ty * off * SP, dx: -g.nx, dy: -g.ny };
 }
 const inside = (h, p, pad = 0) => { const s = size(h); return p.x >= h.x - pad && p.x <= h.x + s.w + pad && p.y >= h.y - pad && p.y <= h.y + s.h + pad; };
 
@@ -518,6 +518,8 @@ function routeCables() {
   }
   return R;
 }
+// žile u holderu: svaka ima svoju traku (razmak SP), složene stepenasto — kraća žila bliže stezaljci, duža dalje
+const SP = 9;
 function routeCores() {
   const R = new Map(), placed = new Map(), items = [];
   for (const c of S.C) for (const side of ['a', 'b']) {
@@ -525,32 +527,34 @@ function routeCores() {
     const n = c.cores.length, tx = -g.ny, ty = g.nx;
     const E = c.cores.map((k, i) => (G && G.k === 'end' && G.c === c.id && G.i === i && G.s === side) ? { x: G.p.x, y: G.p.y, free: 1 } : endPos(c, i, side));
     const order = E.map((e, i) => [i, (e.x - g.x) * tx + (e.y - g.y) * ty]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+    const dist = E.map(e => Math.abs(e.x - g.x) + Math.abs(e.y - g.y)), byD = dist.map((d, i) => [i, d]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
     c.cores.forEach((k, i) => {
       const r = order.indexOf(i), off = r - (n - 1) / 2, e = E[i];
-      const G0 = { x: g.x + tx * off * 5, y: g.y + ty * off * 5 };
-      const nm = coreName(k);
-      items.push({ key: c.id + ':' + i + ':' + side, h: h.id, g, G0, e, att: !!k[side].t && !e.free, d: Math.abs(e.x - g.x) + Math.abs(e.y - g.y), o: NORD.indexOf(nm ? nm.g : '?') });
+      const G0 = { x: g.x + tx * off * 3, y: g.y + ty * off * 3 }, P0 = { x: g.x + g.nx * 12 + tx * off * SP, y: g.y + g.ny * 12 + ty * off * SP };
+      items.push({ key: c.id + ':' + i + ':' + side, h: h.id, g, G0, P0, e, n, rk: byD.indexOf(i), att: !!k[side].t && !e.free, d: dist[i] });
     });
   }
-  items.sort((a, b) => (b.att - a.att) || (a.o - b.o) || (a.d - b.d));
+  items.sort((a, b) => (b.att - a.att) || (a.d - b.d));
   for (const it of items) {
-    const { g, G0, e } = it, hz = g.nx !== 0, pl = placed.get(it.h) || placed.set(it.h, []).get(it.h);
-    if (!it.att) { const P = { x: G0.x + g.nx * 12, y: G0.y + g.ny * 12 }; R.set(it.key, hz ? [G0, P, { x: e.x, y: P.y }, e] : [G0, P, { x: P.x, y: e.y }, e]); continue; }
+    const { g, G0, P0, e } = it, hz = g.nx !== 0, pl = placed.get(it.h) || placed.set(it.h, []).get(it.h);
+    if (!it.att) { R.set(it.key, hz ? [G0, P0, { x: e.x, y: P0.y }, e] : [G0, P0, { x: P0.x, y: e.y }, e]); continue; }
+    const pref = it.n - 1 - it.rk, ms = [pref]; for (let j = 1; j < 10; j++) { ms.push(pref + j); if (pref - j >= 0) ms.push(pref - j); }
     let best = null, bc = Infinity;
-    const tryP = pts => { const k = clash(pts, pl, 4.5); if (k < bc) { bc = k; best = pts; } return !k; };
-    outer: for (let k = 0; k < 14; k++) for (let m = 0; m < (hz ? 10 : 1); m++) {
-      const ap = 9 + k * 5;
+    outer: for (let k = 0; k < 16; k++) for (const m of (hz || !e.dy ? ms : [0])) {
+      const ap = 10 + k * SP;
       let pts;
       if (e.dy) {
         const Y = e.y + e.dy * ap;
-        if (!hz) pts = [G0, { x: G0.x, y: Y }, { x: e.x, y: Y }, e];
-        else { const X = G0.x + g.nx * (12 + m * 6); pts = [G0, { x: X, y: G0.y }, { x: X, y: Y }, { x: e.x, y: Y }, e]; }
+        if (!hz) pts = [G0, P0, { x: P0.x, y: Y }, { x: e.x, y: Y }, e];
+        else { const X = P0.x + g.nx * (m * SP); pts = [G0, P0, { x: X, y: P0.y }, { x: X, y: Y }, { x: e.x, y: Y }, e]; }
       } else {
         const X = e.x + (e.dx || 0) * ap;
-        if (hz) pts = [G0, { x: X, y: G0.y }, { x: X, y: e.y }, e];
-        else { const Y2 = G0.y + g.ny * (12 + m * 6); pts = [G0, { x: G0.x, y: Y2 }, { x: X, y: Y2 }, { x: X, y: e.y }, e]; }
+        if (hz) pts = [G0, P0, { x: X, y: P0.y }, { x: X, y: e.y }, e];
+        else { const Y2 = P0.y + g.ny * (m * SP); pts = [G0, P0, { x: P0.x, y: Y2 }, { x: X, y: Y2 }, { x: X, y: e.y }, e]; }
       }
-      if (tryP(pts)) break outer;
+      const cl = clash(pts, pl, SP - 1);
+      if (cl < bc) { bc = cl; best = pts; }
+      if (!cl) break outer;
     }
     pl.push(...segsOf(best)); R.set(it.key, best);
   }
@@ -722,7 +726,7 @@ function render() {
       const lb = esc(oc.c[oc.s].lb), ox = g.x - g.nx * 16, oy = g.y - g.ny * 16;
       if (g.ny === 1) o += `<text x="${ox}" y="${oy}" font-size="10" font-weight="700" fill="#e8edf0" transform="rotate(-32 ${ox} ${oy})">${lb}</text>`;
       else if (g.ny === -1) o += `<text x="${ox}" y="${oy + 6}" font-size="10" font-weight="700" fill="#e8edf0" transform="rotate(32 ${ox} ${oy})">${lb}</text>`;
-      else o += `<text x="${ox}" y="${oy - 14}" text-anchor="${g.nx === 1 ? 'end' : 'start'}" font-size="10" font-weight="700" fill="#e8edf0">${lb}</text>`;
+      else o += `<text x="${ox}" y="${g.nx === 1 ? oy + 24 : oy - 14}" text-anchor="${g.nx === 1 ? 'end' : 'start'}" font-size="10" font-weight="700" fill="#e8edf0">${lb}</text>`;
     }
   });
   // žile kablova
@@ -842,16 +846,16 @@ function autoWire(c, side, opt) {
     const P = id => h.id + ':' + id;
     if (opt.circ && rowById(h, opt.circ)?.t === '400') { const r = P(opt.circ); attach(c, side, 'br', r + ':L1'); attach(c, side, 'bk', r + ':L2'); attach(c, side, 'gr', r + ':L3'); attach(c, side, 'bl', r + ':N'); attach(c, side, 'ge', r + ':PE'); }
     else if (opt.circ) { const r = P(opt.circ); attach(c, side, c.cores.some(k => k.c === 'br') ? 'br' : 'bk', r + ':L'); if (ct.c.includes('bl')) attach(c, side, 'bl', r + ':N'); attach(c, side, 'ge', r + ':PE'); }
-    if (opt.dali) { const r = P(opt.dali); if (ct.k === 'dali') { attach(c, side, 'vi', r + ':D+'); attach(c, side, 'gr', r + ':D-'); } else if (ct.c.length === 5) { attach(c, side, 'gr', r + ':D+'); attach(c, side, 'bk', r + ':D-'); } }
+    if (opt.dali) { const r = P(opt.dali); if (ct.k === 'dali') { attach(c, side, 'vi', r + ':D+'); attach(c, side, 'gr', r + ':D-'); } else if (ct.c.length === 3 && !opt.circ) { attach(c, side, 'br', r + ':D+'); attach(c, side, 'bl', r + ':D-'); } else if (ct.c.length === 5) { attach(c, side, 'gr', r + ':D+'); attach(c, side, 'bk', r + ':D-'); } }
     if (opt.nw) { const r = P(opt.nw), cs = ct.c.filter(x => x !== 'ge'); const used = new Set(c.cores.filter(k => k[side].t).map(k => k.c)); const fr = cs.filter(x => !used.has(x)); if (fr[0]) attach(c, side, fr[0], r + ':S+'); if (fr[1]) attach(c, side, fr[1], r + ':S-'); }
     if (opt.bmz) { const r = P(opt.bmz); attach(c, side, 'rd', r + ':F+'); attach(c, side, 'bk', r + ':F-'); }
     return;
   }
   if (h.kind !== 'dev' || !S.auto) return;
-  const t = k => h.id + ':' + k, dk = ct.k === 'dali' ? { vi: 'D1', gr: 'D2' } : { gr: 'D1', bk: 'D2' };
+  const t = k => h.id + ':' + k, dk = ct.k === 'dali' ? { vi: 'D1', gr: 'D2' } : ct.c.length === 3 ? { br: 'D1', bl: 'D2' } : { gr: 'D1', bk: 'D2' };
   let map = {};
   if (h.type === 'lamp' || h.type === 'socket') map = { br: 'L', bl: 'N', ge: 'PE' };
-  else if (h.type === 'dlamp') map = ct.k === 'dali' ? dk : { br: 'L', bl: 'N', ge: 'PE', ...dk };
+  else if (h.type === 'dlamp') map = ct.k === 'dali' ? dk : ct.c.length === 3 ? { br: 'L', bl: 'N', ge: 'PE' } : { br: 'L', bl: 'N', ge: 'PE', ...dk };
   else if (h.type === 'dtast' || h.type === 'dpm') map = dk;
   else if (h.type === 'herd') map = { br: 'L1', bk: 'L2', gr: 'L3', bl: 'N', ge: 'PE' };
   else if (h.type === 'sibe' || h.type === 'sibeE') map = { br: 'L', bl: 'N', ge: 'PE' };
@@ -1145,7 +1149,7 @@ function cableDlg(type, ha, hb) {
   const len = Math.max(1, Math.round(dist / PX_M * 2) / 2);
   const rowsSel = (h, t, nm) => h.kind !== 'panel' ? '' : (() => {
     const rs = h.rows.filter(r => r.t === t || (t === '230' && (r.t === 'sibe' || r.t === '400'))); if (!rs.length) return '';
-    const pre = t === '230' && CAB[type].k === '230' ? ((CAB[type].c.length === 5 && rs.find(r => r.t === '400')) || rs.find(r => r.t !== '400') || rs[0]).id : t === 'dali' && (CAB[type].k === 'dali' || (CAB[type].c.length === 5 && !h.rows.some(r => r.t === '230'))) ? rs[0].id : t === 'bmz' && CAB[type].k === 'fire' ? rs[0].id : '';
+    const pre = t === '230' && CAB[type].k === '230' ? ((CAB[type].c.length === 5 && rs.find(r => r.t === '400')) || rs.find(r => r.t !== '400') || rs[0]).id : t === 'dali' && (CAB[type].k === 'dali' || !h.rows.some(r => r.t === '230' || r.t === '400' || r.t === 'sibe')) ? rs[0].id : t === 'bmz' && CAB[type].k === 'fire' ? rs[0].id : '';
     return `<label class="fl">${esc(h.name)} — ${t === '230' ? 'strujni krug' : t === 'dali' ? 'DALI linija' : t === 'nw' ? 'Netzwächter petlja' : 'BMZ linija'}</label><select class="in" data-o="${nm}">${['<option value="">— ništa —</option>'].concat(rs.map(r => `<option value="${r.id}" ${r.id === pre ? 'selected' : ''}>${esc(r.n)}${r.t === '230' ? ` (${r.ch}${r.b}, ${r.ph}, ${r.fi})` : r.t === '400' ? ` (3~ ${r.ch}${r.b}, ${r.fi})` : r.t === 'sibe' ? ` (SiBe ${r.b} A)` : ''}</option>`)).join('')}</select>`;
   })();
   const pSide = h => h.kind === 'panel' ? rowsSel(h, '230', h === ha ? 'a.circ' : 'b.circ') + rowsSel(h, 'dali', h === ha ? 'a.dali' : 'b.dali') + rowsSel(h, 'bmz', h === ha ? 'a.bmz' : 'b.bmz') + rowsSel(h, 'nw', h === ha ? 'a.nw' : 'b.nw') : '';
@@ -1384,33 +1388,34 @@ function example() {
   const a = S.auto; S = blank(); S.auto = a; SEL = null; closeInsp();
   const av = addHolder('panel', 'av', { x: 210, y: 115 }); av.x = 40; av.y = 40;
   const asp = addHolder('panel', 'asp', { x: 0, y: 0 }); asp.x = 40; asp.y = 290;
-  const k2 = addHolder('box', 'box', { x: 0, y: 0 }); k2.name = 'K2'; k2.x = 520; k2.y = 120;
-  const k1 = addHolder('box', 'box', { x: 0, y: 0 }); k1.name = 'K1'; k1.x = 1020; k1.y = 120;
-  const d2 = addHolder('dev', 'dlamp', { x: 0, y: 0 }); d2.name = 'DALI lampa K2'; d2.x = 600; d2.y = 520;
-  const d1 = addHolder('dev', 'dlamp', { x: 0, y: 0 }); d1.name = 'DALI lampa K1'; d1.x = 1010; d1.y = 520;
-  const pm = addHolder('dev', 'dpm', { x: 0, y: 0 }); pm.name = 'DALI melder'; pm.x = 1260; pm.y = 520;
-  const tst = addHolder('dev', 'dtast', { x: 0, y: 0 }); tst.name = 'DALI taster'; tst.x = 1450; tst.y = 140;
+  const k2 = addHolder('box', 'big', { x: 0, y: 0 }); k2.name = 'K2'; k2.x = 480; k2.y = 90;
+  const k1 = addHolder('box', 'big', { x: 0, y: 0 }); k1.name = 'K1'; k1.x = 1060; k1.y = 90;
+  const d2 = addHolder('dev', 'dlamp', { x: 0, y: 0 }); d2.name = 'DALI lampa K2'; d2.x = 620; d2.y = 560;
+  const d1 = addHolder('dev', 'dlamp', { x: 0, y: 0 }); d1.name = 'DALI lampa K1'; d1.x = 1140; d1.y = 560;
+  const pm = addHolder('dev', 'dpm', { x: 0, y: 0 }); pm.name = 'DALI melder'; pm.x = 1380; pm.y = 560;
+  const tst = addHolder('dev', 'dtast', { x: 0, y: 0 }); tst.name = 'DALI taster'; tst.x = 1640; tst.y = 150;
   layout();
   const F11 = av.rows[0].id, F21 = av.rows[1].id, DA1 = asp.rows[0].id;
   const zul2 = addCable('n3x15', av, k2, 14, { a: { circ: F11 } });
-  const dali2 = addCable('dali', asp, k2, 22, { a: { dali: DA1 } });
-  const most = addCable('dali', k2, k1, 7);
+  const dali2 = addCable('n3x15', asp, k2, 22, { a: { dali: DA1 } });
+  const most = addCable('n3x15', k2, k1, 7);
   const zul1 = addCable('n3x15', av, k1, 12, { a: { circ: F21 } });
   const l2 = addCable('n5x15', k2, d2, 3); const l1 = addCable('n5x15', k1, d1, 3);
-  const lpm = addCable('dali', k1, pm, 4); const lt = addCable('dali', k1, tst, 5);
+  const lpm = addCable('n3x15', k1, pm, 4); const lt = addCable('n3x15', k1, tst, 5);
+  for (const c of [dali2, most, lpm, lt]) c.cores.find(k => k.c === 'ge').nm = 'rezerva';
   const wg = (box, type, x, y) => addWago(type, box, { x: box.x + x, y: box.y + y });
   layout();
   const put = (c, side, col, w, i) => { const k = c.cores.find(k => k.c === col && !k[side].t); k[side].t = w.id + ':' + i; };
   // K2
   let wL = wg(k2, '221-412', 70, 110), wN = wg(k2, '221-412', 130, 110), wP = wg(k2, '221-412', 190, 110), wD1 = wg(k2, '221-413', 90, 175), wD2 = wg(k2, '221-413', 170, 175); layout();
   put(zul2, 'b', 'br', wL, 0); put(l2, 'a', 'br', wL, 1); put(zul2, 'b', 'bl', wN, 0); put(l2, 'a', 'bl', wN, 1); put(zul2, 'b', 'ge', wP, 0); put(l2, 'a', 'ge', wP, 1);
-  put(dali2, 'b', 'vi', wD1, 0); put(most, 'a', 'vi', wD1, 1); put(l2, 'a', 'gr', wD1, 2); put(dali2, 'b', 'gr', wD2, 0); put(most, 'a', 'gr', wD2, 1); put(l2, 'a', 'bk', wD2, 2);
+  put(dali2, 'b', 'br', wD1, 0); put(most, 'a', 'br', wD1, 1); put(l2, 'a', 'gr', wD1, 2); put(dali2, 'b', 'bl', wD2, 0); put(most, 'a', 'bl', wD2, 1); put(l2, 'a', 'bk', wD2, 2);
   // K1
   wL = wg(k1, '221-412', 60, 105); wN = wg(k1, '221-412', 115, 105); wP = wg(k1, '221-412', 170, 105); wD1 = wg(k1, '221-415', 60, 175); wD2 = wg(k1, '221-415', 175, 175); layout();
   put(zul1, 'b', 'br', wL, 0); put(l1, 'a', 'br', wL, 1); put(zul1, 'b', 'bl', wN, 0); put(l1, 'a', 'bl', wN, 1); put(zul1, 'b', 'ge', wP, 0); put(l1, 'a', 'ge', wP, 1);
-  put(most, 'b', 'vi', wD1, 0); put(l1, 'a', 'gr', wD1, 1); put(lpm, 'a', 'vi', wD1, 2); put(lt, 'a', 'vi', wD1, 3);
-  put(most, 'b', 'gr', wD2, 0); put(l1, 'a', 'bk', wD2, 1); put(lpm, 'a', 'gr', wD2, 2); put(lt, 'a', 'gr', wD2, 3);
-  save(); refresh(); fitAll();
+  put(most, 'b', 'br', wD1, 0); put(l1, 'a', 'gr', wD1, 1); put(lpm, 'a', 'br', wD1, 2); put(lt, 'a', 'br', wD1, 3);
+  put(most, 'b', 'bl', wD2, 0); put(l1, 'a', 'bk', wD2, 1); put(lpm, 'a', 'bl', wD2, 2); put(lt, 'a', 'bl', wD2, 3);
+  layout(); sortWagos(k2); sortWagos(k1); save(); refresh(); fitAll();
   toast('Primjer: dodirni DALI melder ili taster. Probaj premjestiti žile i vidi šta pukne.');
 }
 
