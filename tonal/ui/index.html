@@ -217,7 +217,7 @@ input[type=range]:hover::-webkit-slider-thumb{opacity:1}
       <div style="margin-top:14px">
         <div class="setrow"><div><b>Folder za muziku</b><p>Svaka playlista ide u svoj podfolder.</p></div>
           <div class="ctl"><input type="text" id="sDir"><button class="btn o sm" id="pickDir">Odaberi…</button><button class="btn o sm" id="saveDir">Spremi</button></div></div>
-        <div class="setrow"><div><b>Format</b><p>MP3 radi svugdje. M4A i OPUS su bez ponovnog kodiranja kvalitetniji za istu veličinu.</p></div>
+        <div class="setrow"><div><b>Format</b><p>MP3 radi svugdje. M4A je najbrži (pjesma se ne pretvara, samo se spremi) i zvuči isto ili bolje.</p></div>
           <div class="ctl"><select id="sFmt"><option value="mp3">MP3</option><option value="m4a">M4A (AAC)</option><option value="opus">OPUS</option><option value="flac">FLAC</option></select>
           <select id="sQ"><option value="320">320 kbps</option><option value="256">256 kbps</option><option value="192">192 kbps</option><option value="128">128 kbps</option></select></div></div>
         <div class="setrow"><div><b>Istovremeno skidanje</b><p>Koliko pjesama se skida u isto vrijeme.</p></div>
@@ -354,7 +354,7 @@ function renderResRows() {
   $('resRows').innerHTML = trackRows(RESULT.tracks, {col: RESULT.kind.startsWith('spotify')?'Album':'Izvor', colVal: t => t.album || (t.spotify?'':'YouTube'),
     actions: t => { const j = jobFor(t); const has = inLib(t);
       if (has || (j && (j.status==='gotovo'||j.status==='postoji'))) return `<button class="ib ok keep" title="U biblioteci">${ico('check')}</button>`;
-      if (j) return `<span class="st keep" style="padding-right:8px">${j.status==='skida'?Math.round(j.pct)+'%':esc(j.status)}</span>`;
+      if (j) return `<span class="st keep" style="padding-right:8px">${j.status==='skida'?Math.round(j.pct)+'%':esc(j.status==='traži'?'traži…':j.status==='čita'?'čita…':j.status)}</span>`;
       return `<button class="ib" data-act="dl" title="Skini">${ico('dl')}</button>`; }});
   bindRows($('resRows'), RESULT.tracks, (t,i,act) => {
     if (act === 'dl') download([t], ($('plName')||{}).value?.trim() || '');
@@ -428,6 +428,7 @@ async function pollJobs() {
   const busy = JOBS.some(j => !['gotovo','postoji','greška'].includes(j.status)) || S.tools_job.running;
   pollT = setTimeout(pollJobs, busy ? 700 : 3000);
 }
+const ST = {'čeka':'čeka na red','počinje':'počinje…','traži':'traži na YouTubeu…','čita':'čita video…','skida':'skida','pretvara':'pretvara u audio…','obrada':'upisuje omot i oznake…'};
 function renderJobs() {
   const act = JOBS.filter(j => !['gotovo','postoji','greška'].includes(j.status)).length;
   const err = JOBS.filter(j => j.status==='greška').length;
@@ -436,7 +437,7 @@ function renderJobs() {
   if (!$('v-jobs').classList.contains('on')) return;
   if (!JOBS.length) { $('jobList').innerHTML = `<div class="empty">${ico('dl')}<div>Nema preuzimanja.</div></div>`; return; }
   $('jobList').innerHTML = JOBS.slice().reverse().map(j => {
-    const st = j.status==='greška' ? `<div class="st err">${esc(j.error)}</div>` : j.status==='gotovo' ? `<div class="st ok">✓ Spremljeno${j.playlist?' u '+esc(j.playlist):''}</div>` : j.status==='postoji' ? `<div class="st ok">Već postoji</div>` : `<div class="st">${esc(j.status)}${j.speed?' · '+esc(j.speed):''}</div>`;
+    const st = j.status==='greška' ? `<div class="st err">${esc(j.error)}</div>` : j.status==='gotovo' ? `<div class="st ok">✓ Spremljeno${j.playlist?' u '+esc(j.playlist):''}</div>` : j.status==='postoji' ? `<div class="st ok">Već postoji</div>` : `<div class="st">${esc(ST[j.status]||j.status)}${j.status==='skida'?' '+Math.round(j.pct)+'%':''}${j.speed&&j.status==='skida'?' · '+esc(j.speed):''}</div>`;
     return `<div class="job">${cover(j.thumb)}<div style="min-width:0"><b>${esc(j.title)}</b><small>${esc(j.artist)}${j.playlist?' · '+esc(j.playlist):''}</small></div>
       <div><div class="bar"><i style="width:${j.pct}%"></i></div>${st}</div>
       <div style="text-align:right">${j.status==='greška'?`<button class="btn o sm" onclick="api('retry',{id:${j.id}}).then(pollJobs)">${ico('retry')}Ponovo</button>`:j.file?`<button class="btn o sm" onclick="playFile('${esc(j.file.replace(/'/g,"\\'"))}')">${ico('play')}Pusti</button>`:''}</div></div>`;

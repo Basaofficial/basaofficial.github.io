@@ -27,7 +27,7 @@ import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Bash Tonal"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 IS_WIN = os.name == "nt"
 FROZEN = getattr(sys, "frozen", False)
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -48,7 +48,8 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 NO_WINDOW = 0x08000000 if IS_WIN else 0
 
 TOOL_URLS = {
-    "yt-dlp": "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe",
+    # "win" zip (folder) se pokreće puno brže od yt-dlp.exe (onefile se raspakuje pri svakom pokretanju)
+    "yt-dlp": "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_win.zip",
     "ffmpeg": "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl-shared.zip",
     "deno": "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip",
 }
@@ -73,7 +74,7 @@ DEFAULTS = {
     "music_dir": os.path.join(os.path.expanduser("~"), "Music", APP_NAME),
     "format": "mp3",          # mp3 | m4a | opus | flac
     "quality": "320",         # kbps za mp3
-    "parallel": 3,
+    "parallel": 4,
     "cookies_browser": "",    # "" | chrome | edge | firefox | brave | opera
     "volume": 0.8,
 }
@@ -113,7 +114,13 @@ def exe(name: str) -> str:
     return name + (".exe" if IS_WIN else "")
 
 
+YTDLP_DIR = os.path.join(BIN_DIR, "ytdlp")
+MAX_PARALLEL = 6
+
+
 def tool_path(name: str) -> str | None:
+    if name == "yt-dlp" and os.path.isfile(os.path.join(YTDLP_DIR, exe("yt-dlp"))):
+        return os.path.join(YTDLP_DIR, exe("yt-dlp"))
     local = os.path.join(BIN_DIR, exe(name))
     if os.path.isfile(local):
         return local
@@ -162,8 +169,8 @@ def install_tools():
     try:
         if not IS_WIN:
             raise RuntimeError("Automatska instalacija alata radi samo na Windowsu. Instaliraj yt-dlp, ffmpeg i deno ručno.")
-        if not os.path.isfile(os.path.join(BIN_DIR, "yt-dlp.exe")):
-            _download(TOOL_URLS["yt-dlp"], os.path.join(BIN_DIR, "yt-dlp.exe"), "Skidam yt-dlp")
+        if not os.path.isfile(os.path.join(YTDLP_DIR, "yt-dlp.exe")):
+            _install_ytdlp()
         if not os.path.isfile(os.path.join(BIN_DIR, "ffmpeg.exe")):
             z = os.path.join(BIN_DIR, "ffmpeg.zip")
             _download(TOOL_URLS["ffmpeg"], z, "Skidam ffmpeg")
@@ -190,22 +197,73 @@ def install_tools():
         TOOLS_JOB["running"] = False
 
 
-def update_ytdlp() -> str:
+def _install_ytdlp():
+    """Skini yt-dlp_win.zip i zamijeni folder bin/ytdlp."""
+    z = os.path.join(BIN_DIR, "ytdlp.zip")
+    _download(TOOL_URLS["yt-dlp"], z, "Skidam yt-dlp")
+    TOOLS_JOB["step"] = "Raspakujem yt-dlp"
+    new = YTDLP_DIR + ".new"
+    shutil.rmtree(new, ignore_errors=True)
+    with zipfile.ZipFile(z) as zf:
+        zf.extractall(new)
+    os.remove(z)
+    if not os.path.isfile(os.path.join(new, "yt-dlp.exe")):
+        raise RuntimeError("yt-dlp zip nema yt-dlp.exe")
+    old = YTDLP_DIR + ".old"
+    shutil.rmtree(old, ignore_errors=True)
+    if os.path.isdir(YTDLP_DIR):
+        os.replace(YTDLP_DIR, old)
+    os.replace(new, YTDLP_DIR)
+    shutil.rmtree(old, ignore_errors=True)
+    legacy = os.path.join(BIN_DIR, "yt-dlp.exe")   # stara (sporija) onefile verzija
+    if os.path.isfile(legacy):
+        try:
+            os.remove(legacy)
+        except OSError:
+            pass
+
+
+def ytdlp_version() -> str:
     p = tool_path("yt-dlp")
     if not p:
-        return "yt-dlp nije instaliran."
-    if not p.startswith(BIN_DIR):
+        return ""
+    try:
+        r = subprocess.run([p, "--version"], capture_output=True, text=True, env=sub_env(),
+                           creationflags=NO_WINDOW, timeout=60)
+        return r.stdout.strip()
+    except Exception:
+        return ""
+
+
+def update_ytdlp() -> str:
+    p = tool_path("yt-dlp")
+    if p and not p.startswith(BIN_DIR):
         return "yt-dlp je instaliran izvan aplikacije — ažuriraj ga sam (pip install -U yt-dlp)."
-    r = subprocess.run([p, "-U"], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                       env=sub_env(), creationflags=NO_WINDOW, timeout=180)
-    return (r.stdout + r.stderr).strip().splitlines()[-1] if (r.stdout or r.stderr) else "OK"
+    if not IS_WIN:
+        return "Ažuriranje radi samo na Windowsu."
+    if any(j["status"] in ("skida", "obrada", "počinje", "traži") for j in JOBS):
+        return "Sačekaj da se završe preuzimanja pa ažuriraj."
+    before = ytdlp_version()
+    TOOLS_JOB.update(running=True, error="", pct=0, step="Ažuriram yt-dlp")
+    try:
+        _install_ytdlp()
+    finally:
+        TOOLS_JOB.update(running=False, step="Gotovo", pct=100)
+    after = ytdlp_version()
+    return f"yt-dlp je već najnoviji ({after})." if before == after else f"yt-dlp ažuriran: {before or '?'} → {after}"
+
+
+def auto_setup():
+    """Na Windowsu sam skini alate koji fale (i zamijeni staru sporu yt-dlp.exe verziju)."""
+    if IS_WIN and (not os.path.isfile(os.path.join(YTDLP_DIR, "yt-dlp.exe")) or not tool_path("ffmpeg") or not tool_path("deno")):
+        install_tools()
 
 
 def ytdlp_base() -> list[str]:
     p = tool_path("yt-dlp")
     if not p:
         raise RuntimeError("yt-dlp nije instaliran — klikni 'Instaliraj alate'.")
-    cmd = [p, "--no-warnings", "--ignore-config", "--no-colors"]
+    cmd = [p, "--no-warnings", "--ignore-config", "--no-colors", "--socket-timeout", "20", "--retries", "5"]
     ff = tool_path("ffmpeg")
     if ff:
         cmd += ["--ffmpeg-location", os.path.dirname(ff)]
@@ -550,7 +608,9 @@ def run_job(job: dict):
         if os.path.isfile(os.path.join(folder, name + e)):
             job.update(status="postoji", pct=100, file=os.path.relpath(os.path.join(folder, name + e), music_dir()).replace("\\", "/"))
             return
-    args = ["--no-playlist", "--newline", "-f", "bestaudio/best", "-x", "--audio-format", fmt,
+    # --print sam po sebi uključi --quiet i onda nema progresa -> --no-quiet
+    args = ["--no-quiet", "--no-playlist", "--newline", "-f", "bestaudio/best", "-x", "--audio-format", fmt,
+            "--concurrent-fragments", "4",
             "--embed-metadata", "--windows-filenames", "--no-mtime",
             "--progress-template", "download:TONALP|%(progress._percent_str)s|%(progress._speed_str)s",
             "--print", "after_move:TONALFILE|%(filepath)s",
@@ -563,7 +623,7 @@ def run_job(job: dict):
         args += ["--embed-thumbnail", "--convert-thumbnails", "jpg"]
     args.append(job["source"])
     cmd = ytdlp_base() + args
-    job["status"] = "skida"
+    job["status"] = "traži" if job["source"].startswith("ytsearch") else "čita"
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                          errors="replace", env=sub_env(), creationflags=NO_WINDOW, bufsize=1)
     tail = []
@@ -572,6 +632,7 @@ def run_job(job: dict):
         line = line.rstrip()
         m = PROGRESS_RE.search(line)
         if m:
+            job["status"] = "skida"
             try:
                 job["pct"] = min(99.0, float(m.group(1)))
             except ValueError:
@@ -581,8 +642,12 @@ def run_job(job: dict):
         if line.startswith("TONALFILE|"):
             final = line.split("|", 1)[1].strip()
             continue
-        if "[ExtractAudio]" in line or "[EmbedThumbnail]" in line or "[Metadata]" in line:
+        if "[ExtractAudio]" in line:
+            job["status"] = "pretvara"
+        elif "[EmbedThumbnail]" in line or "[Metadata]" in line or "[ThumbnailsConvertor]" in line:
             job["status"] = "obrada"
+        elif line.startswith("[youtube]") and job["status"] == "traži":
+            job["status"] = "čita"
         tail.append(line)
         tail = tail[-30:]
     p.wait()
@@ -601,13 +666,17 @@ def run_job(job: dict):
     job.update(status="gotovo", pct=100, speed="", file=os.path.relpath(final, music_dir()).replace("\\", "/"))
 
 
+ACTIVE = ("počinje", "traži", "čita", "skida", "pretvara", "obrada")
+
+
 def worker():
     while True:
         with _job_cv:
             while True:
-                active = sum(1 for j in JOBS if j["status"] in ("skida", "obrada", "počinje"))
+                active = sum(1 for j in JOBS if j["status"] in ACTIVE)
                 nxt = next((j for j in JOBS if j["status"] == "čeka"), None)
-                if nxt and active < max(1, int(SETTINGS.get("parallel", 3))) and tools_ready():
+                if nxt and active < min(MAX_PARALLEL, max(1, int(SETTINGS.get("parallel", 4)))) and tools_ready() \
+                        and not TOOLS_JOB["running"]:
                     nxt["status"] = "počinje"
                     break
                 _job_cv.wait(1.0)
@@ -793,8 +862,9 @@ def main():
     global WINDOW
     log(f"{APP_NAME} {VERSION} start, data={DATA_DIR}")
     port = start_server(int(os.environ.get("TONAL_PORT", "0")))
-    for _ in range(3):
+    for _ in range(MAX_PARALLEL):
         threading.Thread(target=worker, daemon=True).start()
+    threading.Thread(target=auto_setup, daemon=True).start()
     url = f"http://127.0.0.1:{port}/?t={TOKEN}"
     if "--browser" not in sys.argv:
         try:
