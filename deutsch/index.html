@@ -4484,7 +4484,7 @@ function vProfile(m){
   </div>
   <div class="sec"><a class="card res" href="../"><span class="e">🧪</span><span><div class="tt">bashlab</div><div class="ds">Sve moje aplikacije · @basa.gtm</div></span></a></div>
   ${myDataSection()}${(isStaff()||admHasKey()||modHasKey())?'<div class="sec"><button class="btn" data-tab="admin" style="background:#ffc800;box-shadow:0 4px 0 #e0a800;color:#3c3c3c">👑 Admin / moderator panel</button></div>':''}
-  <div class="sec"><div class="note">💾 Napredak se čuva u ovom pregledniku na ovom uređaju.</div><button class="btn ghost" id="rst" style="color:var(--red)">Resetuj napredak</button><p class="small" style="text-align:center;margin-top:18px"><a href="../impressum.html" target="_blank" rel="noopener">Impressum</a> · <a href="datenschutz.html" target="_blank" rel="noopener">Datenschutz · Izjava o privatnosti</a></p></div>`;
+  <div class="sec"><div class="note">💾 Napredak se čuva u ovom pregledniku na ovom uređaju.</div><button class="btn ghost" id="rst" style="color:var(--red)">Resetuj napredak</button></div>`;
   const vs=$('#vs');if(vs)vs.onchange=()=>{S.voice=vs.value;save();};
   bindMyData();
   $('#bkx').onclick=backupExport;$('#bki').onclick=backupImport;
@@ -5743,7 +5743,7 @@ function vRank(m){
     $('#nkn').onclick=()=>{S.lbOff=true;save();render();};return;}
   const forced=LB.nicks[S.uid];
   m.innerHTML=`<h2 class="t">🏆 Rang lista</h2><div class="seg">${[['week','Ova sedmica'],['all','Ukupno XP'],['streak','Niz 🔥']].map(([k,n])=>`<button data-lbv="${k}" class="${LB.view===k?'on':''}">${n}</button>`).join('')}</div><div id="lbl" style="margin-top:12px"></div>
-  <div class="sec"><div class="note">🌐 Rezultati idu preko istih javnih servera kao #Bash igre i osvježavaju se kad neko završi lekciju. Javno se vidi samo nadimak, pa ne koristi pravo ime. <a href="datenschutz.html#bs" target="_blank" rel="noopener">Privatnost</a></div>
+  <div class="sec"><div class="note">🌐 Rezultati idu preko istih javnih servera kao #Bash igre i osvježavaju se kad neko završi lekciju. Javno se vidi samo nadimak, pa ne koristi pravo ime.</div>
   ${S.lbOff?`<button class="btn" id="lbon">Pridruži se rang listi</button>`:`<div class="small muted" style="margin-top:10px">Tvoj nadimak: <b>${esc(S.nick)}</b>${ADM.is?' 👑':MODIS()?' 🛡️':''}${forced?' · promijenio ga je moderator':''}</div>${forced?'':'<button class="btn ghost" id="lbn">Promijeni nadimak</button>'}<button class="btn ghost" id="lbx" style="color:var(--red)">Ukloni me s liste</button>`}</div>`;
   m.querySelectorAll('[data-lbv]').forEach(b=>b.onclick=()=>{LB.view=b.dataset.lbv;m.querySelectorAll('[data-lbv]').forEach(x=>x.classList.toggle('on',x===b));lbDraw();});
   const on=$('#lbon');if(on)on.onclick=()=>{S.lbOff=false;S.nick=null;save();render();};
@@ -5929,7 +5929,7 @@ function vRegister(app){
    <input class="search" id="rnk" maxlength="16" placeholder="Nadimak (npr. Basa_93)" value="${esc(r.nick||'')}" autocomplete="nickname">
    <input class="search" id="rmail" type="email" maxlength="80" placeholder="Email" value="${esc(r.mail||'')}" autocomplete="email">
    <label class="xck" style="font-size:13px;font-weight:600"><input type="checkbox" id="r16"> <span>Imam 16 ili više godina (ili imam saglasnost roditelja).</span></label>
-   <label class="xck" style="font-size:13px;font-weight:600"><input type="checkbox" id="rok"> <span>Pristajem da se ovi podaci i moj napredak u kursu <b>šifrovano</b> pošalju adminu kursa i koriste samo za vođenje kursa. Ne prikazuju se drugim korisnicima. Saglasnost mogu povući i podatke obrisati u Profilu. <a href="datenschutz.html#bs" target="_blank" rel="noopener">Izjava o privatnosti</a></span></label>
+   <label class="xck" style="font-size:13px;font-weight:600"><input type="checkbox" id="rok"> <span>Pristajem da se ovi podaci i moj napredak u kursu <b>šifrovano</b> pošalju adminu kursa i koriste samo za vođenje kursa. Ne prikazuju se drugim korisnicima. Saglasnost mogu povući i podatke obrisati u Profilu.</span></label>
    <div class="small" id="rerr"></div>
    <button class="btn" id="rgo">Započni kurs</button></div></div>`;
   const q=id=>document.getElementById(id),val=id=>q(id).value.trim();
@@ -5951,7 +5951,7 @@ function privSheet(){sheet(`<h3>🔒 Privatnost</h3><div class="tip" style="font
   <p><b>Kontakt:</b> Instagram @basa.gtm</p></div><button class="btn" onclick="closeSheet()">U redu</button>`);}
 function myDataSection(){if(!S.reg)return '';const r=S.reg;
   return `<div class="sec"><h3>🪪 Moji podaci</h3><div class="card small" style="font-weight:700;line-height:1.7">${esc(r.nick)}<br>${esc(r.mail)}</div>
-  <button class="btn ghost" id="redit">Izmijeni podatke</button><button class="btn ghost" id="rdel" style="color:var(--red)">Obriši moje podatke</button><a class="btn ghost" href="datenschutz.html#bs" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">🔒 Izjava o privatnosti</a></div>`;}
+  <button class="btn ghost" id="redit">Izmijeni podatke</button><button class="btn ghost" id="rdel" style="color:var(--red)">Obriši moje podatke</button></div>`;}
 function bindMyData(){const e=$('#redit'),d=$('#rdel');
   if(e)e.onclick=()=>{S.regDraft=S.reg;S.reg=null;save();render();};
   if(d)d.onclick=()=>{sheet(`<h3>Obrisati tvoje podatke?</h3><p class="muted" style="font-weight:600">Podaci se brišu sa servera. Za nastavak kursa morat ćeš ih ponovo upisati.</p><button class="btn red" id="rdy">Obriši</button><button class="btn ghost" id="rdn">Odustani</button>`);
