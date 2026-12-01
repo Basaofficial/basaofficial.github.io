@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Bash Spoj — test ploča za elektro spojeve | bashlab</title>
+<meta name="description" content="Bash Spoj – radna ploča za testiranje elektro spojeva: razvodne kutije s uvodnicama, NYM kablovi, Wago kleme, žile, prekidači, naizmjenični i križni, šuko, DALI, presence melderi i vatrodojava. Simulacija kratkog spoja, FI-ja, pada napona i metraže.">
+<link rel="canonical" href="https://basaofficial.github.io/spoj/">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cpath d='M36 8L18 36h12l-4 20 20-30H34z' fill='%237cff01'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+:root{--bg:#000;--p:#06090b;--p2:#0b1014;--ln:#172026;--ln2:#26313a;--t:#e8edf0;--t2:#9aa6ae;--t3:#5d6a73;--g:#7cff01;--gs:rgba(124,255,1,.12);--w:#ffb020;--e:#ff4d4d;--tb:54px;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
+body{color:var(--t);font:13px/1.35 var(--sans);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+button,input,select{font:inherit;color:inherit}
+#app{position:fixed;left:0;top:0;width:100vw;height:100vh;overflow:hidden;background:#000}
+#app.rot{transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}
+
+/* gornja traka */
+#tb{position:absolute;left:0;right:0;top:0;height:var(--tb);display:flex;background:#030506;border-bottom:1px solid var(--ln);z-index:5}
+#tbs{flex:1;display:flex;align-items:stretch;gap:4px;padding:5px 6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x}
+#tbs::-webkit-scrollbar{display:none}
+.tg{flex:none;writing-mode:vertical-rl;transform:rotate(180deg);font:700 8px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--t3);text-align:center;padding:0 3px;margin-left:6px;border-right:1px solid var(--ln)}
+.tl{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:46px;padding:2px 6px;border:1px solid #141b20;border-radius:9px;background:#080b0d;color:#c9d1d6;font-size:9.5px;font-weight:600;white-space:nowrap;cursor:pointer}
+.tl:active{transform:scale(.96)}
+.tl svg{width:22px;height:22px;flex:none}
+.tl.on{border-color:var(--g);color:var(--g);background:var(--gs)}
+.tl .sw{width:22px;height:8px;border-radius:4px;margin:7px 0}
+#tbr{flex:none;display:flex;gap:4px;padding:5px 6px;border-left:1px solid var(--ln);background:#030506}
+#tbr .tl{min-width:44px}
+#bFlt.err{border-color:var(--e);color:var(--e);background:rgba(255,77,77,.08)}
+#bFlt.warn{border-color:var(--w);color:var(--w);background:rgba(255,176,32,.08)}
+#bFlt.ok{border-color:#1f3a12;color:var(--g)}
+#bFlt b{font:800 14px/1 var(--mono)}
+
+#sv{position:absolute;left:0;top:var(--tb);width:100%;height:calc(100% - var(--tb));display:block;touch-action:none;cursor:default}
+#sv text{font-family:var(--mono);pointer-events:none}
+#sv [data-k]{cursor:pointer}
+#sv .nohit{pointer-events:none}
+
+/* paneli */
+.drawer{position:absolute;top:calc(var(--tb) + 8px);bottom:8px;width:300px;background:rgba(5,8,10,.97);border:1px solid var(--ln2);border-radius:14px;overflow:auto;padding:12px;z-index:6;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s;opacity:0;pointer-events:none;user-select:text;-webkit-user-select:text;scrollbar-width:thin}
+.drawer.open{opacity:1;pointer-events:auto;transform:none!important}
+#insp{right:8px;transform:translateX(30px)}
+#flt{left:8px;width:340px;transform:translateX(-30px)}
+.dh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.dh h3{flex:1;font:700 14px/1.2 var(--mono);color:var(--g)}
+.dh small{display:block;font:500 10px var(--mono);color:var(--t3);margin-top:2px;letter-spacing:.05em}
+.x{width:30px;height:30px;border-radius:8px;border:1px solid var(--ln2);background:#0a0e11;color:var(--t2);flex:none;cursor:pointer}
+.fl{display:block;font:600 10px var(--mono);color:var(--t3);text-transform:uppercase;letter-spacing:.1em;margin:10px 0 4px}
+.in,select.in{width:100%;background:#0a0f12;border:1px solid var(--ln2);border-radius:8px;padding:7px 9px;color:var(--t);outline:none}
+.in:focus{border-color:var(--g)}
+.r2{display:flex;gap:6px;align-items:center}
+.r2>*{flex:1;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.chip{border:1px solid var(--ln2);background:#0a0e11;border-radius:20px;padding:3px 8px;font-size:11px;color:var(--t2);cursor:pointer}
+.chip:active,.chip.on{border-color:var(--g);color:var(--g)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--ln2);background:#0b1014;border-radius:9px;padding:8px 12px;font-weight:600;cursor:pointer;color:var(--t)}
+.btn.p{background:var(--g);color:#000;border-color:var(--g)}
+.btn.d{color:var(--e);border-color:#4a1d1d}
+.btn.s{padding:5px 9px;font-size:12px}
+.bts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.st{font:500 12px/1.5 var(--mono);color:var(--t2);background:#080c0f;border:1px solid var(--ln);border-radius:9px;padding:8px 10px;margin-top:8px}
+.st b{color:var(--t)}
+.st .ok{color:var(--g)}.st .wr{color:var(--w)}.st .er{color:var(--e)}
+.prow{border:1px solid var(--ln);border-radius:10px;padding:7px;margin-top:6px;background:#070a0c}
+.prow .r2{margin-top:5px}
+.prow select.in,.prow input.in{padding:5px 6px;font-size:12px}
+.fi{border-left:3px solid var(--t3);background:#080b0d;border-radius:0 9px 9px 0;padding:7px 9px;margin-top:6px;font-size:12px;line-height:1.4;cursor:pointer}
+.fi.err{border-color:var(--e)}.fi.warn{border-color:var(--w)}.fi.info{border-color:#3aa0ff}.fi.ok{border-color:var(--g)}
+.fi i{font-style:normal;font:700 9px var(--mono);letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:2px}
+.fi.err i{color:var(--e)}.fi.warn i{color:var(--w)}.fi.info i{color:#3aa0ff}.fi.ok i{color:var(--g)}
+.ev{font:500 11px/1.45 var(--mono);color:var(--t2);padding:4px 0;border-bottom:1px dashed var(--ln)}
+.ev b{color:var(--e)}
+
+#mode{position:absolute;left:50%;bottom:12px;transform:translate(-50%,20px);background:rgba(6,10,8,.96);border:1px solid var(--g);color:var(--g);border-radius:30px;padding:7px 8px 7px 16px;display:flex;align-items:center;gap:10px;font:600 12px var(--mono);z-index:7;opacity:0;pointer-events:none;transition:.2s;max-width:92%}
+#mode.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#mode button{border:0;background:rgba(124,255,1,.15);color:var(--g);border-radius:20px;width:26px;height:26px;cursor:pointer}
+#toast{position:absolute;left:50%;top:calc(var(--tb) + 10px);transform:translate(-50%,-8px);background:#0b0f12;border:1px solid var(--ln2);border-radius:10px;padding:8px 14px;font:600 12px var(--mono);z-index:9;opacity:0;pointer-events:none;transition:.25s;max-width:80%;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.e{border-color:var(--e);color:#ffb3b3}
+
+#dlg{position:absolute;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:10;padding:12px}
+#dlg.on{display:flex}
+#dlg .box{width:min(560px,100%);max-height:100%;overflow:auto;background:#05080a;border:1px solid var(--ln2);border-radius:16px;padding:14px 16px;user-select:text;-webkit-user-select:text}
+#dlg h2{font:700 15px var(--mono);color:var(--g);margin-bottom:6px}
+#dlg p{color:var(--t2);font-size:12.5px;line-height:1.5;margin:4px 0}
+#dlg table{width:100%;border-collapse:collapse;font:500 12px var(--mono);margin-top:6px}
+#dlg td,#dlg th{padding:5px 6px;border-bottom:1px solid var(--ln);text-align:left}
+#dlg th{color:var(--t3);font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+#dlg td.n{text-align:right}
+#dlg .grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+#dlg ul{margin:4px 0 4px 18px;color:var(--t2);font-size:12.5px;line-height:1.55}
+#dlg kbd{font:600 11px var(--mono);border:1px solid var(--ln2);border-radius:4px;padding:0 4px;color:var(--t)}
+#menu{position:absolute;right:6px;top:calc(var(--tb) + 4px);background:#05080a;border:1px solid var(--ln2);border-radius:12px;padding:6px;z-index:8;display:none;min-width:220px}
+#menu.on{display:block}
+#menu button,#menu a{display:flex;width:100%;align-items:center;gap:8px;padding:9px 10px;border:0;background:none;border-radius:8px;text-align:left;cursor:pointer;color:var(--t);font-size:13px}
+#menu button:hover,#menu a:hover{background:#0d1317}
+#menu hr{border:0;border-top:1px solid var(--ln);margin:4px 0}
+#menu .tg2{margin-left:auto;font:700 10px var(--mono);color:var(--g)}
+#hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:var(--t3);font:500 12px/1.7 var(--mono);pointer-events:none;z-index:1;transition:opacity .3s}
+#hint b{color:var(--g);font-size:15px;display:block;margin-bottom:6px;letter-spacing:.04em}
+@media (max-height:420px){.drawer{width:270px}#flt{width:300px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="tb"><div id="tbs"></div>
+    <div id="tbr">
+      <button class="tl" id="bFlt" type="button" title="Provjera / greške"><b>0</b><span>Test</span></button>
+      <button class="tl" id="bBom" type="button" title="Metraža i materijal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7 12.5l2 2M9.8 9.7l1.4 1.4M12.5 7l2 2"/></svg><span>Metraža</span></button>
+      <button class="tl" id="bMenu" type="button" title="Meni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Meni</span></button>
+    </div>
+  </div>
+  <svg id="sv" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="1" fill="#16211b"/></pattern>
+      <pattern id="grid2" width="200" height="200" patternUnits="userSpaceOnUse"><path d="M0 0H200M0 0V200" stroke="#0e1612" stroke-width="1" fill="none"/></pattern>
+      <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="9"/></filter>
+      <linearGradient id="cu" x1="0" x2="1"><stop offset="0" stop-color="#f3c27a"/><stop offset="1" stop-color="#b86f2a"/></linearGradient>
+    </defs>
+    <g id="world"></g>
+  </svg>
+  <div id="hint"><b>PRAZAN LIST</b>Gore izaberi kutiju, razdjelnik ili uređaj i dodirni papir.<br>Kabal: izaberi tip pa dodirni dva elementa.<br>Meni → Primjer za gotovu situaciju K1 / K2.</div>
+  <aside id="insp" class="drawer"></aside>
+  <aside id="flt" class="drawer"></aside>
+  <div id="mode"><span id="modeT"></span><button type="button" id="modeX" aria-label="Odustani">✕</button></div>
+  <div id="menu">
+    <button data-m="ex">⚡ Primjer: AV → K2 → K1 + DALI iz ASP</button>
+    <button data-m="new">🗋 Novi prazan list</button>
+    <hr>
+    <button data-m="auto">Auto-spajanje uređaja <span class="tg2" id="autoT">UKLJ.</span></button>
+    <button data-m="fit">⤢ Prikaži sve</button>
+    <button data-m="fs">⛶ Cijeli ekran</button>
+    <hr>
+    <button data-m="exp">⇩ Spremi kao datoteku (.json)</button>
+    <button data-m="imp">⇧ Otvori datoteku</button>
+    <button data-m="help">? Kako radi</button>
+    <hr>
+    <a href="../">← bashlab</a>
+  </div>
+  <div id="toast"></div>
+  <div id="dlg"><div class="box" id="dlgB"></div></div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</div>
+<script src="spoj.js?v=1"></script>
+</body>
+</html>

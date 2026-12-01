@@ -151,6 +151,30 @@ window.PROJECTS = [
   }
 },
 {
+  id: "spoj", name: "Bash Spoj", tags: ["web"], status: "live", isNew: true,
+  group: "apps", cat: "prod", icon: "bolt", c: ["#7cff01", "#a25cff"],
+  web: "spoj/",
+  gh: { repo: "Basaofficial/basaofficial.github.io", path: "spoj" },
+  platform: "Web · vodoravno",
+  t: {
+    bs: { sub: "Test ploča za elektro spojeve",
+          short: "Kutije, kablovi, Wago i žile – testiraj spoj prije gradilišta.",
+          long: "Prazan list na cijelom ekranu, uvijek vodoravno. Postaviš razvodne kutije s uvodnicama, uvučeš NYM, DALI ili BMA kabal, označiš šta je (zul, lampa, prekidač, most dalje, DALI) i žile povučeš u prave Wago kleme.",
+          more: "Okidaš prekidače, naizmjenične i križne, tastere, presence meldere (master/slave) i DALI, a simulacija pokaže šta svijetli – i kad ispadne osigurač ili FI: kratki spoj, N iz drugog kruga, slave na drugom krugu, 230 V na DALI-ju. Upozori i za predugačak kabal (pad napona, Zs) i složi metražu.",
+          feats: ["Razvodne kutije s uvodnicama i oznakama", "NYM-J/O 3×, 5×, DALI i BMA kablovi", "Wago 221 i 2273 kleme, žile u bojama", "Prekidači, naizmjenični, križni, relej", "Presence master/slave i DALI", "Osigurač i FI ispadaju kao u stvarnosti", "Pad napona, Zs i metraža"] },
+    de: { sub: "Testbrett für Elektro-Verdrahtung",
+          short: "Dosen, Kabel, Wago und Adern – Verdrahtung testen, bevor es auf die Baustelle geht.",
+          long: "Ein leeres Blatt im Vollbild, immer im Querformat. Abzweigdosen mit Einführungen setzen, NYM-, DALI- oder BMA-Kabel einführen, beschriften (Zuleitung, Lampe, Schalter, Brücke weiter, DALI) und Adern in echte Wago-Klemmen stecken.",
+          more: "Schalter, Wechsel- und Kreuzschalter, Taster, Präsenzmelder (Master/Slave) und DALI betätigen – die Simulation zeigt, was leuchtet und wann LS oder FI auslöst: Kurzschluss, N aus fremdem Stromkreis, Slave auf anderem Kreis, 230 V auf DALI. Warnt bei zu langen Leitungen (Spannungsfall, Zs) und erstellt die Meterliste.",
+          feats: ["Abzweigdosen mit beschrifteten Einführungen", "NYM-J/O 3×, 5×, DALI- und BMA-Kabel", "Wago 221 und 2273, farbige Adern", "Schalter, Wechsel, Kreuz, Relais", "Präsenzmelder Master/Slave und DALI", "LS und FI lösen realistisch aus", "Spannungsfall, Zs und Meterliste"] },
+    en: { sub: "Test board for electrical wiring",
+          short: "Boxes, cables, Wago and wires – test the wiring before site.",
+          long: "A blank full-screen sheet, always in landscape. Place junction boxes with cable glands, feed in NYM, DALI or fire-alarm cable, label it (feed, lamp, switch, link onward, DALI) and push the cores into real-looking Wago connectors.",
+          more: "Flip switches, two-way and intermediate switches, push buttons, presence detectors (master/slave) and DALI, and the simulation shows what lights up – and when the breaker or RCD trips: short circuit, neutral from another circuit, slave on another circuit, 230 V on DALI. Warns about runs that are too long (voltage drop, Zs) and totals the cable lengths.",
+          feats: ["Junction boxes with labelled glands", "NYM-J/O 3×, 5×, DALI and fire-alarm cable", "Wago 221 and 2273, coloured wires", "Switches, two-way, intermediate, relay", "Presence master/slave and DALI", "Breaker and RCD trip realistically", "Voltage drop, Zs and cable totals"] }
+  }
+},
+{
   id: "electro", name: "bash-electro", tags: ["web", "apk"], status: "live",
   group: "apps", cat: "prod", icon: "bolt", c: ["#fbbf24", "#f97316"],
   apk: "https://github.com/Basaofficial/bash-electro/releases/latest", web: "https://basaofficial.github.io/bash-electro/", code: "https://github.com/Basaofficial/bash-electro",
