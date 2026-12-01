@@ -18,6 +18,8 @@ const CAB = {
   n5x25: { n: 'NYM-J 5×2,5', a: 2.5, c: ['ge', 'bl', 'br', 'bk', 'gr'], sh: '#cfd3d7', k: '230' },
   o3x15: { n: 'NYM-O 3×1,5', a: 1.5, c: ['br', 'bk', 'gr'], sh: '#cfd3d7', k: '230' },
   dali: { n: 'DALI 2×1,5', a: 1.5, c: ['vi', 'gr'], sh: '#a77cff', k: 'dali' },
+  e3x15: { n: 'NHXH-J 3×1,5 E30', a: 1.5, c: ['ge', 'bl', 'br'], sh: '#ff8c1a', k: '230', e30: 1 },
+  e5x15: { n: 'NHXH-J 5×1,5 E30', a: 1.5, c: ['ge', 'bl', 'br', 'bk', 'gr'], sh: '#ff8c1a', k: '230', e30: 1 },
   bma: { n: 'J-Y(St)Y 2×2×0,8 BMA', a: 0.5, c: ['rd', 'bk', 'wh', 'ye'], sh: '#ff5a4e', k: 'fire' },
 };
 const IZ = { 0.5: 0, 1.5: 19.5, 2.5: 27, 4: 36, 6: 46 }; // Iz [A], polaganje C
@@ -41,14 +43,19 @@ const DEV = {
   dlamp: { n: 'DALI lampa', lb: 'DALI lampa', t: [['L', 'L'], ['N', 'N'], ['PE', 'PE'], ['D1', 'DA'], ['D2', 'DA']], c1: true },
   dtast: { n: 'DALI taster', lb: 'DALI taster', t: [['D1', 'DA'], ['D2', 'DA']] },
   dpm: { n: 'DALI presence', lb: 'DALI melder', t: [['D1', 'DA'], ['D2', 'DA']] },
+  sibe: { n: 'SiBe svjetiljka', lb: 'SiBe', t: [['L', 'L'], ['N', 'N'], ['PE', 'PE'], ['Ls', 'Ls']], c1: true },
+  sibeE: { n: 'SiBe Einzelbatterie', lb: 'SiBe akku', t: [['L', 'L'], ['N', 'N'], ['PE', 'PE'], ['Ls', 'Ls']], c1: true },
+  nw: { n: 'Netzwächter', lb: 'Netzwächter', t: [['L', 'L'], ['N', 'N'], ['a', 'S+'], ['b', 'S−']] },
   smoke: { n: 'Javljač požara', lb: 'Javljač', t: [['a', '+'], ['b', '−'], ['c', '+'], ['d', '−']] },
 };
 const PANEL = {
   av: { name: 'AV', rows: [{ t: '230', n: 'F1.1', b: 16, ch: 'B', ph: 'L1', fi: 'FI1' }, { t: '230', n: 'F2.1', b: 16, ch: 'B', ph: 'L2', fi: 'FI2' }] },
   asp: { name: 'ASP', rows: [{ t: 'dali', n: 'DA1' }] },
   bmz: { name: 'BMZ', rows: [{ t: 'bmz', n: 'Linija 1' }] },
+  zb: { name: 'ZB', rows: [{ t: 'sibe', n: 'SK1', b: 6, ch: 'B', ph: 'L1', fi: 'SiBe' }, { t: 'nw', n: 'NW petlja' }] },
 };
-const LABELS = ['Zul (dovod)', 'Lampa', 'Prekidač', 'Most dalje', 'DALI', 'Utičnica', 'Melder', 'Vatrodojava', 'Rezerva'];
+const LABELS = ['Zul (dovod)', 'Lampa', 'Prekidač', 'Most dalje', 'DALI', 'SiBe', 'Netzwächter', 'Utičnica', 'Melder', 'Vatrodojava', 'Rezerva'];
+const MODES = [['ds', 'Trajni spoj (Dauerlicht)'], ['bs', 'Pripravni spoj (Bereitschaft)'], ['gs', 'Geschaltetes Dauerlicht (Ls)']];
 
 /* ───────── stanje ───────── */
 const blank = () => ({ v: 1, n: 1, auto: true, view: { x: 30, y: 40, k: 1 }, H: [], W: [], C: [], J: [] });
@@ -90,7 +97,7 @@ function layout() {
     } else if (h.kind === 'panel') {
       h.rows.forEach((r, i) => {
         const cid = h.id + ':' + r.id; CIR.set(cid, { h, r });
-        const ks = r.t === '230' ? [['L', 'L'], ['N', 'N'], ['PE', 'PE']] : r.t === 'dali' ? [['D+', 'DA+'], ['D-', 'DA−']] : [['F+', '+'], ['F-', '−']];
+        const ks = r.t === '230' || r.t === 'sibe' ? [['L', 'L'], ['N', 'N'], ['PE', 'PE']] : r.t === 'nw' ? [['S+', 'S+'], ['S-', 'S−']] : r.t === 'dali' ? [['D+', 'DA+'], ['D-', 'DA−']] : [['F+', '+'], ['F-', '−']];
         ks.forEach(([k, lb], j) => T.set(cid + ':' + k, { x: h.x + 206 + j * 44, y: h.y + 46 + i * 48 + 31, h: h.id, lb, k, dx: 0, dy: 1, cap: k === 'PE' ? 6 : 4, cid, row: r }));
       });
     }
@@ -117,7 +124,8 @@ const now = () => performance.now();
 const motion = d => (RTM[d.id] || 0) > now();
 const fiKey = cid => { const c = CIR.get(cid); return c ? c.h.id + ':' + c.r.fi : cid; };
 const cname = cid => { const c = CIR.get(cid); return c ? c.r.n : '?'; };
-const live = r => r.t === '230' && r.on !== false && !r.tr && !r.fiT;
+const live = r => (r.t === '230' && r.on !== false && !r.tr && !r.fiT && !S.blackout) || (r.t === 'sibe' && r.on !== false && !r.tr);
+const isSb = cid => { const c = CIR.get(cid); return !!c && c.r.t === 'sibe'; };
 const lineOn = cid => { const c = CIR.get(cid); return c && !c.r.dead && (c.r.on || (RTL[cid] || 0) > now()); };
 
 function build(contacts) {
@@ -154,6 +162,7 @@ function contactsOf(d, net, out) {
     case 'swx': if (st.x) out.push([t('1'), t('4')], [t('2'), t('3')]); else out.push([t('1'), t('3')], [t('2'), t('4')]); break;
     case 'pm': if (powered(net, t('L'), t('N')) && (motion(d) || net.node(t('S')).L.size)) out.push([t('L'), t('Lo')]); break;
     case 'pms': if (powered(net, t('L'), t('N')) && motion(d)) out.push([t('L'), t('Lo')]); break;
+    case 'nw': if (powered(net, t('L'), t('N'))) out.push([t('a'), t('b')]); break;
     case 'rel': { const coil = powered(net, t('A1'), t('A2')); if (st.mode === 'i' ? st.on : coil) out.push([t('11'), t('14')]); } break;
   }
 }
@@ -215,7 +224,12 @@ function analyze(net) {
   // čvorovi
   for (const n of net.nodes.values()) {
     const Lt = [...n.Lt], N = [...n.N], ref = refOf(n);
-    if (Lt.length > 1) {
+    const sbL = Lt.filter(isSb), nmL = Lt.filter(c => !isSb(c)), sbN = N.filter(isSb), nmN = N.filter(c => !isSb(c));
+    if ((sbL.length || sbN.length) && (nmL.length || nmN.length)) {
+      add('err', `SiBe krug ${[...new Set(sbL.concat(sbN))].map(cname).join(',')} spojen s općim krugom ${[...new Set(nmL.concat(nmN))].map(cname).join(',')} — SiBe mora biti potpuno odvojena (VDE 0100-560)`, ref);
+      if (sbL.length && nmL.length) sbL.forEach(c => trip(c, false, 'SiBe izlaz spojen s mrežnom fazom'));
+    }
+    if (Lt.length > 1 && !(sbL.length && nmL.length)) {
       const ph = new Set(Lt.map(c => CIR.get(c).r.ph));
       const nm = Lt.map(cname).join(' + ');
       if (ph.size > 1) { add('err', `Kratki spoj faza–faza ${[...ph].join('–')} (${nm}) — 400 V!`, ref); Lt.forEach(c => trip(c, false, `kratki spoj ${[...ph].join('–')}`)); }
@@ -224,7 +238,7 @@ function analyze(net) {
     if (Lt.length && N.length) { add('err', `Kratki spoj L–N (${Lt.map(cname).join(', ')})`, ref); Lt.forEach(c => trip(c, false, 'kratki spoj L–N')); }
     if (Lt.length && n.PE) { add('err', `Zemljospoj L–PE (${Lt.map(cname).join(', ')})`, ref); Lt.forEach(c => { trip(c, false, 'zemljospoj L–PE'); trip(c, true, 'zemljospoj L–PE'); }); }
     if (N.length && n.PE && !Lt.length) add('err', `N spojen s PE iza FI-ja (${N.map(cname).join(', ')}) — FI ispada čim teče struja`, ref);
-    if (N.length > 1) {
+    if (N.length > 1 && !(sbN.length && nmN.length)) {
       const fis = new Set(N.map(fiKey));
       if (fis.size > 1) add('err', `Spojene nule iz različitih FI-jeva (${N.map(c => cname(c) + '/' + CIR.get(c).r.fi).join(', ')}) — FI ispada pri opterećenju`, ref);
       else add('warn', `Spojene nule krugova ${N.map(cname).join(' + ')} — svaki krug mora imati svoj N`, ref);
@@ -247,11 +261,11 @@ function analyze(net) {
   // kablovi: presjek, BMA, slobodni krajevi
   const boxKinds = {};
   for (const c of S.C) {
-    const ct = CAB[c.type]; let maxIn = 0, maxC = null, has230 = false;
+    const ct = CAB[c.type]; let maxIn = 0, maxC = null, has230 = false, hasSb = false;
     c.cores.forEach((k, i) => {
       for (const side of ['a', 'b']) if (k[side].t) {
         const n = net.node(k[side].t);
-        for (const cid of n.Lt) { has230 = true; const r = CIR.get(cid).r; if (r.b > maxIn) { maxIn = r.b; maxC = r; } }
+        for (const cid of n.Lt) { has230 = true; if (isSb(cid)) hasSb = true; const r = CIR.get(cid).r; if (r.b > maxIn) { maxIn = r.b; maxC = r; } }
         if (n.N.size) has230 = true;
       }
       const o = k.a.t ? 'a' : k.b.t ? 'b' : null, fr = o === 'a' ? 'b' : 'a';
@@ -260,12 +274,14 @@ function analyze(net) {
         if (n.L.size) add('warn', `Slobodan kraj žile (${COL[k.c][1]}, ${ct.n}) pod naponom ${[...n.L].map(cname).join(',')} u ${hn(c[fr].h)} — izoluj ili spoji`, c[fr].h);
       }
     });
+    if (hasSb && !ct.e30) add('warn', `SiBe krug u kablu ${ct.n} — za funkcionalni integritet treba NHXH FE180/E30 (osim unutar istog požarnog odjeljka)`, c.id);
     if (ct.k === 'fire' && has230) add('err', `230 V u kablu za vatrodojavu (${ct.n}) — 0,8 mm nije za mrežni napon`, c.id);
     if (ct.k === 'dali' && has230) add('warn', `DALI kabal ${ct.n} koristiš za 230 V`, c.id);
     if (maxC && ct.a < 1) add('err', `${ct.n} nosi ${maxC.n}`, c.id);
     else if (maxC && IZ[ct.a] && maxIn > IZ[ct.a]) add('err', `${ct.n}: ${fmt(ct.a)} mm² premalo za ${maxC.ch}${maxIn} (${maxC.n}) — Iz ≈ ${IZ[ct.a]} A`, c.id);
-    for (const s of ['a', 'b']) { const h = H(c[s].h); if (h && h.kind === 'box') { const o = boxKinds[h.id] || (boxKinds[h.id] = {}); o[ct.k === 'fire' ? 'fire' : has230 || ct.k === '230' ? 'p' : 'x'] = 1; } }
+    for (const s of ['a', 'b']) { const h = H(c[s].h); if (h && h.kind === 'box') { const o = boxKinds[h.id] || (boxKinds[h.id] = {}); o[ct.k === 'fire' ? 'fire' : has230 || ct.k === '230' ? 'p' : 'x'] = 1; if (hasSb) o.sb = 1; else if (has230) o.gen = 1; } }
   }
+  for (const id in boxKinds) if (boxKinds[id].sb && boxKinds[id].gen) add('warn', `SiBe i opća instalacija u istoj kutiji ${hn(id)} — SiBe ide u zasebnu E30 kutiju`, id);
   for (const id in boxKinds) if (boxKinds[id].fire && boxKinds[id].p) add('warn', `Vatrodojava i 230 V u istoj kutiji ${hn(id)} — razdvoji (zasebna kutija / pregrada)`, id);
   // Wago
   for (const w of S.W) { /* ok */ }
@@ -289,6 +305,18 @@ function analyze(net) {
     return null;
   };
 
+  // ZB (centralna baterija): nužni pogon kod nestanka struje ili otvorene Netzwächter petlje
+  stats.zb = {};
+  for (const h of S.H) if (h.kind === 'panel' && h.rows.some(r => r.t === 'sibe')) {
+    const z = stats.zb[h.id] = { em: !!S.blackout, why: S.blackout ? 'nestanak mreže' : '' };
+    for (const r of h.rows) if (r.t === 'nw') {
+      const a = net.node(`${h.id}:${r.id}:S+`), b = net.node(`${h.id}:${r.id}:S-`);
+      const wired = a.terms.length > 1 || b.terms.length > 1;
+      if (!wired) add('info', `${h.name} ${r.n}: Netzwächter petlja nije spojena — ZB ne vidi nestanak opće rasvjete`, h.id);
+      else if (a !== b) { z.em = true; z.why = z.why || 'Netzwächter petlja otvorena'; }
+    }
+  }
+  const zbOf = cid => { const c = CIR.get(cid); return c && stats.zb[c.h.id]; };
   // uređaji
   const daliDev = {};
   for (const d of S.H) {
@@ -320,6 +348,23 @@ function analyze(net) {
           else if (du > 3) add('warn', `${d.name}: pad napona ${fmt(du)} % (> 3 %) pri ${cr.ch}${In} — ${fmt(pL.len, 0)} m od ${cr.n}`, d.id);
         }
       }
+      if (d.type === 'sibe' || d.type === 'sibeE') {
+        const mode = d.st.mode || 'bs', ls = net.node(t('Ls')).L.size > 0, cid = rt.pow && lv[0];
+        if (d.type === 'sibe') {
+          const z = cid && isSb(cid) && zbOf(cid), em = !!(z && z.em);
+          rt.em = em; rt.on = !!rt.pow && (em || mode === 'ds' || (mode === 'gs' && ls));
+          if (rt.pow && !isSb(cid)) add('warn', `${d.name}: napaja se iz općeg kruga ${cname(cid)} — kod nestanka struje neće svijetliti (treba SiBe krug iz ZB)`, d.id);
+          if (!rt.pow && ![...nl.Lt].length) add('info', `${d.name}: nije spojena na SiBe krug`, d.id);
+        } else {
+          const wired = nl.terms.length > 1;
+          rt.em = wired && !rt.pow; rt.on = rt.em || (!!rt.pow && (mode === 'ds' || (mode === 'gs' && ls)));
+          if (rt.pow && isSb(cid)) add('warn', `${d.name}: Einzelbatterie svjetiljka na SiBe krugu — ide na nefiltrirani L opće rasvjete`, d.id);
+          if (nl.terms.some(swTerm)) add('err', `${d.name}: L je iza prekidača — kad ugasiš svjetlo ide na akku i isprazni se (treba nepreklopljena faza)`, d.id);
+          if (!wired) add('info', `${d.name}: nije spojena`, d.id);
+        }
+        if (mode === 'gs' && net.node(t('Ls')).terms.length < 2) add('warn', `${d.name}: način „geschaltet” a Ls (Schaltabfrage) nije spojen`, d.id);
+      }
+      if (d.type === 'nw' && !rt.pow) add('info', `${d.name}: nema napona na mjernom ulazu → kontakt otvoren`, d.id);
       if (def.c1 && !net.node(t('PE')).PE) add('warn', `${d.name}: PE (zeleno-žuta) nije spojen`, d.id);
       if ((d.type === 'lamp' || d.type === 'dlamp' || d.type === 'socket') && nn.terms.some(swTerm)) add('err', `${d.name}: prekidač/melder je u N vodu — mora prekidati fazu (L), lampa ostaje pod naponom`, d.id);
       if (!pow && lv.length && !ns.length && !nn.terms.some(swTerm) && nn.terms.length > 1) add('info', `${d.name}: ima fazu, ali nema nulu`, d.id);
@@ -366,7 +411,8 @@ function analyze(net) {
     else if (len > 250) add('warn', `${c.h.name} ${c.r.n}: DALI linija ${fmt(len, 0)} m — blizu granice 300 m`, c.h.id);
     if (c.r.dead) add('err', `${c.h.name} ${c.r.n}: DALI napajanje oštećeno (230 V) — popravi spoj pa resetuj u razdjelniku`, c.h.id);
   }
-  for (const [cid, c] of CIR) if (c.r.t === '230') {
+  for (const [cid, c] of CIR) if (c.r.t === '230' || c.r.t === 'sibe') {
+    if (c.r.t === 'sibe' && c.r.on === false) add('warn', `${c.h.name} ${c.r.n}: SiBe krug isključen`, c.h.id);
     if (c.r.tr) add('warn', `${c.h.name} ${c.r.n} je ispao — popravi grešku i dodirni osigurač za reset`, c.h.id);
     else if (c.r.fiT) add('warn', `${c.h.name} ${c.r.fi} je ispao (${c.r.n}) — dodirni za reset`, c.h.id);
   }
@@ -416,6 +462,14 @@ function devSym(d, rt, cx, cy) {
         (m ? `<text x="${cx}" y="${cy - 1}" text-anchor="middle" font-size="9" fill="${on}">${Math.ceil(((RTM[d.id] || 0) - now()) / 1000)}s</text>` : '');
     }
     case 'dtast': return `<rect x="${cx - 18}" y="${cy - 18}" width="36" height="36" rx="7" fill="#0c1013" stroke="${rt.dst === 'ok' ? '#a77cff' : off}" stroke-width="2"/><text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="12" font-weight="800" fill="#a77cff">D</text>`;
+    case 'sibe': case 'sibeE': {
+      const g = rt.on ? '#19e37a' : '#1f3b2c';
+      return (rt.on ? `<rect x="${cx - 30}" y="${cy - 18}" width="60" height="36" rx="6" fill="#19e37a" opacity=".45" filter="url(#glow)"/>` : '') +
+        `<rect x="${cx - 26}" y="${cy - 14}" width="52" height="28" rx="4" fill="${g}" stroke="${rt.on ? '#9dffc8' : off}" stroke-width="1.5"/>` +
+        `<path d="M${cx - 15} ${cy}h16m-6 -6l6 6l-6 6" stroke="#fff" stroke-width="2.4" fill="none" opacity="${rt.on ? 1 : .35}"/><rect x="${cx + 6}" y="${cy - 9}" width="12" height="18" fill="none" stroke="#fff" stroke-width="1.6" opacity="${rt.on ? 1 : .35}"/>` +
+        `<text x="${cx}" y="${cy + 28}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${rt.em ? '#ffb020' : '#5fd49a'}">${rt.em ? (d.type === 'sibeE' ? 'AKKU' : 'NUŽDA') : ({ ds: 'DS', bs: 'BS', gs: 'GS' }[d.st.mode || 'bs'])}</text>`;
+    }
+    case 'nw': return `<rect x="${cx - 22}" y="${cy - 16}" width="44" height="32" rx="5" fill="#0c1013" stroke="${rt.pow ? on : '#ffb020'}" stroke-width="2"/><text x="${cx}" y="${cy - 1}" text-anchor="middle" font-size="10" font-weight="800" fill="${rt.pow ? on : '#ffb020'}">NW</text><text x="${cx}" y="${cy + 11}" text-anchor="middle" font-size="8" fill="#9aa6ae">${rt.pow ? 'S+ ● S−' : 'S+ ○ S−'}</text>`;
     case 'smoke': { const c = CIR.get(rt.fl), al = c && c.r.al === d.name; return `<circle cx="${cx}" cy="${cy}" r="18" fill="${al ? 'rgba(255,59,48,.35)' : '#0c1013'}" stroke="${rt.fst === 'ok' ? '#ff5a4e' : off}" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="4" fill="${al ? '#ff3b30' : rt.fst === 'ok' ? '#5a1612' : off}"/><path d="M${cx - 9} ${cy - 9}a12 12 0 0 1 18 0" stroke="${off}" fill="none" stroke-width="1.5"/>`; }
   }
   return '';
@@ -428,6 +482,8 @@ function devStatus(d, rt) {
     case 'dlamp': return !rt.pow ? ['bez 230 V', '#5d6a73'] : rt.dst === 'ok' ? [rt.lvl ? `ON ${rt.lvl}%` : 'OFF (DALI)', rt.lvl ? '#ffd34a' : '#9aa6ae'] : ['bez DALI', '#ffb020'];
     case 'pm': case 'pms': return rt.pow ? [motion(d) ? 'prisutnost' : 'čeka', motion(d) ? '#7cff01' : '#9aa6ae'] : ['bez napona', '#5d6a73'];
     case 'dpm': case 'dtast': return rt.dst === 'ok' ? [cname(rt.dl), '#a77cff'] : ['nije na DALI', '#5d6a73'];
+    case 'sibe': case 'sibeE': return rt.on ? [rt.em ? (d.type === 'sibeE' ? 'AKKU' : 'NUŽDA') : 'svijetli', rt.em ? '#ffb020' : '#19e37a'] : [rt.pow ? 'pripravno' : 'bez napona', '#5d6a73'];
+    case 'nw': return rt.pow ? ['napon OK', '#7cff01'] : ['NEMA NAPONA', '#ffb020'];
     case 'smoke': return rt.fst === 'ok' ? [cname(rt.fl), '#ff5a4e'] : rt.fst === 'rev' ? ['+/− obrnut', '#ffb020'] : ['nije spojen', '#5d6a73'];
     case 'rel': return rt.coil ? ['zavojnica ON', '#7cff01'] : ['zavojnica OFF', '#5d6a73'];
     case 'sw2': return ['pol. ' + (st.pos ? 2 : 1), '#9aa6ae'];
@@ -466,6 +522,8 @@ function render() {
         const y = h.y + 46 + i * 48, cid = h.id + ':' + r.id;
         let fill = '#151b20', tx = '0', tc = '#7b8790', l1 = r.n, l2 = '';
         if (r.t === '230') { const lv = live(r); fill = r.tr || r.fiT ? '#5a1414' : lv ? '#1e4a0a' : '#151b20'; tx = r.tr || r.fiT ? '⚡' : lv ? 'I' : '0'; tc = r.tr || r.fiT ? '#ff6b6b' : lv ? '#7cff01' : '#7b8790'; l2 = `${r.ch}${r.b} · ${r.ph} · ${r.fi}${r.fiT ? ' ISPAO' : ''}`; }
+        else if (r.t === 'sibe') { const z = (STATS.zb || {})[h.id] || {}, lv = live(r); fill = r.tr ? '#5a1414' : !lv ? '#151b20' : z.em ? '#4a3606' : '#0d3b24'; tx = r.tr ? '⚡' : lv ? 'I' : '0'; tc = r.tr ? '#ff6b6b' : lv ? (z.em ? '#ffb020' : '#19e37a') : '#7b8790'; l2 = `SiBe ${r.b} A · ${z.em ? 'AKKU — ' + (z.why || '') : 'mrežni pogon'}`; }
+        else if (r.t === 'nw') { const z = (STATS.zb || {})[h.id] || {}; fill = '#151b20'; tx = z.em && !S.blackout ? '!' : 'NW'; tc = z.em && !S.blackout ? '#ffb020' : '#7b8790'; l2 = 'Netzwächter petlja (S+ / S−)'; }
         else if (r.t === 'dali') { const on = lineOn(cid); fill = r.dead ? '#5a1414' : on ? '#2c1a50' : '#151b20'; tx = r.dead ? '✕' : on ? 'ON' : 'OFF'; tc = r.dead ? '#ff6b6b' : on ? '#c8a8ff' : '#7b8790'; const st = STATS.dali && STATS.dali[cid]; l2 = r.dead ? 'OŠTEĆENO' : `DALI · ${st ? st.n : 0} uređ. · ${st ? fmt(st.len, 0) : 0} m`; }
         else { fill = r.al ? '#5a1414' : '#151b20'; tx = r.al ? '🔥' : 'OK'; tc = r.al ? '#ff6b6b' : '#7b8790'; l2 = r.al ? 'POŽAR: ' + r.al : 'BMZ linija'; }
         o += `<g data-k="brk" data-h="${h.id}" data-r="${r.id}"><rect x="${h.x + 10}" y="${y + 6}" width="42" height="34" rx="7" fill="${fill}" stroke="#2d3a44"/><text x="${h.x + 31}" y="${y + 27}" text-anchor="middle" font-size="${tx.length > 2 ? 10 : 13}" font-weight="800" fill="${tc}">${tx}</text></g>` +
@@ -565,8 +623,8 @@ function nextName(base, kind) {
 function addHolder(kind, type, p) {
   const h = { id: uid('h'), kind, type, x: 0, y: 0, name: '', st: {} };
   if (kind === 'box') h.name = nextName('K', true);
-  else if (kind === 'panel') { const t = PANEL[type]; h.name = S.H.some(x => x.name === t.name) ? nextName(t.name, true) : t.name; h.rows = t.rows.map(r => ({ ...r, id: uid('r'), on: r.t === '230' })); }
-  else { h.name = nextName(DEV[type].n); if (type === 'pm' || type === 'pms' || type === 'dpm') h.st.nach = 8; if (type === 'rel') h.st.mode = 'k'; }
+  else if (kind === 'panel') { const t = PANEL[type]; h.name = S.H.some(x => x.name === t.name) ? nextName(t.name, true) : t.name; h.rows = t.rows.map(r => ({ ...r, id: uid('r'), on: r.t === '230' || r.t === 'sibe' })); }
+  else { h.name = nextName(DEV[type].n); if (type === 'pm' || type === 'pms' || type === 'dpm') h.st.nach = 8; if (type === 'rel') h.st.mode = 'k'; if (type === 'sibe' || type === 'sibeE') h.st.mode = 'bs'; }
   const s = size(h); h.x = Math.round((p.x - s.w / 2) / 10) * 10; h.y = Math.round((p.y - s.h / 2) / 10) * 10;
   S.H.push(h); return h;
 }
@@ -593,7 +651,8 @@ function defLabel(other, opt, self) {
   if (other.kind === 'panel') {
     const parts = []; if (opt.circ) parts.push(rowById(other, opt.circ)?.n); if (opt.dali) parts.push(rowById(other, opt.dali)?.n); if (opt.bmz) parts.push(rowById(other, opt.bmz)?.n);
     const ct = CAB[opt.type];
-    return (ct.k === 'dali' || (!opt.circ && opt.dali) ? 'DALI ' : ct.k === 'fire' ? 'BMA ' : 'Zul ') + other.name + (parts.length ? ' ' + parts.filter(Boolean).join('+') : '');
+    if (opt.nw && !opt.circ) return 'NW petlja ' + other.name;
+    return (ct.k === 'dali' || (!opt.circ && opt.dali) ? 'DALI ' : ct.k === 'fire' ? 'BMA ' : opt.circ && rowById(other, opt.circ)?.t === 'sibe' ? 'SiBe ' : 'Zul ') + other.name + (parts.length ? ' ' + parts.filter(Boolean).join('+') : '');
   }
   if (other.kind === 'box') return (self && self.kind === 'box' ? 'Most → ' : '→ ') + other.name;
   return other.name;
@@ -625,6 +684,7 @@ function autoWire(c, side, opt) {
     const P = id => h.id + ':' + id;
     if (opt.circ) { const r = P(opt.circ); attach(c, side, c.cores.some(k => k.c === 'br') ? 'br' : 'bk', r + ':L'); if (ct.c.includes('bl')) attach(c, side, 'bl', r + ':N'); attach(c, side, 'ge', r + ':PE'); }
     if (opt.dali) { const r = P(opt.dali); if (ct.k === 'dali') { attach(c, side, 'vi', r + ':D+'); attach(c, side, 'gr', r + ':D-'); } else if (ct.c.length === 5) { attach(c, side, 'gr', r + ':D+'); attach(c, side, 'bk', r + ':D-'); } }
+    if (opt.nw) { const r = P(opt.nw), cs = ct.c.filter(x => x !== 'ge'); const used = new Set(c.cores.filter(k => k[side].t).map(k => k.c)); const fr = cs.filter(x => !used.has(x)); if (fr[0]) attach(c, side, fr[0], r + ':S+'); if (fr[1]) attach(c, side, fr[1], r + ':S-'); }
     if (opt.bmz) { const r = P(opt.bmz); attach(c, side, 'rd', r + ':F+'); attach(c, side, 'bk', r + ':F-'); }
     return;
   }
@@ -634,6 +694,8 @@ function autoWire(c, side, opt) {
   if (h.type === 'lamp' || h.type === 'socket') map = { br: 'L', bl: 'N', ge: 'PE' };
   else if (h.type === 'dlamp') map = ct.k === 'dali' ? dk : { br: 'L', bl: 'N', ge: 'PE', ...dk };
   else if (h.type === 'dtast' || h.type === 'dpm') map = dk;
+  else if (h.type === 'sibe' || h.type === 'sibeE') map = { br: 'L', bl: 'N', ge: 'PE' };
+  else if (h.type === 'nw') { const o = H(c[side === 'a' ? 'b' : 'a'].h); map = o.kind === 'panel' && o.rows.some(r => r.t === 'nw') && !o.rows.some(r => r.t === '230') ? { br: 'a', bl: 'b' } : { br: 'L', bl: 'N' }; }
   else if (h.type === 'smoke') map = occ(t('a')) ? { rd: 'c', bk: 'd' } : { rd: 'a', bk: 'b' };
   for (const col in map) attach(c, side, col, t(map[col]));
 }
@@ -669,6 +731,9 @@ const ic = {
   dali: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="7" width="18" height="10" rx="3"/><path d="M7 10v4h1.5a2 2 0 0 0 0-4z"/></svg>',
   smoke: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M8 8a6 6 0 0 1 8 0"/></svg>',
   hand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11V6.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6 7-3 0-4.5-2-6-5l-1.5-3a1.5 1.5 0 0 1 2.6-1.4L8 13"/></svg>',
+  sibe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h7m-3-3l3 3-3 3M15 9h3v6h-3"/></svg>',
+  nw: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 12h2l1.5-3 2 6 1.5-3h1"/></svg>',
+  netz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/><path d="M3 3l18 18"/></svg>',
   undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',
 };
 const cabIc = t => `<svg viewBox="0 0 24 24"><path d="M2 14C8 14 9 8 15 8h7" stroke="#000" stroke-width="7" fill="none"/><path d="M2 14C8 14 9 8 15 8h7" stroke="${CAB[t].sh}" stroke-width="5" fill="none"/>${CAB[t].c.map((c, i) => `<circle cx="${4 + i * 4}" cy="20" r="1.8" fill="${c === 'ge' ? '#2fbf4a' : COL[c][0]}" stroke="#555" stroke-width=".4"/>`).join('')}</svg>`;
@@ -676,12 +741,13 @@ const wagoIc = n => `<svg viewBox="0 0 24 24"><rect x="${12 - n * 1.6 - 1}" y="5
 const TOOLS = [
   ['g', 'Alat'], ['hand', ic.hand, 'Ruka'], ['undo', ic.undo, 'Nazad'],
   ['g', 'Kutije'], ['box:dozna', ic.dozna, 'Dozna'], ['box:box', ic.box, 'Razvodna'], ['box:big', ic.big, 'Velika'],
-  ['g', 'Izvori'], ['panel:av', ic.panel, 'AV 230V'], ['panel:asp', ic.panel, 'ASP DALI'], ['panel:bmz', ic.panel, 'BMZ'],
+  ['g', 'Izvori'], ['panel:av', ic.panel, 'AV 230V'], ['panel:asp', ic.panel, 'ASP DALI'], ['panel:bmz', ic.panel, 'BMZ'], ['panel:zb', ic.panel, 'ZB SiBe'], ['netz', ic.netz, 'Nestanak'],
   ['g', 'Kablovi'], ...Object.keys(CAB).map(k => ['cable:' + k, cabIc(k), CAB[k].n.replace('NYM-', '').replace('J-Y(St)Y ', '').replace(' BMA', ' BMA')]),
   ['g', 'Wago'], ...Object.keys(WAGO).map(k => ['wago:' + k, wagoIc(WAGO[k]), k]),
   ['g', 'Žile'], ...['br', 'bl', 'ge', 'bk', 'gr'].map(c => ['wire:' + c, `<span class="sw" style="background:${c === 'ge' ? 'repeating-linear-gradient(90deg,#2fbf4a 0 6px,#ffd60a 6px 12px)' : COL[c][0]};${c === 'bk' ? 'box-shadow:0 0 0 1px #555' : ''}"></span>`, COL[c][1]]),
   ['g', 'Uređaji'], ['dev:lamp', ic.lamp, 'Lampa'], ['dev:socket', ic.socket, 'Šuko'], ['dev:sw1', ic.sw, 'Prekidač'], ['dev:sw2', ic.sw2, 'Naizmj.'], ['dev:swx', ic.swx, 'Križni'],
   ['dev:tast', ic.tast, 'Taster'], ['dev:rel', ic.rel, 'Relej'], ['dev:pm', ic.pm, 'PM master'], ['dev:pms', ic.pm, 'PM slave'],
+  ['g', 'SiBe'], ['dev:sibe', ic.sibe, 'SiBe lampa'], ['dev:sibeE', ic.sibe, 'SiBe akku'], ['dev:nw', ic.nw, 'Netzwächter'],
   ['g', 'DALI · BMA'], ['dev:dlamp', ic.dali, 'DALI lampa'], ['dev:dtast', ic.dali, 'DALI taster'], ['dev:dpm', ic.pm, 'DALI PM'], ['dev:smoke', ic.smoke, 'Javljač'],
 ];
 function buildTb() {
@@ -689,7 +755,7 @@ function buildTb() {
 }
 function markTb() {
   const cur = MODE.k === 'hand' ? 'hand' : MODE.tool;
-  document.querySelectorAll('#tbs .tl').forEach(b => b.classList.toggle('on', b.dataset.tool === cur));
+  document.querySelectorAll('#tbs .tl').forEach(b => b.classList.toggle('on', b.dataset.tool === cur || (b.dataset.tool === 'netz' && !!S.blackout)));
   const m = $('#mode'), t = $('#modeT');
   let txt = '';
   if (MODE.k === 'place') txt = MODE.tool.startsWith('wago') ? `WAGO ${MODE.type}: dodirni unutar kutije` : `Dodirni papir gdje ide (ponovo dodirni alat = postavi desno)`;
@@ -703,6 +769,7 @@ $('#tbs').addEventListener('click', e => {
   const tool = b.dataset.tool, [k, type] = tool.split(':');
   if (tool === 'hand') return setMode({ k: 'hand' });
   if (tool === 'undo') return undo();
+  if (tool === 'netz') { S.blackout = !S.blackout; save(); refresh(); markTb(); return toast(S.blackout ? '⚡ Nestanak mreže — opća rasvjeta bez napona, ZB na akku' : 'Mreža vraćena', S.blackout); }
   if (k === 'cable') return setMode({ k: 'cable', tool, type });
   if (k === 'wire') return setMode({ k: 'wire', tool, col: type });
   if (MODE.k === 'place' && MODE.tool === tool && k !== 'wago') { // drugi dodir: postavi desno
@@ -876,7 +943,8 @@ function devAct(d) {
 }
 function rowAct(h, rid) {
   const r = rowById(h, rid); if (!r) return;
-  if (r.t === '230') {
+  if (r.t === 'nw') return toast('Netzwächter petlja: S+ i S− idu kroz kontakte Netzwächtera (serijski)');
+  if (r.t === '230' || r.t === 'sibe') {
     if (r.fiT) { for (const x of h.rows) if (x.fi === r.fi) x.fiT = false; toast(`${r.fi} resetovan`); }
     else if (r.tr) { r.tr = false; r.on = true; toast(`${r.n} resetovan`); }
     else r.on = r.on === false;
@@ -902,11 +970,11 @@ function cableDlg(type, ha, hb) {
   const dist = (() => { const a = size(ha), b = size(hb); return Math.hypot(ha.x + a.w / 2 - hb.x - b.w / 2, ha.y + a.h / 2 - hb.y - b.h / 2); })();
   const len = Math.max(1, Math.round(dist / PX_M * 2) / 2);
   const rowsSel = (h, t, nm) => h.kind !== 'panel' ? '' : (() => {
-    const rs = h.rows.filter(r => r.t === t); if (!rs.length) return '';
+    const rs = h.rows.filter(r => r.t === t || (t === '230' && r.t === 'sibe')); if (!rs.length) return '';
     const pre = t === '230' && CAB[type].k === '230' ? rs[0].id : t === 'dali' && (CAB[type].k === 'dali' || (CAB[type].c.length === 5 && !h.rows.some(r => r.t === '230'))) ? rs[0].id : t === 'bmz' && CAB[type].k === 'fire' ? rs[0].id : '';
-    return `<label class="fl">${esc(h.name)} — ${t === '230' ? 'strujni krug' : t === 'dali' ? 'DALI linija' : 'BMZ linija'}</label><select class="in" data-o="${nm}">${['<option value="">— ništa —</option>'].concat(rs.map(r => `<option value="${r.id}" ${r.id === pre ? 'selected' : ''}>${esc(r.n)}${r.t === '230' ? ` (${r.ch}${r.b}, ${r.ph}, ${r.fi})` : ''}</option>`)).join('')}</select>`;
+    return `<label class="fl">${esc(h.name)} — ${t === '230' ? 'strujni krug' : t === 'dali' ? 'DALI linija' : t === 'nw' ? 'Netzwächter petlja' : 'BMZ linija'}</label><select class="in" data-o="${nm}">${['<option value="">— ništa —</option>'].concat(rs.map(r => `<option value="${r.id}" ${r.id === pre ? 'selected' : ''}>${esc(r.n)}${r.t === '230' ? ` (${r.ch}${r.b}, ${r.ph}, ${r.fi})` : r.t === 'sibe' ? ` (SiBe ${r.b} A)` : ''}</option>`)).join('')}</select>`;
   })();
-  const pSide = h => h.kind === 'panel' ? rowsSel(h, '230', h === ha ? 'a.circ' : 'b.circ') + rowsSel(h, 'dali', h === ha ? 'a.dali' : 'b.dali') + rowsSel(h, 'bmz', h === ha ? 'a.bmz' : 'b.bmz') : '';
+  const pSide = h => h.kind === 'panel' ? rowsSel(h, '230', h === ha ? 'a.circ' : 'b.circ') + rowsSel(h, 'dali', h === ha ? 'a.dali' : 'b.dali') + rowsSel(h, 'bmz', h === ha ? 'a.bmz' : 'b.bmz') + rowsSel(h, 'nw', h === ha ? 'a.nw' : 'b.nw') : '';
   const chips = n => `<div class="chips">${LABELS.map(l => `<span class="chip" data-l="${n}">${l}</span>`).join('')}</div>`;
   dlg(`<h2>${esc(CAB[type].n)}: ${esc(ha.name)} → ${esc(hb.name)}</h2>
     <div class="r2"><div><label class="fl">Tip kabla</label><select class="in" id="cT">${Object.keys(CAB).map(k => `<option value="${k}" ${k === type ? 'selected' : ''}>${CAB[k].n}</option>`).join('')}</select></div>
@@ -949,22 +1017,24 @@ function renderInsp(soft) {
         `<div class="st">Wago u kutiji: <b>${S.W.filter(w => w.h === x.id).map(w => w.type).join(', ') || '—'}</b></div>`;
     } else if (x.kind === 'panel') {
       h = head(x.name, 'Razdjelnik / izvor') + `<label class="fl">Naziv</label><input class="in" data-f="name" value="${esc(x.name)}"><label class="fl">Krugovi i linije</label>` +
-        x.rows.map(r => `<div class="prow"><div class="r2"><input class="in" data-f="rn" data-r="${r.id}" value="${esc(r.n)}"><select class="in" data-f="rt" data-r="${r.id}">${opts([['230', '230 V'], ['dali', 'DALI'], ['bmz', 'BMZ']], r.t)}</select><button class="x" data-a="rdel" data-r="${r.id}" type="button" style="flex:none">🗑</button></div>` +
+        x.rows.map(r => `<div class="prow"><div class="r2"><input class="in" data-f="rn" data-r="${r.id}" value="${esc(r.n)}"><select class="in" data-f="rt" data-r="${r.id}">${opts([['230', '230 V'], ['sibe', 'SiBe krug'], ['nw', 'NW petlja'], ['dali', 'DALI'], ['bmz', 'BMZ']], r.t)}</select><button class="x" data-a="rdel" data-r="${r.id}" type="button" style="flex:none">🗑</button></div>` +
+          (r.t === 'sibe' ? `<div class="r2"><span style="font-size:11px;color:var(--t3)">Osigurač</span><select class="in" data-f="rb" data-r="${r.id}">${opts([2, 4, 6, 10], r.b)}</select></div>` : '') +
           (r.t === '230' ? `<div class="r2"><select class="in" data-f="rch" data-r="${r.id}">${opts(['B', 'C'], r.ch)}</select><select class="in" data-f="rb" data-r="${r.id}">${opts([6, 10, 13, 16, 20, 25, 32], r.b)}</select><select class="in" data-f="rph" data-r="${r.id}">${opts(['L1', 'L2', 'L3'], r.ph)}</select><select class="in" data-f="rfi" data-r="${r.id}">${opts(['FI1', 'FI2', 'FI3', 'FI4'], r.fi)}</select></div>` : '') + `</div>`).join('') +
-        `<div class="bts"><button class="btn s" data-a="radd" data-t="230" type="button">+ 230 V krug</button><button class="btn s" data-a="radd" data-t="dali" type="button">+ DALI</button><button class="btn s" data-a="radd" data-t="bmz" type="button">+ BMZ</button><button class="btn s" data-a="reset" type="button">Reset svega</button></div>`;
+        `<div class="bts"><button class="btn s" data-a="radd" data-t="230" type="button">+ 230 V krug</button><button class="btn s" data-a="radd" data-t="dali" type="button">+ DALI</button><button class="btn s" data-a="radd" data-t="bmz" type="button">+ BMZ</button><button class="btn s" data-a="radd" data-t="sibe" type="button">+ SiBe krug</button><button class="btn s" data-a="radd" data-t="nw" type="button">+ NW petlja</button><button class="btn s" data-a="reset" type="button">Reset svega</button></div>`;
       const cs = Object.values(STATS.circ || {}).filter(c => c.p === x.name);
       if (cs.length) h += `<div class="st">${cs.map(c => `<b>${esc(c.name)}</b>: najdalje ${fmt(c.len, 0)} m (${esc(c.dev)}), ΔU ${'<span class="' + (c.du > 3 ? 'wr' : 'ok') + '">' + fmt(c.du) + ' %</span>'}`).join('<br>')}</div>`;
     } else {
       const rt = RT[x.id] || {}, d = DEV[x.type];
       h = head(x.name, d.n) + `<label class="fl">Naziv</label><input class="in" data-f="name" value="${esc(x.name)}">`;
       if (x.type === 'pm' || x.type === 'pms' || x.type === 'dpm') h += `<label class="fl">Vrijeme gašenja (s)</label><input class="in" type="number" min="1" data-f="nach" value="${x.st.nach || 8}">`;
+      if (x.type === 'sibe' || x.type === 'sibeE') h += `<label class="fl">Način rada</label><select class="in" data-f="smode">${opts(MODES, x.st.mode || 'bs')}</select>`;
       if (x.type === 'rel') h += `<label class="fl">Vrsta</label><select class="in" data-f="rmode">${opts([['k', 'Koppelrelais (drži dok ima napona)'], ['i', 'Impulsni (Eltako, taster)']], x.st.mode)}</select>`;
       const lines = [];
       if ('pow' in rt) lines.push(`Napajanje: ${rt.pow ? `<span class="ok">230 V iz ${esc(rt.lv.map(cname).join(','))}</span>` : '<span class="er">nema</span>'}`);
       if (rt.len != null) lines.push(`Kabel do razdjelnika: <b>${fmt(rt.len)} m</b>`, `ΔU pri In: <span class="${rt.du > 3 ? 'wr' : 'ok'}">${fmt(rt.du, 2)} %</span>`, `Zs ≈ <span class="${rt.zs > rt.zmax ? 'er' : 'ok'}">${fmt(rt.zs, 2)} Ω</span> (max ${fmt(rt.zmax, 2)})`);
       if (rt.dst) lines.push(`DALI: ${rt.dst === 'ok' ? `<span class="ok">${esc(cname(rt.dl))}</span>` : rt.dst === 'one' ? '<span class="wr">samo 1 žila</span>' : '<span class="wr">nije spojen</span>'}`);
       if (rt.fst) lines.push(`BMZ: ${rt.fst === 'ok' ? `<span class="ok">${esc(cname(rt.fl))}</span>` : rt.fst === 'rev' ? '<span class="wr">obrnut + / −</span>' : '<span class="wr">nije spojen</span>'}`);
-      const hint = { sw1: 'Dodirni simbol za uklj./isklj.', sw2: 'P = zajednička; 1 i 2 = putne žile (Korrespondierende). Dodirni za prebacivanje.', swx: 'Križni ide između dva naizmjenična: 1-2 ulaz, 3-4 izlaz.', tast: 'Dodirni = kratki impuls (za impulsni relej).', pm: 'Dodirni = simuliraj prisutnost. S = ulaz za slave (↗S).', pms: 'Spoji ↗S na S ulaz mastera. Dodirni = prisutnost.', dpm: 'Dodirni = prisutnost na DALI liniji.', dtast: 'Dodirni = DALI linija ON/OFF.', smoke: 'Dodirni = test alarma. + / − ulaz i izlaz za liniju.', rel: 'A1-A2 zavojnica 230 V; 11-14 radni kontakt (galvanski odvojen — za drugi krug).' }[x.type];
+      const hint = { sw1: 'Dodirni simbol za uklj./isklj.', sw2: 'P = zajednička; 1 i 2 = putne žile (Korrespondierende). Dodirni za prebacivanje.', swx: 'Križni ide između dva naizmjenična: 1-2 ulaz, 3-4 izlaz.', tast: 'Dodirni = kratki impuls (za impulsni relej).', pm: 'Dodirni = simuliraj prisutnost. S = ulaz za slave (↗S).', pms: 'Spoji ↗S na S ulaz mastera. Dodirni = prisutnost.', dpm: 'Dodirni = prisutnost na DALI liniji.', dtast: 'Dodirni = DALI linija ON/OFF.', sibe: 'Centralna baterija: L/N/PE iz SiBe kruga (ZB). DS = uvijek svijetli, BS = samo u nuždi, GS = svijetli i kad je Ls (Schaltabfrage) pod naponom opće rasvjete. Probaj „Nestanak” gore.', sibeE: 'Einzelbatterie: L = NEPREKINUTA faza opće rasvjete tog prostora. Kad nestane napona (ispadne osigurač ili „Nestanak”) ide na akku.', nw: 'Netzwächter mjeri L/N opće rasvjete. Kontakt S+–S− je zatvoren dok ima napona; više NW-a vežeš serijski u petlju do ZB. Otvorena petlja = ZB pali SiBe.', smoke: 'Dodirni = test alarma. + / − ulaz i izlaz za liniju.', rel: 'A1-A2 zavojnica 230 V; 11-14 radni kontakt (galvanski odvojen — za drugi krug).' }[x.type];
       if (lines.length) h += `<div class="st">${lines.join('<br>')}</div>`;
       if (hint) h += `<div class="st" style="color:var(--t3)">${hint}</div>`;
     }
@@ -994,7 +1064,7 @@ insp.addEventListener('click', e => {
   if (a === 'free') return mut(() => o.cores.forEach(k => { k.a = { t: null }; k.b = { t: null }; }));
   if (a === 'lbl') { const s = b.dataset.s; return mut(() => { o[s].lb = b.textContent; }); }
   if (a === 'rdel') return mut(() => { o.rows = o.rows.filter(r => r.id !== b.dataset.r); });
-  if (a === 'radd') return mut(() => { const t = b.dataset.t, n = o.rows.filter(r => r.t === t).length + 1; o.rows.push(t === '230' ? { id: uid('r'), t, n: 'F' + (n) + '.1', b: 16, ch: 'B', ph: ['L1', 'L2', 'L3'][(n - 1) % 3], fi: 'FI1', on: true } : t === 'dali' ? { id: uid('r'), t, n: 'DA' + n } : { id: uid('r'), t, n: 'Linija ' + n }); });
+  if (a === 'radd') return mut(() => { const t = b.dataset.t, n = o.rows.filter(r => r.t === t).length + 1; o.rows.push(t === '230' ? { id: uid('r'), t, n: 'F' + (n) + '.1', b: 16, ch: 'B', ph: ['L1', 'L2', 'L3'][(n - 1) % 3], fi: 'FI1', on: true } : t === 'dali' ? { id: uid('r'), t, n: 'DA' + n } : t === 'sibe' ? { id: uid('r'), t, n: 'SK' + n, b: 6, ch: 'B', ph: 'L1', fi: 'SiBe', on: true } : t === 'nw' ? { id: uid('r'), t, n: 'NW petlja ' + n } : { id: uid('r'), t, n: 'Linija ' + n }); });
   if (a === 'reset') return mut(() => o.rows.forEach(r => { r.tr = r.fiT = r.dead = false; r.al = null; if (r.t === '230') r.on = true; }));
 });
 insp.addEventListener('change', e => {
@@ -1004,10 +1074,11 @@ insp.addEventListener('change', e => {
     else if (f === 'lb') { const c = S.C.find(c => c.id === e.target.dataset.c); if (c) c[e.target.dataset.s].lb = v; }
     else if (f === 'len') o.len = Math.max(.1, parseFloat(v.replace(',', '.')) || o.len);
     else if (f === 'nach') o.st.nach = Math.max(1, +v || 8);
+    else if (f === 'smode') o.st.mode = v;
     else if (f === 'rmode') { o.st.mode = v; o.st.on = false; }
     else if (f === 'wtype') o.type = v;
     else if (f === 'jcol') o.col = v;
-    else if (f[0] === 'r') { const r = rowById(o, e.target.dataset.r); if (!r) return; if (f === 'rn') r.n = v; if (f === 'rt') { r.t = v; Object.assign(r, v === '230' ? { b: 16, ch: 'B', ph: 'L1', fi: 'FI1', on: true } : {}); } if (f === 'rch') r.ch = v; if (f === 'rb') r.b = +v; if (f === 'rph') r.ph = v; if (f === 'rfi') r.fi = v; }
+    else if (f[0] === 'r') { const r = rowById(o, e.target.dataset.r); if (!r) return; if (f === 'rn') r.n = v; if (f === 'rt') { r.t = v; Object.assign(r, v === '230' ? { b: 16, ch: 'B', ph: 'L1', fi: 'FI1', on: true } : v === 'sibe' ? { b: 6, ch: 'B', ph: 'L1', fi: 'SiBe', on: true } : {}); } if (f === 'rch') r.ch = v; if (f === 'rb') r.b = +v; if (f === 'rph') r.ph = v; if (f === 'rfi') r.fi = v; }
   });
   renderInsp();
 });
@@ -1080,6 +1151,7 @@ $('#bMenu').onclick = () => { $('#autoT').textContent = S.auto ? 'UKLJ.' : 'ISKL
 menu.addEventListener('click', e => {
   const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m; closeMenu();
   if (m === 'new') { if (S.H.length && !confirm('Obrisati sve s lista?')) return; snap(); const a = S.auto; S = blank(); S.auto = a; SEL = null; closeInsp(); save(); refresh(); }
+  if (m === 'exs') { if (S.H.length && !confirm('Zamijeniti list primjerom?')) return; snap(); exampleSibe(); }
   if (m === 'ex') { if (S.H.length && !confirm('Zamijeniti list primjerom?')) return; snap(); example(); }
   if (m === 'auto') { S.auto = !S.auto; save(); toast('Auto-spajanje uređaja: ' + (S.auto ? 'uključeno' : 'isključeno')); }
   if (m === 'fit') fitAll();
@@ -1158,6 +1230,33 @@ function example() {
   put(most, 'b', 'gr', wD2, 0); put(l1, 'a', 'bk', wD2, 1); put(lpm, 'a', 'gr', wD2, 2); put(lt, 'a', 'gr', wD2, 3);
   save(); refresh(); fitAll();
   toast('Primjer: dodirni DALI melder ili taster. Probaj premjestiti žile i vidi šta pukne.');
+}
+
+function exampleSibe() {
+  const a = S.auto; S = blank(); S.auto = a; SEL = null; closeInsp();
+  const av = addHolder('panel', 'av', { x: 0, y: 0 }); av.x = 40; av.y = 40; av.rows = [av.rows[0]];
+  const zb = addHolder('panel', 'zb', { x: 0, y: 0 }); zb.x = 40; zb.y = 300;
+  const k1 = addHolder('box', 'box', { x: 0, y: 0 }); k1.name = 'K1'; k1.x = 520; k1.y = 40;
+  const k2 = addHolder('box', 'dozna', { x: 0, y: 0 }); k2.name = 'K2 E30'; k2.x = 560; k2.y = 470;
+  const lamp = addHolder('dev', 'lamp', { x: 0, y: 0 }); lamp.name = 'Opća rasvjeta'; lamp.x = 960; lamp.y = 20;
+  const ak = addHolder('dev', 'sibeE', { x: 0, y: 0 }); ak.name = 'SiBe akku WC'; ak.x = 960; ak.y = 190;
+  const nw = addHolder('dev', 'nw', { x: 0, y: 0 }); nw.name = 'NW hodnik'; nw.x = 960; nw.y = 360; nw.st = {};
+  const sl = addHolder('dev', 'sibe', { x: 0, y: 0 }); sl.name = 'SiBe izlaz'; sl.x = 960; sl.y = 560;
+  layout();
+  const F11 = av.rows[0].id, SK1 = zb.rows[0].id, NW = zb.rows[1].id;
+  const zul = addCable('n3x15', av, k1, 12, { a: { circ: F11 } });
+  const cl = addCable('n3x15', k1, lamp, 4), ca = addCable('n3x15', k1, ak, 5), cn = addCable('n3x15', k1, nw, 3);
+  const loop = addCable('n3x15', zb, nw, 20, { a: { nw: NW } });
+  const sz = addCable('e3x15', zb, k2, 18, { a: { circ: SK1 } }), sc = addCable('e3x15', k2, sl, 3);
+  layout();
+  const wg = (box, type, x, y) => addWago(type, box, { x: box.x + x, y: box.y + y });
+  const put = (c, side, col, w, i) => { const k = c.cores.find(k => k.c === col && !k[side].t); k[side].t = w.id + ':' + i; };
+  const wL = wg(k1, '221-415', 80, 110), wN = wg(k1, '221-415', 170, 110), wP = wg(k1, '221-415', 120, 180); layout();
+  [zul, cl, ca, cn].forEach((c, i) => { const s = c === zul ? 'b' : 'a'; put(c, s, 'br', wL, i); put(c, s, 'bl', wN, i); if (c !== cn) put(c, s, 'ge', wP, i); });
+  const eL = wg(k2, '221-412', 30, 60), eN = wg(k2, '221-412', 90, 60), eP = wg(k2, '221-412', 150, 60); layout();
+  put(sz, 'b', 'br', eL, 0); put(sc, 'a', 'br', eL, 1); put(sz, 'b', 'bl', eN, 0); put(sc, 'a', 'bl', eN, 1); put(sz, 'b', 'ge', eP, 0); put(sc, 'a', 'ge', eP, 1);
+  save(); refresh(); fitAll();
+  toast('SiBe primjer: dodirni „Nestanak” gore ili isključi F1.1 u AV.');
 }
 
 /* ───────── start ───────── */

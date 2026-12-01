@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Bash Spoj — test ploča za elektro spojeve | bashlab</title>
-<meta name="description" content="Bash Spoj – radna ploča za testiranje elektro spojeva: razvodne kutije s uvodnicama, NYM kablovi, Wago kleme, žile, prekidači, naizmjenični i križni, šuko, DALI, presence melderi i vatrodojava. Simulacija kratkog spoja, FI-ja, pada napona i metraže.">
+<meta name="description" content="Bash Spoj – radna ploča za testiranje elektro spojeva: razvodne kutije s uvodnicama, NYM kablovi, Wago kleme, žile, prekidači, naizmjenični i križni, SiBe (sigurnosna rasvjeta, ZB, Netzwächter), DALI, presence melderi i vatrodojava. Simulacija kratkog spoja, FI-ja, pada napona i metraže.">
 <link rel="canonical" href="https://basaofficial.github.io/spoj/">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -134,6 +134,7 @@ button,input,select{font:inherit;color:inherit}
   <div id="mode"><span id="modeT"></span><button type="button" id="modeX" aria-label="Odustani">✕</button></div>
   <div id="menu">
     <button data-m="ex">⚡ Primjer: AV → K2 → K1 + DALI iz ASP</button>
+    <button data-m="exs">🟩 Primjer: SiBe (ZB, Netzwächter, akku)</button>
     <button data-m="new">🗋 Novi prazan list</button>
     <hr>
     <button data-m="auto">Auto-spajanje uređaja <span class="tg2" id="autoT">UKLJ.</span></button>
@@ -150,6 +151,6 @@ button,input,select{font:inherit;color:inherit}
   <div id="dlg"><div class="box" id="dlgB"></div></div>
   <input type="file" id="file" accept=".json,application/json" hidden>
 </div>
-<script src="spoj.js?v=1"></script>
+<script src="spoj.js?v=2"></script>
 </body>
 </html>
