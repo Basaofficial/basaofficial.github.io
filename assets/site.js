@@ -210,10 +210,8 @@ function homeHtml(){
   return `
   <div class="hero">
     <div class="tag">BASHLAB · ONLINE</div>
-    <div class="hand-wrap">
-      <h1 class="hand${firstPaint ? ' reveal-hand' : ''}">basaofficial <span class="dev">dev</span></h1>
-      <svg viewBox="0 0 600 24" preserveAspectRatio="none" aria-hidden="true"><path d="M5 16 C 120 4, 260 22, 380 10 S 560 6, 595 14" style="${firstPaint ? '' : 'animation:none;stroke-dashoffset:0'}"/></svg>
-    </div>
+    <h1 class="brand${firstPaint ? ' reveal' : ''}"><img src="assets/brand/bash-logo.svg?v=1" width="549" height="225" alt="#bash · basaofficial dev" fetchpriority="high"></h1>
+    <div class="brand-sub${firstPaint ? ' reveal' : ''}" aria-hidden="true"><i></i><span>${L === 'de' ? 'WEB · SPIELE · APPS' : L === 'en' ? 'WEB · GAMES · APPS' : 'WEB · IGRE · APLIKACIJE'}</span></div>
     <p class="lead hl">${esc(t('lead'))}</p>
     <div class="live hl"><span><b>${live.length}</b> ${t('nproj')}</span><span class="sep">·</span><span><b>${napk}</b> ${t('napk')}</span><span class="sep">·</span><span>${t('updated')} <b id="lastUpd">…</b></span></div>
     <div class="term hl" aria-live="polite"><span class="p">root@bashlab:~$</span> <span id="typed"></span><span class="c"></span></div>

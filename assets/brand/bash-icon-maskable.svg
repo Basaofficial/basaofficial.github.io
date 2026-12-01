@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs><radialGradient id="bg" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#0f2a12"/><stop offset=".6" stop-color="#06100a"/><stop offset="1" stop-color="#030605"/></radialGradient>
+<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7be852"/><stop offset=".45" stop-color="#2fa832"/><stop offset="1" stop-color="#0e5a1d"/></linearGradient>
+<filter id="gl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="10" result="b"/><feFlood flood-color="#3bd916" flood-opacity=".5"/><feComposite in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect width="512" height="512" rx="0" fill="url(#bg)"/>
+
+<g transform="translate(104 110) scale(2.920)" filter="url(#gl)"><g transform="skewX(-10) translate(14 0)">
+<g fill="#a6f57a" stroke="#a6f57a" stroke-opacity=".55" stroke-width="1.4"><rect x="10" y="24" width="13" height="70"/><rect x="40" y="4" width="13" height="90"/><rect x="0" y="38" width="53" height="12"/><path fill-rule="evenodd" d="M50 50h20a22 22 0 0 1 0 44H50zM50 62h19a10 10 0 0 1 0 20H50z"/></g><g fill="url(#f)"><rect x="10" y="24" width="13" height="70"/><rect x="40" y="4" width="13" height="90"/><rect x="0" y="38" width="53" height="12"/><path fill-rule="evenodd" d="M50 50h20a22 22 0 0 1 0 44H50zM50 62h19a10 10 0 0 1 0 20H50z"/></g><rect fill="#7cff01" x="0" y="62" width="40" height="12"/></g></g></svg>
