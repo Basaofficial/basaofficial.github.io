@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "kdf": {
+    "alg": "PBKDF2-SHA256",
+    "iter": 600000,
+    "salt": "GwT3HbMkeTSRlkFdygUFSA=="
+  },
+  "enc": "AES-256-GCM",
+  "iv": "+Dbg3Plg60RQasPY",
+  "ct": "B6Y+uKIlj0qj7/SxffqQTi/k4lXRjv6xHM6hEp16YEEl2x6gA+YABnEFY11aCbOlYWogdZA4lPZ1rwjWu3UB4Da8mIjBxfPsDnma3Ft6ezyL/EGQY0+JKGyiKyWOPS84M82b/+8COygY68sLqiGyhX3WMNWZAnlA0FO/mZX/amE4NUaoZQTCJQzPBNDrXuzCYXq8AUrUZVIKpISyOhpwLyrQw9oYvJFtMfsKK6vafp4tVVA0EJZbkMpCYByzDnBznEYOocc5pyzzkfI/KU27YdxKDk2a+p6QKKFo+Kji27hrZp6+W34GD1kUNVm9RVcRs+qyzpH3tZ1aD6gEuk1Gaxn06RSfGcpfAwTJC6PZUHGMsxVBtt5HmfgU+FbN5i5XDVE//vm3kPpofXh1NJbsBcbOYGosa5xyf3WOnf61RUVC97ECOtdMtPR0qtcsiX0=",
+  "pub": {
+    "crv": "P-256",
+    "ext": true,
+    "key_ops": [
+      "verify"
+    ],
+    "kty": "EC",
+    "x": "n9nAC_sflh-jj9YgvAWUTRdPoPr6Ig5VtfpLC_qWmiA",
+    "y": "wajIGEMA-9k_vcTqTAAOZNUvSuxnE8NjVepEn6HiuXU"
+  },
+  "created": "2026-12-01T12:56:15.649Z"
+}
