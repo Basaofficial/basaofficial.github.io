@@ -241,7 +241,7 @@ function actions(p, small){
 function tileHtml(p, i){
   const x = pt(p), soon = p.status === 'soon';
   return `<article class="tile rv" data-id="${p.id}" tabindex="0" role="link" aria-label="${esc(p.name)}" style="--i:${i % 8};--c1:${p.c[0]};--c2:${p.c[1]}">
-    <div class="tile-top">${appIc(p)}<div class="tt"><h3 style="view-transition-name:title-${p.id}">${esc(p.name)}</h3><div class="tsub">${esc(x.sub)}</div></div>${soon ? `<span class="badge soon">beta</span>` : p.isNew ? `<span class="badge new">${t('newL')}</span>` : ''}</div>
+    <div class="tile-top">${appIc(p)}<div class="tt"><h3${p.featured ? '' : ` style="view-transition-name:title-${p.id}"`}>${esc(p.name)}</h3><div class="tsub">${esc(x.sub)}</div></div>${soon ? `<span class="badge soon">beta</span>` : p.isNew ? `<span class="badge new">${t('newL')}</span>` : ''}</div>
     <p>${esc(x.short)}</p>
     <div class="tile-bot"><span class="tcat">${esc(catName(p))}${p.apk ? ' · APK' : ''}</span>${mainAct(p)}</div>
   </article>`;
