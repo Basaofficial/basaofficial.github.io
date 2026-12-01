@@ -121,7 +121,22 @@ const qLang = new URLSearchParams(location.search).get('lang');
 let L = (qLang && UI[qLang] && qLang) || localStorage.getItem('bl_lang') || ((navigator.language || '').toLowerCase().startsWith('de') ? 'de' : 'bs');
 if (!UI[L]) L = 'bs';
 const t = k => (UI[L] && UI[L][k]) ?? UI.bs[k] ?? k;
-const pt = p => p.t[L] || p.t.bs;
+/* zaključani projekti (p.lock = sha256 šifre malim slovima) */
+const LOCK_TXT = {
+  bs: { sub: 'Zaključano', short: 'Privatna aplikacija. Otključaj šifrom.', h: 'Zaključana aplikacija', p: 'Upiši šifru da vidiš aplikaciju i preuzimanje.', ph: 'Šifra', go: 'Otključaj', bad: 'Pogrešna šifra' },
+  de: { sub: 'Gesperrt', short: 'Private App. Mit Passwort entsperren.', h: 'Gesperrte App', p: 'Gib das Passwort ein, um die App und den Download zu sehen.', ph: 'Passwort', go: 'Entsperren', bad: 'Falsches Passwort' },
+  en: { sub: 'Locked', short: 'Private app. Unlock with a password.', h: 'Locked app', p: 'Enter the password to see the app and the download.', ph: 'Password', go: 'Unlock', bad: 'Wrong password' } };
+const lt = k => (LOCK_TXT[L] || LOCK_TXT.bs)[k];
+const unlocked = id => { try { return localStorage.getItem('bl_unlock_' + id) === '1'; } catch(e) { return false; } };
+const isLocked = p => !!p.lock && !unlocked(p.id);
+async function sha256(txt){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+async function tryUnlock(id, pass){
+  const p = P.find(x => x.id === id); if (!p) return false;
+  if (await sha256(pass.trim().toLowerCase()) !== p.lock) return false;
+  try { localStorage.setItem('bl_unlock_' + id, '1'); } catch(e){}
+  return true;
+}
+const pt = p => isLocked(p) ? { sub: lt('sub'), short: lt('short'), long: '', more: '', feats: [] } : (p.t[L] || p.t.bs);
 const catName = p => t('cats')[p.cat] || '';
 function setLang(l){
   L = l; try { localStorage.setItem('bl_lang', l); } catch(e){}
@@ -226,6 +241,7 @@ function count(path, title, event){
 /* ---------------- render: početna ---------------- */
 function webLabel(p){ return p.id === 'igre' ? t('play') : t('open'); }
 function mainAct(p){
+  if (isLocked(p)) return `<a class="btn sm" href="#/p/${p.id}">🔒 ${lt('go')}</a>`;
   if (p.status === 'soon' && !p.web && !p.apk && !p.exe) return `<span class="btn sm dis">${t('soon')}</span>`;
   if (p.web) return `<a class="btn sm pri" href="${esc(p.web)}" ${/^https?:/.test(p.web) ? 'target="_blank" rel="noopener"' : ''}>${webLabel(p)}</a>`;
   if (p.exe && !p.apk) return exeBtn(p, 'sm pri', t('get'));
@@ -233,6 +249,7 @@ function mainAct(p){
 }
 function actions(p, small){
   const a = [];
+  if (isLocked(p)) return '';
   if (p.apk) a.push(`<a class="btn pri" href="${esc(p.apk)}" ${isFile(p.apk) ? `download type="application/vnd.android.package-archive"` : 'target="_blank" rel="noopener"'} data-apk="${p.id}">${I_DL}${t('get')} APK</a>`);
   if (p.exe) a.push(exeBtn(p, p.apk ? '' : 'pri', `${I_DL}${t('get')} .exe`));
   if (p.web) a.push(`<a class="btn ${p.apk || p.exe ? '' : 'pri'}" href="${esc(p.web)}" ${/^https?:/.test(p.web) ? 'target="_blank" rel="noopener"' : ''}>${p.apk ? I_ARR : I_PLAY}${webLabel(p)}${p.apk && p.id === 'armory' ? ' (demo)' : ''}</a>`);
@@ -453,7 +470,19 @@ function askFor(name){
 }
 
 /* ---------------- render: stranica projekta (App Store) ---------------- */
+function lockHtml(p){
+  return `<section class="pp container">
+    <a class="back" href="#/">← ${t('back')}</a>
+    <div class="lockbox">${appIc(p, 'xl')}
+      <h1>${esc(p.name)}</h1>
+      <p>🔒 ${lt('p')}</p>
+      <form id="unlockF" data-lockid="${p.id}"><input type="password" id="unlockP" placeholder="${lt('ph')}" autocomplete="current-password" required>
+      <button class="btn pri" type="submit">${lt('go')}</button></form>
+      <div class="lockerr" id="unlockE" hidden>${lt('bad')}</div>
+    </div></section>`;
+}
 function projectHtml(p){
+  if (isLocked(p)) return lockHtml(p);
   const x = pt(p), target = p.apk || p.web; p.platform = p.platform || 'Web';
   const gal = p.shots.length ? `<div class="gal${p.wide ? ' wide' : ''}" role="list">${p.shots.map((s, i) =>
       `<button type="button" role="listitem" data-lb="${i}" aria-label="${esc(p.name)} ${i + 1}"><img src="${esc(shotSrc(s))}" alt="${esc(p.name)} ${i + 1}" ${i === 0 ? `style="view-transition-name:shot-${p.id}" fetchpriority="high"` : 'loading="lazy"'} ${p.wide ? 'width="1920" height="1200"' : 'width="600" height="1298"'} decoding="async"></button>`).join('')}</div>`
@@ -591,6 +620,7 @@ async function fillHome(){
   typeStart();
 }
 async function fillProject(p){
+  if (isLocked(p)) { const f = $('#unlockF'); if (f) setTimeout(() => $('#unlockP').focus(), 50); return; }
   const target = p.apk || p.web;
   if (target) qr(abs(target));
   if (!p.gh) return;
@@ -638,6 +668,11 @@ function bind(){
   $$('[data-mail]').forEach(b => b.addEventListener('click', copyMail));
   $$('[data-ask]').forEach(b => b.addEventListener('click', () => askFor(b.dataset.ask)));
   const rq = $('#req'); if (rq) rq.addEventListener('submit', sendReq);
+  const uf = $('#unlockF'); if (uf) uf.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (await tryUnlock(uf.dataset.lockid, $('#unlockP').value)) render(false);
+    else { $('#unlockE').hidden = false; $('#unlockP').select(); }
+  });
   $$('.tabs button').forEach(b => b.addEventListener('click', () => filterTo(b.dataset.f)));
   $$('[data-more]').forEach(b => b.addEventListener('click', () => { $$('.post.more').forEach(n => { n.classList.remove('more'); n.classList.add('in'); }); b.remove(); }));
   $$('[data-lb]').forEach(b => b.addEventListener('click', () => lightbox(+b.dataset.lb)));

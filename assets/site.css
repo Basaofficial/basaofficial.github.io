@@ -605,3 +605,12 @@ dialog::backdrop{background:rgba(2,4,6,.72);backdrop-filter:blur(10px);-webkit-b
 #live time{display:block;font-family:var(--mono);font-size:.6875rem;color:var(--t3);margin-top:.5rem}
 
 .seo{position:relative;z-index:2;max-width:47.5rem;margin:6rem auto 2.5rem;padding:0 1.25rem;color:#c9d1cc;line-height:1.6}.seo h1{font-size:1.75rem;color:#fff}.seo a{color:#7cff01}
+
+/* zaključani projekat */
+.lockbox{max-width:26rem;margin:3rem auto 4rem;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1rem}
+.lockbox h1{font-size:2rem;margin:.25rem 0 0}
+.lockbox p{color:var(--t2);margin:0}
+.lockbox form{display:flex;gap:.6rem;width:100%;margin-top:.5rem}
+.lockbox input{flex:1;min-width:0;padding:.8rem 1rem;border-radius:999px;border:1px solid var(--gb);background:var(--gl);color:inherit;font:inherit;outline:none}
+.lockbox input:focus{border-color:var(--gb2)}
+.lockerr{color:#ff6b81;font-size:.9rem}
