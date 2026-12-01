@@ -841,10 +841,10 @@ async function fetchData(){
   return r.json();
 }
 function done(){ onScroll(); loop(); if (window.__ldr) window.__ldr(); }
-const first = fetchData().then(d => { const changed = (d.v || 0) !== (DATA.v || 0); applyData(d); try { localStorage.setItem(DKEY, JSON.stringify(d)); } catch(e){} return changed; }).catch(() => false);
+const first = fetchData().then(d => { if ((d.v || 0) < (DATA.v || 0)) return false; const changed = (d.v || 0) !== (DATA.v || 0); applyData(d); try { localStorage.setItem(DKEY, JSON.stringify(d)); } catch(e){} return changed; }).catch(() => false);
 Promise.race([first, new Promise(r => setTimeout(() => r('late'), 1800))]).then(res => {
   render(false); done();
-  if (res === 'late') first.then(ch => { if (ch) rerender(); });
+  if (res === 'late') first.then(ch => { if (ch) { rerender(); liveCheck(); } });
 });
 /* tajni ulaz: ukucaj "sudo" (ili #/admin, ili 5× tapni logo) */
 let keyBuf = '';
@@ -856,7 +856,7 @@ let taps = [];
 document.addEventListener('click', e => { if (!e.target.closest('header .logo')) return; const n = Date.now(); taps = taps.filter(x => n - x < 1600); taps.push(n); if (taps.length >= 5) { taps = []; e.preventDefault(); openAdmin(); } });
 let adminLib;
 function openAdmin(){
-  adminLib = adminLib || new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'assets/admin.js?v=1'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  adminLib = adminLib || new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'assets/admin.js?v=2'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   adminLib.then(() => window.BLAdmin && window.BLAdmin.open()).catch(() => toast('admin: offline'));
 }
 window.BL.openAdmin = openAdmin; window.BL.toast = m => toast(m); window.BL.t = k => t(k); window.BL.esc = esc; window.BL.IC = IC;
@@ -883,18 +883,24 @@ async function onLive(raw){
   let ok = false; try { ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, b64u(m.s), new TextEncoder().encode(m.p)); } catch(e){}
   if (!ok) return;
   const d = JSON.parse(m.p), age = Date.now() - (d.ts || 0);
-  if (d.k === 'msg' && age < 12 * 3600e3) liveMsg(d);
-  else if (d.k === 'data' && age < 15 * 60e3 && d.d && (d.d.v || 0) > (DATA.v || 0)) { applyData(d.d); try { localStorage.setItem(DKEY, JSON.stringify(d.d)); } catch(e){} rerender(); toast(t('updatedC')); }
+  if (d.k === 'msg' && age < 12 * 3600e3) { await first; liveMsg(d); }
+  else if (d.k === 'data' && age < 15 * 60e3 && d.d && (d.d.v || 0) > (DATA.v || 0)) { applyData(d.d); try { localStorage.setItem(DKEY, JSON.stringify(d.d)); } catch(e){} rerender(); liveCheck(); toast(t('updatedC')); }
 }
+let liveShown = null;
+// poruka uživo obrisane objave (ili starija od admin-ovog brisanja) se ne prikazuje nikome
+const liveDead = d => (d.ts || 0) <= (DATA.liveClear || 0) || (d.post && (DATA.deadPosts || []).includes(d.post));
+function liveCheck(){ const n = $('#live'); if (n && liveShown && liveDead(liveShown)) { n.classList.remove('on'); liveShown = null; } }
 function liveMsg(d){
+  if (d.text && liveDead(d)) return;
   try { if (sessionStorage.getItem('bl_live_x') === String(d.id)) return; } catch(e){}
   let n = $('#live'); if (!n) { n = document.createElement('aside'); n.id = 'live'; n.setAttribute('role', 'status'); document.body.appendChild(n); }
-  if (!d.text) { n.classList.remove('on'); return; }
+  if (!d.text) { n.classList.remove('on'); liveShown = null; return; }
+  liveShown = d;
   n.innerHTML = `<div class="lh"><span class="dot"></span>${t('liveL')} · ${esc(t('liveFrom'))}<button type="button" aria-label="✕">✕</button></div><p>${richText(d.text)}</p><time>${new Date(d.ts).toLocaleTimeString(L === 'bs' ? 'hr' : L, { hour: '2-digit', minute: '2-digit' })}</time>`;
   n.querySelector('button').onclick = () => { n.classList.remove('on'); try { sessionStorage.setItem('bl_live_x', String(d.id)); } catch(e){} };
   requestAnimationFrame(() => n.classList.add('on'));
 }
-window.BL.onLive = onLive;
+window.BL.onLive = onLive; window.BL.liveCheck = () => liveCheck();
 window.BL.resetPub = () => { pubKey = undefined; };
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 function liveStart(){

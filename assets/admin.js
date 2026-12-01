@@ -389,7 +389,11 @@ function postForm(p){
     if (p) post.edited = new Date().toISOString();
     await saveData(d => { d.posts = (d.posts || []).filter(x => x.id !== id); d.posts.push(post); }, (p ? 'izmijenjena objava: ' : 'nova objava: ') + post.title);
     if (oldImg && oldImg !== img && /^uploads\//.test(oldImg)) { try { const fo = await gh(`/contents/${oldImg}?ref=${S.branch}`); await delFile(oldImg, fo.sha, 'admin: stara slika objave'); } catch(e){} }
-    if (f.live.checked) await broadcast({ k: 'msg', id: uid(), text: post.title + (post.body ? '\n' + post.body.slice(0, 280) : ''), ts: Date.now() }, true);
+    if (f.live.checked) {
+      const ts = Date.now();
+      await saveData(d => { const x = (d.posts || []).find(y => y.id === id); if (x) x.liveTs = ts; }, 'poruka uživo za objavu: ' + post.title);
+      await broadcast({ k: 'msg', id: uid(), post: id, text: post.title + (post.body ? '\n' + post.body.slice(0, 280) : ''), ts }, true);
+    }
     postsTab({});
   }); });
 }
@@ -398,7 +402,10 @@ function removePost(id){
   if (!confirm(`Obrisati objavu „${p.title}“?`)) return;
   if (!$('#adm-main') || !$('#adm-main').open) dashboard('posts');
   guard(async () => {
-    await saveData(d => { d.posts = (d.posts || []).filter(x => x.id !== id); }, 'obrisana objava: ' + p.title);
+    // poruka uživo te objave nestaje svima: sajt je ignoriše, a na serverima se briše zadržana poruka
+    await saveData(d => { d.posts = (d.posts || []).filter(x => x.id !== id); d.deadPosts = (d.deadPosts || []).concat(id).slice(-50); d.liveClear = Math.max(d.liveClear || 0, p.liveTs || Date.now()); }, 'obrisana objava: ' + p.title);
+    try { await broadcast({ k: 'msg', id: uid(), text: '', ts: Date.now() }, true); } catch(e){}
+    if (BL.liveCheck) BL.liveCheck();
     if (p.img && /^uploads\//.test(p.img)) { try { const fo = await gh(`/contents/${p.img}?ref=${S.branch}`); await delFile(p.img, fo.sha, 'admin: slika obrisane objave'); } catch(e){} }
     postsTab({});
   });
@@ -532,8 +539,9 @@ function liveTab(){
   f.addEventListener('submit', e => { e.preventDefault(); guard(async () => {
     const text = f.text.value.trim(); if (!text) return;
     status('Šaljem…');
-    const k = await broadcast({ k: 'msg', id: uid(), text, ts: Date.now() }, true);
-    if (f.post.checked) await saveData(d => { d.posts = d.posts || []; d.posts.push({ id: uid(), date: new Date().toISOString(), title: text.split('\n')[0].slice(0, 120), body: text.split('\n').slice(1).join('\n').trim() }); }, 'objava iz poruke uživo');
+    const pid = uid(), ts = Date.now();
+    const k = await broadcast(Object.assign({ k: 'msg', id: uid(), text, ts }, f.post.checked ? { post: pid } : {}), true);
+    if (f.post.checked) await saveData(d => { d.posts = d.posts || []; d.posts.push({ id: pid, date: new Date().toISOString(), title: text.split('\n')[0].slice(0, 120), body: text.split('\n').slice(1).join('\n').trim(), liveTs: ts }); }, 'objava iz poruke uživo');
     status(k ? `✓ Poslano preko ${k} server${k > 1 ? 'a' : ''}.` : 'Poslano (server se još spaja — stići će čim se spoji).', 'ok');
     f.text.value = '';
   }); });
