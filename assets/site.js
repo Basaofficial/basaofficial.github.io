@@ -71,6 +71,30 @@ const UI = {
     activeP:'active projects', firstLine:'first line of code', coffee:'coffee', inLab:'in the lab', unknown:'unknown',
     typed:['whoami → anel aka basa','ls ./projects → armory  igre  metar  zvucnik  electro  bashtalk  fit  deutsch  auto','./build --apk --web','echo "welcome to bashlab"'] }
 };
+Object.assign(UI.bs, { navBiz:'Za biznis', heroEy:'Web · Android · Igre', seeProj:'Pogledaj projekte', bizBtn:'Aplikacija za tvoju radnju',
+  projSub:'Sve što sam napravio, složeno po vrsti. Otvori u pregledniku ili instaliraj na telefon.', fAllT:'Sve',
+  bizEy:'Za biznis', bizH:'Aplikacije za radnje i restorane', bizP:'Pravim aplikacije po mjeri za auto servise, restorane i male radnje — od zakazivanja termina do narudžbi za stolom. Rade i bez interneta.',
+  bizItems:[['Auto servis','Termini, narudžba dijelova i tablet za radionicu.'],['Restoran','QR i NFC meni, naručivanje za stolom i ekran za kuhinju.'],['Kiosk','Samoposluga na tabletu za brže narudžbe.'],['Offline','Radi i kad nestane interneta, sve se sinhronizuje.']],
+  bizCta:'Pogledaj ponudu', bizAsk:'Pošalji upit',
+  aboutEy:'O meni', aboutSub:'Ko stoji iza bashlaba i kako je sve počelo.', contactEy:'Kontakt',
+  chIg:'Najbrži odgovor', chMail:'Klikni da kopiraš', chGh:'Izvorni kod projekata',
+  footTag:'Besplatne web aplikacije, online igre i Android alati. Napravljeno u Njemačkoj, s ljubavlju iz Bosne.', footLinks:'Linkovi', footLegal:'Pravno', menu:'Meni' });
+Object.assign(UI.de, { navBiz:'Für Firmen', heroEy:'Web · Android · Spiele', seeProj:'Projekte ansehen', bizBtn:'App für dein Geschäft',
+  projSub:'Alles, was ich gebaut habe, nach Art sortiert. Im Browser öffnen oder aufs Handy installieren.', fAllT:'Alle',
+  bizEy:'Für Firmen', bizH:'Apps für Werkstätten und Restaurants', bizP:'Ich baue maßgeschneiderte Apps für Kfz-Werkstätten, Restaurants und kleine Läden — von der Terminbuchung bis zur Bestellung am Tisch. Funktionieren auch ohne Internet.',
+  bizItems:[['Werkstatt','Termine, Teilebestellung und Tablet für die Werkstatt.'],['Restaurant','QR- und NFC-Menü, Bestellung am Tisch und Küchendisplay.'],['Kiosk','Selbstbedienung am Tablet für schnellere Bestellungen.'],['Offline','Läuft auch ohne Internet und synchronisiert später.']],
+  bizCta:'Angebot ansehen', bizAsk:'Anfrage senden',
+  aboutEy:'Über mich', aboutSub:'Wer hinter bashlab steckt und wie alles begann.', contactEy:'Kontakt',
+  chIg:'Schnellste Antwort', chMail:'Klicken zum Kopieren', chGh:'Quellcode der Projekte',
+  footTag:'Kostenlose Web-Apps, Online-Spiele und Android-Tools. Gebaut in Deutschland, mit Liebe aus Bosnien.', footLinks:'Links', footLegal:'Rechtliches', menu:'Menü' });
+Object.assign(UI.en, { navBiz:'For business', heroEy:'Web · Android · Games', seeProj:'View projects', bizBtn:'Apps for your business',
+  projSub:'Everything I have built, sorted by type. Open it in your browser or install it on your phone.', fAllT:'All',
+  bizEy:'For business', bizH:'Apps for workshops and restaurants', bizP:'I build custom apps for car workshops, restaurants and small shops — from booking appointments to ordering at the table. They work offline too.',
+  bizItems:[['Car workshop','Bookings, parts orders and a tablet for the workshop.'],['Restaurant','QR and NFC menu, ordering at the table and a kitchen screen.'],['Kiosk','Self-service on a tablet for faster orders.'],['Offline','Works without internet and syncs later.']],
+  bizCta:'See the offer', bizAsk:'Send an inquiry',
+  aboutEy:'About', aboutSub:'Who is behind bashlab and how it all started.', contactEy:'Contact',
+  chIg:'Fastest reply', chMail:'Click to copy', chGh:'Source code of the projects',
+  footTag:'Free web apps, online games and Android tools. Built in Germany, with love from Bosnia.', footLinks:'Links', footLegal:'Legal', menu:'Menu' });
 const qLang = new URLSearchParams(location.search).get('lang');
 let L = (qLang && UI[qLang] && qLang) || localStorage.getItem('bl_lang') || ((navigator.language || '').toLowerCase().startsWith('de') ? 'de' : 'bs');
 if (!UI[L]) L = 'bs';
@@ -99,6 +123,11 @@ const IC = {
   car:'<path d="M5 17h14v-5l-2-5H7l-2 5z"/><path d="M5 12h14"/><circle cx="8" cy="15" r="1.2" fill="currentColor"/><circle cx="16" cy="15" r="1.2" fill="currentColor"/><path d="M6 17v2M18 17v2"/>',
   speaker:'<path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6a8 8 0 0 1 0 12"/>'
 };
+Object.assign(IC, {
+  wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+  food:'<path d="M7 2v9M4 2v5a3 3 0 0 0 6 0V2M7 11v11M17 22V2c-2.5 1.5-4 4-4 8h4"/>',
+  tablet:'<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M11 18h2"/>',
+  cloud:'<path d="M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M3 3l18 18"/>' });
 const svg = (k, sw = 1.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${IC[k] || ''}</svg>`;
 const appIc = (p, cls = '') => `<div class="appic ${cls}" style="--c1:${p.c[0]};--c2:${p.c[1]}">${svg(p.icon, 1.9)}</div>`;
 const I_DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';
@@ -189,45 +218,59 @@ function actions(p, small){
 }
 function tileHtml(p, i){
   const x = pt(p), soon = p.status === 'soon';
-  return `<article class="tile rv" data-id="${p.id}" tabindex="0" role="link" aria-label="${esc(p.name)}" style="--i:${i};--c1:${p.c[0]};--c2:${p.c[1]}">
-    <div class="tile-top">${appIc(p)}${soon ? `<span class="badge soon">beta</span>` : p.isNew ? `<span class="badge new">${t('newL')}</span>` : ''}</div>
-    <h3 style="view-transition-name:title-${p.id}">${esc(p.name)}</h3>
-    <div class="tsub">${esc(x.sub)}</div>
+  return `<article class="tile rv" data-id="${p.id}" tabindex="0" role="link" aria-label="${esc(p.name)}" style="--i:${i % 8};--c1:${p.c[0]};--c2:${p.c[1]}">
+    <div class="tile-top">${appIc(p)}<div class="tt"><h3 style="view-transition-name:title-${p.id}">${esc(p.name)}</h3><div class="tsub">${esc(x.sub)}</div></div>${soon ? `<span class="badge soon">beta</span>` : p.isNew ? `<span class="badge new">${t('newL')}</span>` : ''}</div>
     <p>${esc(x.short)}</p>
-    <div class="tile-bot"><span class="tcat">${esc(catName(p))}</span>${mainAct(p)}</div>
+    <div class="tile-bot"><span class="tcat">${esc(catName(p))}${p.apk ? ' · APK' : ''}</span>${mainAct(p)}</div>
   </article>`;
 }
 function groupHtml(key, list, sub){
   if (!list.length) return '';
-  return `<div class="grp">
-    <div class="gh rv"><div><h3>${t(key)}</h3><p>${esc(sub)}</p></div><span class="cnt">${list.length}</span></div>
+  return `<div class="grp" data-grp="${key}">
+    <div class="gh rv"><h3>${t(key)}</h3><p>${esc(sub)}</p><span class="ln"></span></div>
     <div class="tiles">${list.map(tileHtml).join('')}</div></div>`;
 }
 function homeHtml(){
   const f = P.find(p => p.featured), fx = pt(f);
   const napk = P.filter(p => p.apk).length, live = P.filter(p => p.status === 'live');
-  const mq = P.map(p => `<a class="mq-i" href="#/p/${p.id}">${appIc(p, 'sm')}<span>${esc(p.name)}</span></a>`).join('');
+  const games = live.filter(p => p.group === 'games'), apps = live.filter(p => p.group === 'apps'), soon = P.filter(p => p.status === 'soon');
+  const tabs = [['all', t('fAllT'), live.length + soon.length], ['games', t('games'), games.length], ['apps', t('apps'), apps.length], ['soonH', t('soonH'), soon.length]].filter(x => x[2]);
+  const ls = live.map(p => `<a href="#/p/${p.id}" style="--c1:${p.c[0]};--c2:${p.c[1]}"><i></i>${esc(p.id)}</a>`).join('');
+  const BI = ['wrench', 'food', 'tablet', 'cloud'];
   return `
-  <div class="hero">
-    <div class="tag">BASHLAB · ONLINE</div>
-    <div class="hand-wrap">
-      <h1 class="hand${firstPaint ? ' reveal-hand' : ''}">basaofficial <span class="dev">dev</span></h1>
-      <svg viewBox="0 0 600 24" preserveAspectRatio="none" aria-hidden="true"><path d="M5 16 C 120 4, 260 22, 380 10 S 560 6, 595 14" style="${firstPaint ? '' : 'animation:none;stroke-dashoffset:0'}"/></svg>
+  <section class="hero" id="top">
+    <div class="hero-in container">
+      <div class="hero-copy">
+        <span class="tag hl">BASHLAB · ONLINE</span>
+        <h1 class="h-display hl">basaofficial <span class="dev">dev</span></h1>
+        <p class="lead hl">${esc(t('lead'))}</p>
+        <div class="cta hl">
+          <a class="btn pri" href="#/projekti" data-go="projekti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6M12 19h8"/></svg>${t('seeProj')}</a>
+          <a class="btn" href="#/biznis" data-go="biznis">${t('bizBtn')}</a>
+        </div>
+        <dl class="kpis hl">
+          <div><dt>${t('nproj')}</dt><dd>${live.length}</dd></div>
+          <div><dt>${t('napk')}</dt><dd>${napk}</dd></div>
+          <div><dt>${t('updated')}</dt><dd id="lastUpd"><small>…</small></dd></div>
+        </dl>
+      </div>
+      <div class="hero-vis" aria-hidden="false">
+        <div class="win"><div class="bar"><i></i><i></i><i></i><span>~/bashlab — zsh</span></div>
+          <div class="term">
+            <div><span class="p">root@bashlab:~$</span> whoami</div>
+            <div class="o">anel aka basa · web &amp; android dev</div>
+            <div><span class="p">root@bashlab:~$</span> ls ./${t('projects').toLowerCase()}</div>
+            <nav class="ls" aria-label="${t('projects')}">${ls}</nav>
+            <div class="line" aria-live="polite"><span class="p">root@bashlab:~$</span> <span id="typed"></span><span class="c"></span></div>
+          </div></div>
+      </div>
     </div>
-    <p class="lead hl">${esc(t('lead'))}</p>
-    <div class="live hl"><span><b>${live.length}</b> ${t('nproj')}</span><span class="sep">·</span><span><b>${napk}</b> ${t('napk')}</span><span class="sep">·</span><span>${t('updated')} <b id="lastUpd">…</b></span></div>
-    <div class="term hl" aria-live="polite"><span class="p">root@bashlab:~$</span> <span id="typed"></span><span class="c"></span></div>
-    <div class="cta hl">
-      <a class="btn pri" href="#projekti" data-scroll="projekti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6M12 19h8"/></svg>./${t('projects').toLowerCase()}</a>
-      <a class="btn" href="ponuda/">🛠️ ${L === 'de' ? 'Apps für dein Geschäft' : L === 'en' ? 'Apps for your business' : 'Aplikacija za tvoju radnju'}</a>
-      <a class="btn" href="https://instagram.com/basa.gtm" target="_blank" rel="noopener">${I_IG}@basa.gtm</a>
-    </div>
-    <div class="mq hl" aria-hidden="true"><div class="mq-t">${mq}${mq}</div></div>
-  </div>
+  </section>
 
-  <section id="projekti">
-    <div class="sh rv"><span class="n">01.</span><h2>${t('projects')}</h2><span class="ln"></span></div>
-    <article class="feat rv" data-id="${f.id}" tabindex="0" role="link" aria-label="${esc(f.name)}" style="--c1:${f.c[0]};--c2:${f.c[1]}">
+  <section class="sec" id="projekti"><div class="container">
+    <div class="sh rv"><div><span class="eyebrow">01 · ${t('projects')}</span><h2>${t('projects')}</h2><p>${esc(t('projSub'))}</p></div>
+      <div class="tabs" role="tablist" aria-label="${t('projects')}">${tabs.map((x, i) => `<button type="button" role="tab" data-f="${x[0]}" aria-selected="${i === 0}" class="${i === 0 ? 'on' : ''}">${esc(x[1])}<span>${x[2]}</span></button>`).join('')}</div></div>
+    <article class="feat rv" data-id="${f.id}" data-grp-f="${f.group}" tabindex="0" role="link" aria-label="${esc(f.name)}" style="--c1:${f.c[0]};--c2:${f.c[1]}">
       <div class="feat-txt">
         <span class="eyebrow">${f.isNew ? '✨ ' + t('newL') : t('featured')} · <span data-ver="${f.id}">live</span></span>
         <h3 style="view-transition-name:title-${f.id}">${esc(f.name)}</h3>
@@ -236,17 +279,25 @@ function homeHtml(){
         <div class="feat-app">${appIc(f)}<div><b>${esc(f.name)}</b><small>${esc(catName(f))} · ${esc(f.platform)}</small></div></div>
         <div class="cta">${actions(f, true)}</div>
       </div>
-      <div class="feat-shots">${f.shots.slice(0, 2).map((s, i) => `<img src="assets/shots/${s}.webp" alt="${esc(f.name)}" width="600" height="1298" ${i === 0 ? `style="view-transition-name:shot-${f.id}" fetchpriority="high"` : 'loading="lazy"'}>`).join('')}</div>
+      <div class="feat-shots">${f.shots.slice(0, 2).map((s, i) => `<img src="assets/shots/${s}.webp" alt="${esc(f.name)}" width="600" height="1298" ${i === 0 ? `style="view-transition-name:shot-${f.id}"` : ''} loading="lazy">`).join('')}</div>
     </article>
-    ${groupHtml('games', live.filter(p => p.group === 'games'), t('gamesSub'))}
-    ${groupHtml('apps', live.filter(p => p.group === 'apps'), t('appsSub'))}
-    ${groupHtml('soonH', P.filter(p => p.status === 'soon'), t('soonSub'))}
-  </section>
+    ${groupHtml('games', games, t('gamesSub'))}
+    ${groupHtml('apps', apps, t('appsSub'))}
+    ${groupHtml('soonH', soon, t('soonSub'))}
+  </div></section>
 
-  <section id="o-meni">
-    <div class="sh rv"><span class="n">02.</span><h2>${t('about')}</h2><span class="ln"></span></div>
+  <section class="sec" id="biznis"><div class="container">
+    <div class="biz rv">
+      <div><span class="eyebrow">02 · ${t('bizEy')}</span><h2>${t('bizH')}</h2><p>${esc(t('bizP'))}</p>
+        <div class="cta"><a class="btn pri" href="ponuda/">${t('bizCta')}${I_ARR}</a><button class="btn" type="button" data-ask="Ponuda">${I_MAIL}${t('bizAsk')}</button></div></div>
+      <div class="bizg">${t('bizItems').map((x, i) => `<div class="bizc"><span class="ic">${svg(BI[i], 2)}</span><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('')}</div>
+    </div>
+  </div></section>
+
+  <section class="sec" id="o-meni"><div class="container">
+    <div class="sh rv"><div><span class="eyebrow">03 · ${t('aboutEy')}</span><h2>${t('about')}</h2><p>${esc(t('aboutSub'))}</p></div></div>
     <div class="about">
-      <div class="panel rv"><div class="bar"><i></i><i></i><i></i><span>whoami.sh</span></div>
+      <div class="win rv"><div class="bar"><i></i><i></i><i></i><span>whoami.sh</span></div>
 <pre><span class="m"># bashlab — ${L === 'bs' ? 'bivši' : L === 'de' ? 'ehemals' : 'formerly'} DiqLAB</span>
 <span class="k">name</span>  = <span class="s">"Anel"</span>
 <span class="k">alias</span> = [<span class="s">"Basa"</span>, <span class="s">"basaofficial"</span>]
@@ -258,7 +309,7 @@ ${L === 'de' ? 'Alles begann 2016 mit WoW auf dem Warmane-Server. Die Truppe bra
  : 'Sve je počelo 2016. s WoW-om na Warmane serveru. Ekipi je trebala baza za addone, pa sam je napravio. Danas pravim web aplikacije, igre i Android alate.'}
 
 <span class="k">stack</span> = [<span class="s">"HTML/CSS/JS"</span>, <span class="s">"Android"</span>, <span class="s">"Firebase"</span>, <span class="s">"3D/WebGL"</span>]</pre></div>
-      <div class="panel rv"><div class="bar"><i></i><i></i><i></i><span>stats</span></div>
+      <div class="win rv" style="--i:1"><div class="bar"><i></i><i></i><i></i><span>stats</span></div>
         <div class="stats">
           <div class="stat"><b data-c="${live.length}">0</b><span>${t('activeP')}</span></div>
           <div class="stat"><b data-c="2016">0</b><span>${t('firstLine')}</span></div>
@@ -266,19 +317,19 @@ ${L === 'de' ? 'Alles begann 2016 mit WoW auf dem Warmane-Server. Die Truppe bra
           <div class="stat"><b>24/7</b><span>${t('inLab')}</span></div>
         </div></div>
     </div>
-  </section>
-  ${contactHtml()}`;
+  </div></section>
+  ${contactHtml('04')}`;
 }
-function contactHtml(){
-  return `<section id="kontakt"><div class="contact rv">
-    <div class="hand">${t('contactH')}</div>
-    <p>${esc(t('contactP'))}</p>
-    <div class="cta" style="margin-top:0">
-      <a class="btn pri" href="https://instagram.com/basa.gtm" target="_blank" rel="noopener">${I_IG}Instagram · @basa.gtm</a>
-      <button class="btn" data-mail type="button">${I_MAIL}wbash.dev@gmail.com</button>
-      <a class="btn" href="https://github.com/Basaofficial" target="_blank" rel="noopener">${I_GH}GitHub</a>
-    </div>
-    <form class="req" id="req" novalidate>
+function contactHtml(n){
+  return `<section class="sec" id="kontakt"><div class="container"><div class="contact">
+    <div class="intro rv"><span class="eyebrow">${n ? n + ' · ' : ''}${t('contactEy')}</span><h2>${t('contactH')}</h2>
+      <p>${esc(t('contactP'))}</p>
+      <div class="chans">
+        <a class="chan" href="https://instagram.com/basa.gtm" target="_blank" rel="noopener"><span class="ic">${I_IG}</span><span><b>Instagram · @basa.gtm</b><small>${t('chIg')}</small></span><span class="arr">↗</span></a>
+        <button class="chan" data-mail type="button"><span class="ic">${I_MAIL}</span><span><b>wbash.dev@gmail.com</b><small>${t('chMail')}</small></span><span class="arr">⧉</span></button>
+        <a class="chan" href="https://github.com/Basaofficial" target="_blank" rel="noopener"><span class="ic">${I_GH}</span><span><b>GitHub · Basaofficial</b><small>${t('chGh')}</small></span><span class="arr">↗</span></a>
+      </div></div>
+    <form class="req rv" id="req" novalidate style="--i:1">
       <div class="req-h">${esc(t('fH'))}</div>
       <p class="req-p">${esc(t('fP'))}</p>
       <div class="req-row">
@@ -287,13 +338,31 @@ function contactHtml(){
       </div>
       <div class="req-l">${esc(t('fType'))}</div>
       <div class="req-chips">${t('fTypes').map((x, i) => `<label class="chip"><input type="radio" name="vrsta" value="${esc(x)}" ${i === 0 ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>
-      <label><span>${esc(t('fAbout'))}</span><select name="app"><option value="">${esc(t('fNew'))}</option>${P.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('')}</select></label>
+      <label><span>${esc(t('fAbout'))}</span><select name="app"><option value="">${esc(t('fNew'))}</option><option value="Ponuda">Ponuda · ${esc(t('bizEy'))}</option>${P.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('')}</select></label>
       <label><span>${esc(t('fMsg'))} *</span><textarea name="poruka" required rows="5" maxlength="3000" placeholder="${esc(t('fMsgPh'))}"></textarea></label>
       <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <button class="btn pri req-send" type="submit">${I_MAIL}<span>${esc(t('fSend'))}</span></button>
-      <p style="font-size:12px;opacity:.7;margin-top:8px">${esc(t('fPriv'))} <a href="datenschutz.html" style="text-decoration:underline">Datenschutz</a></p>
       <div class="req-st" role="status" aria-live="polite"></div>
-    </form></div></section>`;
+      <div class="req-foot"><p>${esc(t('fPriv'))} <a href="datenschutz.html">Datenschutz</a></p>
+        <button class="btn pri req-send" type="submit">${I_MAIL}<span>${esc(t('fSend'))}</span></button></div>
+    </form></div></div></section>`;
+}
+function footHtml(){
+  const live = P.filter(p => p.status === 'live');
+  return `<div class="container">
+    <div class="foot">
+      <div class="about-f"><a href="#/" class="logo" aria-label="bashlab"><span>~/<b>bash</b>lab</span><span class="cur"></span></a><p>${esc(t('footTag'))}</p>
+        <button class="btn install${deferredInstall ? ' on' : ''}" id="inst" type="button">${t('installApp')}</button></div>
+      <div><h4>${t('projects')}</h4><ul>${live.map(p => `<li><a href="#/p/${p.id}">${esc(p.name)}</a></li>`).join('')}</ul></div>
+      <div><h4>${t('footLinks')}</h4><ul>
+        <li><a href="ponuda/">${t('bizEy')}</a></li>
+        <li><a href="#/kontakt" data-go="kontakt">${t('contact')}</a></li>
+        <li><a href="https://instagram.com/basa.gtm" target="_blank" rel="noopener">Instagram</a></li>
+        <li><a href="https://github.com/Basaofficial" target="_blank" rel="noopener">GitHub</a></li>
+        <li><button type="button" data-pal>${t('search')} · ⌘K</button></li></ul></div>
+      <div><h4>${t('footLegal')}</h4><ul><li><a href="impressum.html">Impressum</a></li><li><a href="datenschutz.html">Datenschutz · ${L === 'en' ? 'Privacy' : L === 'de' ? 'Datenschutz' : 'Privatnost'}</a></li></ul></div>
+    </div>
+    <div class="foot-b"><span>© ${new Date().getFullYear()} <b>bashlab</b> · basaofficial dev</span><span>made with &lt;/&gt; &amp; ☕</span></div>
+  </div>`;
 }
 /* Slanje upita: Web3Forms ako je upisan ključ, inače FormSubmit */
 const W3F_KEY = '';
@@ -344,7 +413,7 @@ function projectHtml(p){
     : `<div class="gal"><div class="ghost" style="--c1:${p.c[0]};--c2:${p.c[1]};view-transition-name:shot-${p.id}">${svg(p.icon, 1.2)}</div></div>`;
   const cell = (lbl, val, sub, attr = '') => `<div class="cell"><small>${lbl}</small><b ${attr}>${val}</b><span>${sub}</span></div>`;
   const row = (lbl, val, attr = '') => `<div class="irow"><dt>${lbl}</dt><dd ${attr}>${val}</dd></div>`;
-  return `<section class="pp">
+  return `<section class="pp container">
     <a class="back" href="#/">← ${t('back')}</a>
     <div class="apphead">${appIc(p, 'xl')}
       <div class="ah"><h1 style="view-transition-name:title-${p.id}">${esc(p.name)}</h1>
@@ -384,9 +453,39 @@ function projectHtml(p){
   ${contactHtml()}`;
 }
 
+/* ---------------- navigacija: meni, sidra, aktivna sekcija, filter ---------------- */
+const hdr = $('#hdr'), menuBtn = $('#menu');
+function menu(open){ hdr.classList.toggle('open', open); menuBtn.setAttribute('aria-expanded', open); }
+menuBtn.addEventListener('click', () => menu(!hdr.classList.contains('open')));
+addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });
+function goTo(id){
+  const n = document.getElementById(id);
+  if (!n) { location.hash = '#/' + id; return; }          // na stranici projekta: idi na početnu pa skroluj
+  n.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  history.replaceState(null, '', '#/' + id);
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[data-nav],a[data-go]'); if (!a) return;
+  e.preventDefault(); menu(false); goTo(a.dataset.nav || a.dataset.go);
+});
+let spyIO;
+function navSpy(){
+  spyIO && spyIO.disconnect();
+  const links = $$('.nav a'); links.forEach(a => a.classList.toggle('on', false));
+  if (route().v !== 'home') return;
+  spyIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.dataset.nav === e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
+  ['projekti', 'biznis', 'o-meni', 'kontakt'].forEach(id => { const n = document.getElementById(id); n && spyIO.observe(n); });
+}
+function filterTo(f){
+  $$('.tabs button').forEach(b => { const on = b.dataset.f === f; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $$('#projekti .grp').forEach(g => g.hidden = f !== 'all' && g.dataset.grp !== f);
+  const ft = $('#projekti .feat'); if (ft) ft.hidden = !(f === 'all' || (f === 'games' && ft.dataset.grpF === 'games') || (f === 'apps' && ft.dataset.grpF === 'apps'));
+  $$('#projekti .rv').forEach(n => n.classList.add('in'));
+}
+
 /* ---------------- router + View Transitions ---------------- */
 let firstPaint = true, lastHomeScroll = 0;
-const route = () => { const m = location.hash.match(/^#\/p\/([\w-]+)/); return m ? { v: 'p', id: m[1] } : { v: 'home', anchor: (location.hash.match(/^#\/?(projekti|o-meni|kontakt)$/) || [])[1] }; };
+const route = () => { const m = location.hash.match(/^#\/p\/([\w-]+)/); return m ? { v: 'p', id: m[1] } : { v: 'home', anchor: (location.hash.match(/^#\/?(projekti|biznis|o-meni|kontakt)$/) || [])[1] }; };
 function render(animate = true){
   const r = route();
   const go = () => {
@@ -409,7 +508,9 @@ function render(animate = true){
       else if (!firstPaint) scrollTo(0, lastHomeScroll);
       count('/', 'bashlab');
     }
+    $('#foot').innerHTML = footHtml();
     bind();
+    navSpy();
     firstPaint = false;
   };
   if (animate && document.startViewTransition && !reduce) document.startViewTransition(go);
@@ -417,7 +518,7 @@ function render(animate = true){
 }
 function setMeta(d){ const m = document.querySelector('meta[name=description]'); if (m) m.content = d; }
 addEventListener('hashchange', () => {
-  if (/^#(projekti|o-meni|kontakt)$/.test(location.hash)) return; // obična sidra
+  if (/^#(projekti|biznis|o-meni|kontakt)$/.test(location.hash)) return; // obična sidra
   render(true);
 });
 function openProject(id){ lastHomeScroll = scrollY; location.hash = '#/p/' + id; }
@@ -429,7 +530,7 @@ async function fillHome(){
     $$(`[data-ver="${p.id}"]`).forEach(v => { if (d && d.version) v.textContent = d.version; });
   });
   const all = (await Promise.all(P.map(info))).filter(Boolean).map(d => d.updated).filter(Boolean).sort().reverse();
-  const n = $('#lastUpd'); if (n) { if (all[0]) n.textContent = ago(all[0]); else { n.parentElement.previousElementSibling.remove(); n.parentElement.remove(); } }
+  const n = $('#lastUpd'); if (n) { if (all[0]) n.textContent = ago(all[0]); else n.parentElement.hidden = true; }
   typeStart();
 }
 async function fillProject(p){
@@ -479,6 +580,7 @@ function bind(){
   $$('[data-mail]').forEach(b => b.addEventListener('click', copyMail));
   $$('[data-ask]').forEach(b => b.addEventListener('click', () => askFor(b.dataset.ask)));
   const rq = $('#req'); if (rq) rq.addEventListener('submit', sendReq);
+  $$('.tabs button').forEach(b => b.addEventListener('click', () => filterTo(b.dataset.f)));
   $$('[data-lb]').forEach(b => b.addEventListener('click', () => lightbox(+b.dataset.lb)));
   // magnetni dugmići (samo miš)
   if (fine && !reduce) $$('.btn:not(.dis)').forEach(b => {
@@ -578,9 +680,9 @@ if (!/Mac|iPhone|iPad/.test(navigator.platform)) $('#kbtn kbd').textContent = 'C
 
 /* ---------------- PWA ---------------- */
 let deferredInstall = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; const b = $('#inst'); b.textContent = t('installApp'); b.classList.add('on'); });
-async function doInstall(){ if (!deferredInstall) return; deferredInstall.prompt(); const r = await deferredInstall.userChoice; if (r.outcome === 'accepted') { $('#inst').classList.remove('on'); count('pwa-install', 'PWA install', true); } deferredInstall = null; }
-$('#inst').addEventListener('click', doInstall);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; const b = $('#inst'); if (b) { b.textContent = t('installApp'); b.classList.add('on'); } });
+async function doInstall(){ if (!deferredInstall) return; deferredInstall.prompt(); const r = await deferredInstall.userChoice; if (r.outcome === 'accepted') { const b = $('#inst'); if (b) b.classList.toggle('on', false); count('pwa-install', 'PWA install', true); } deferredInstall = null; }
+document.addEventListener('click', e => { if (e.target.closest('#inst')) doInstall(); else if (e.target.closest('[data-pal]')) palOpen(); });
 addEventListener('appinstalled', () => toast(t('installed')));
 if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 addEventListener('offline', () => toast(t('offline')));
@@ -605,7 +707,7 @@ function size(){
   cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const n = Q === 0 ? 0 : Math.round(Math.min(Q === 2 ? 110 : 45, W * H / (Q === 2 ? 14000 : 22000)));
   pts = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35, r: Math.random() * 1.6 + .5 }));
-  drops = Q === 2 ? Array.from({ length: Math.floor(W / 18) }, () => ({ y: Math.random() * -H, s: Math.random() * 1.2 + .6, on: Math.random() < .18 })) : [];
+  drops = [];
 }
 size(); addEventListener('resize', size);
 addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; const g = $('#glow'); g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; }, { passive: true });
@@ -658,7 +760,6 @@ function loop(){ if (!running && Q > 0 && !document.hidden) { running = true; re
 document.addEventListener('visibilitychange', () => { lastT = 0; loop(); });
 
 /* ---------------- start ---------------- */
-$('#yr').textContent = new Date().getFullYear();
 $$('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.l)));
 document.documentElement.lang = L;
 $$('.lang button').forEach(b => b.classList.toggle('on', b.dataset.l === L));

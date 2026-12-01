@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="assets/icons/apple-180.png">
 <link rel="preconnect" href="https://api.github.com">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="assets/site.css?v=5">
+<link rel="stylesheet" href="assets/site.css?v=6">
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://basaofficial.github.io/#website", "url": "https://basaofficial.github.io/", "name": "bashlab", "alternateName": ["basaofficial", "Basa Official", "basaofficial dev", "bash lab", "bashlab basaofficial"], "inLanguage": "bs", "publisher": {"@id": "https://basaofficial.github.io/#me"}}, {"@type": "Person", "@id": "https://basaofficial.github.io/#me", "name": "Anel", "alternateName": ["Basa", "basaofficial", "basaofficial dev"], "url": "https://basaofficial.github.io/", "jobTitle": "Web & Android developer", "sameAs": ["https://instagram.com/basa.gtm", "https://github.com/Basaofficial"], "knowsAbout": ["Web development", "Android", "WebGL"]}, {"@type": "ItemList", "name": "bashlab projekti", "itemListElement": [{"@type": "ListItem", "position": 1, "item": {"@type": "SoftwareApplication", "name": "Bash Armory", "url": "https://basaofficial.github.io/armory/", "description": "Warmane armory (WotLK 3.3.5) za telefon s 3D likom, transmogom i raid checkom.", "applicationCategory": "GameApplication", "operatingSystem": "Web, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://basaofficial.github.io/#me"}}}, {"@type": "ListItem", "position": 2, "item": {"@type": "SoftwareApplication", "name": "Bash igre", "url": "https://basaofficial.github.io/igre/", "description": "Online igre za društvo bez registracije: Ne ljuti se čovječe, Sketch (crtaj i pogađaj), Jedna!, Remi i Pido i Mico (vatra i voda, 30 nivoa, dostignuća).", "applicationCategory": "GameApplication", "operatingSystem": "Web, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://basaofficial.github.io/#me"}}}, {"@type": "ListItem", "position": 3, "item": {"@type": "SoftwareApplication", "name": "Bash Metar", "url": "https://basaofficial.github.io/metar/", "description": "Izmjeri prostoriju metrom i dobij tlocrt 1:50, kvadraturu i materijal.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Web, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://basaofficial.github.io/#me"}}}, {"@type": "ListItem", "position": 4, "item": {"@type": "SoftwareApplication", "name": "Bash Zvučnik", "url": "https://basaofficial.github.io/zvucnik/", "description": "Telefon kao mikrofon za zvučnik: karaoke, MP3 matrice, ekvilajzer i sirene.", "applicationCategory": "MultimediaApplication", "operatingSystem": "Web, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://basaofficial.github.io/#me"}}}, {"@type": "ListItem", "position": 5, "item": {"@type": "SoftwareApplication", "name": "bash-electro", "url": "https://basaofficial.github.io/bash-electro/", "description": "Planer elektroinstalacija i razvodnih ormara (Verteiler) za njemačko tržište.", "applicationCategory": "BusinessApplication", "operatingSystem": "Web, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://basaofficial.github.io/#me"}}}, {"@type": "ListItem", "position": 6, "item": {"@type": "SoftwareApplication", "name": "Bash Talk", "url": "https://basaofficial.github.io/bashtalk/", "description": "Offline walkie-talkie i chat bez mreže za Android.", "applicationCategory": "CommunicationApplication", "operatingSystem": "Web, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://basaofficial.github.io/#me"}}}, {"@type": "ListItem", "position": 7, "item": {"@type": "SoftwareApplication", "name": "Bash Fit", "url": "https://basaofficial.github.io/fit/", "description": "BMI i kalorijski kalkulator, sedmični plan ishrane i praćenje kilaže.", "applicationCategory": "HealthApplication", "operatingSystem": "Web, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://basaofficial.github.io/#me"}}}, {"@type": "ListItem", "position": 8, "item": {"@type": "SoftwareApplication", "name": "Bash Auto", "url": "https://basaofficial.github.io/#/p/auto", "description": "Dash ekran za Android Auto: muzika, YMusic, ex-YU radio, mini navigacija, cilj i radari.", "applicationCategory": "TravelApplication", "operatingSystem": "Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://basaofficial.github.io/#me"}}}]}]}
 </script>
@@ -37,13 +37,22 @@
 <div class="glow" id="glow"></div>
 <div class="vignette"></div>
 
-<header>
-  <a href="#/" class="logo" aria-label="bashlab"><span>~/<b>bash</b>lab</span><span class="cur"></span></a>
-  <div class="right">
-    <div class="lang" role="group" aria-label="Jezik / Sprache / Language">
-      <button data-l="bs">BS</button><button data-l="de">DE</button><button data-l="en">EN</button>
+<header id="hdr">
+  <div class="hdr container">
+    <a href="#/" class="logo" aria-label="bashlab"><span>~/<b>bash</b>lab</span><span class="cur"></span></a>
+    <nav class="nav" id="nav" aria-label="Navigacija">
+      <a href="#/projekti" data-nav="projekti" data-i="projects">Projekti</a>
+      <a href="#/biznis" data-nav="biznis" data-i="navBiz">Za biznis</a>
+      <a href="#/o-meni" data-nav="o-meni" data-i="about">O meni</a>
+      <a href="#/kontakt" data-nav="kontakt" data-i="contact">Kontakt</a>
+    </nav>
+    <div class="right">
+      <div class="lang" role="group" aria-label="Jezik / Sprache / Language">
+        <button data-l="bs">BS</button><button data-l="de">DE</button><button data-l="en">EN</button>
+      </div>
+      <button class="kbtn" id="kbtn" type="button" aria-label="Komande"><span aria-hidden="true">⌕</span> <span class="kl" data-i="search"></span><kbd>⌘K</kbd></button>
+      <button class="menu" id="menu" type="button" aria-label="Meni" aria-expanded="false" aria-controls="nav"><i></i></button>
     </div>
-    <button class="kbtn" id="kbtn" type="button" aria-label="Komande"><span aria-hidden="true">⌕</span> <span class="kl" data-i="search"></span><kbd>⌘K</kbd></button>
   </div>
 </header>
 
@@ -69,8 +78,7 @@
 </section>
 </main>
 
-<footer><span>© <span id="yr"></span> <b>bashlab</b> · basaofficial dev · made with &lt;/&gt; &amp; ☕</span><br><span style="font-size:12px;opacity:.75"><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz · Privatnost</a></span><br>
-  <button class="btn install" id="inst" type="button" style="margin:14px auto 0;padding:8px 14px;font-size:12px"></button></footer>
+<footer id="foot"><button class="btn install" id="inst" type="button"></button><span id="yr" hidden></span></footer>
 
 <dialog id="pal" aria-label="Komande">
   <div class="top"><span>root@bashlab:~$</span><input id="palq" autocomplete="off" spellcheck="false" aria-label="Komanda"></div>
@@ -82,6 +90,6 @@
 <div id="toast" role="status"></div>
 
 <script src="assets/projects.js?v=16"></script>
-<script src="assets/site.js?v=16"></script>
+<script src="assets/site.js?v=17"></script>
 </body>
 </html>
