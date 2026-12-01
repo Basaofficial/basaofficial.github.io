@@ -101,22 +101,6 @@ h1.hand .dev{background:linear-gradient(100deg,var(--g) 0%,#d8ff9e 30%,var(--g2)
 .hand-wrap svg{position:absolute;left:4%;right:4%;bottom:-6px;width:92%;height:24px;overflow:visible}
 .hand-wrap path{fill:none;stroke:var(--g);stroke-width:3;stroke-linecap:round;stroke-dasharray:900;stroke-dashoffset:900;animation:draw 1.6s 1.4s ease forwards;filter:drop-shadow(0 0 6px var(--g))}
 .reveal-hand{clip-path:inset(0 100% 0 0);animation:write 1.5s .2s cubic-bezier(.6,.1,.3,1) forwards}
-/* #bash logo u heru */
-h1.brand{margin:0;line-height:0;width:min(760px,86vw);position:relative}
-h1.brand img{width:100%;height:auto;display:block}
-h1.brand::before{content:"";position:absolute;inset:-18% -10%;z-index:-1;pointer-events:none;
-  background:radial-gradient(closest-side,rgba(60,200,30,.22),rgba(20,90,20,.08) 55%,transparent 75%);filter:blur(10px)}
-.brand-sub{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:6px;font-family:var(--mono);font-size:clamp(11px,1.6vw,14px);
-  letter-spacing:.55em;padding-left:.55em;color:#9aa69c}
-.brand-sub i{display:block;width:84px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--g),transparent);box-shadow:0 0 14px var(--g)}
-h1.brand.reveal{animation:brandIn 1.3s .15s var(--ease) both}
-.brand-sub.reveal{animation:up .9s .8s var(--ease) both}
-.brand-sub.reveal i{animation:lineIn 1s .9s var(--ease) both}
-@keyframes brandIn{from{opacity:0;transform:translateY(14px) scale(.96);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
-@keyframes lineIn{from{width:0}to{width:84px}}
-@media(prefers-reduced-motion:reduce){h1.brand.reveal,.brand-sub.reveal,.brand-sub.reveal i{animation:none}}
-/* logo u zaglavlju */
-.logo img{height:24px;width:auto;display:block}
 .hero .lead{font-size:clamp(16px,2.6vw,20px);font-weight:500;color:#dfe5e1;margin-top:26px;max-width:560px;line-height:1.5}
 .live{margin-top:12px;font-family:var(--mono);font-size:12px;color:var(--t2);display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .live b{color:var(--g);font-weight:600}
