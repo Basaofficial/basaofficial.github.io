@@ -151,6 +151,32 @@ window.PROJECTS = [
   }
 },
 {
+  id: "tonal", name: "Bash Tonal", tags: ["exe"], status: "live", isNew: true,
+  group: "apps", cat: "tools", icon: "music", c: ["#7c5cff", "#22d3a6"],
+  exe: "https://github.com/Basaofficial/basaofficial.github.io/releases/latest/download/BashTonal.exe",
+  code: "https://github.com/Basaofficial/basaofficial.github.io/tree/main/tonal",
+  gh: { repo: "Basaofficial/basaofficial.github.io", path: "tonal", release: true, tag: "tonal-" },
+  shots: ["tonal-1", "tonal-2", "tonal-3"], wide: true,
+  platform: "Windows 10/11",
+  t: {
+    bs: { sub: "Muzika s YouTubea i Spotifya",
+          short: "Skini cijele playliste s YouTubea i Spotifya u MP3 i slušaj ih kao na Spotifyju.",
+          long: "Zalijepiš link na YouTube, YouTube Music ili Spotify pjesmu, album ili playlistu, klikneš Skini sve i pjesme idu u MP3 sa omotom, nazivom i izvođačem. Svaka playlista ide u svoj folder, a ugrađeni plejer izgleda i radi kao Spotify.",
+          more: "Radi preko yt-dlp i ffmpeg, na istom principu kao ymusic i spotDL: sa Spotifya se uzme spisak pjesama, a svaka pjesma se nađe i skine s YouTubea. Pjesmu možeš poslušati i prije skidanja. Pri prvom pokretanju aplikacija sama skine potrebne alate, a kad YouTube nešto promijeni, jedan klik ažurira yt-dlp.",
+          feats: ["YouTube, YouTube Music i Spotify linkovi", "Cijele playliste i albumi jednim klikom", "MP3 320 kbps, M4A, OPUS ili FLAC", "Omot, naziv, izvođač i album u fajlu", "Svaka playlista u svom folderu", "Plejer: nasumično, ponavljanje, jačina", "Slušanje prije skidanja", "Do 6 pjesama istovremeno"] },
+    de: { sub: "Musik von YouTube und Spotify",
+          short: "Ganze Playlists von YouTube und Spotify als MP3 laden und wie bei Spotify hören.",
+          long: "Link zu einem YouTube-, YouTube-Music- oder Spotify-Song, -Album oder einer Playlist einfügen, auf Alle laden klicken und die Songs landen als MP3 mit Cover, Titel und Interpret auf der Platte. Jede Playlist bekommt ihren eigenen Ordner, und der eingebaute Player sieht aus und funktioniert wie Spotify.",
+          more: "Läuft mit yt-dlp und ffmpeg, nach demselben Prinzip wie ymusic und spotDL: Von Spotify kommt nur die Songliste, jeder Song wird dann auf YouTube gesucht und geladen. Songs lassen sich auch vor dem Download anhören. Beim ersten Start lädt die App die nötigen Tools selbst, und wenn YouTube etwas ändert, aktualisiert ein Klick yt-dlp.",
+          feats: ["Links von YouTube, YouTube Music und Spotify", "Ganze Playlists und Alben mit einem Klick", "MP3 320 kbps, M4A, OPUS oder FLAC", "Cover, Titel, Interpret und Album in der Datei", "Jede Playlist im eigenen Ordner", "Player: Zufall, Wiederholen, Lautstärke", "Vor dem Download reinhören", "Bis zu 6 Songs gleichzeitig"] },
+    en: { sub: "Music from YouTube and Spotify",
+          short: "Download whole playlists from YouTube and Spotify as MP3 and play them like on Spotify.",
+          long: "Paste a link to a YouTube, YouTube Music or Spotify song, album or playlist, click Download all and the songs are saved as MP3 with cover art, title and artist. Every playlist gets its own folder, and the built-in player looks and works like Spotify.",
+          more: "Runs on yt-dlp and ffmpeg, the same way ymusic and spotDL work: from Spotify it only takes the track list, then finds and downloads each song from YouTube. You can listen to a song before downloading it. On first start the app downloads the tools it needs, and when YouTube changes something, one click updates yt-dlp.",
+          feats: ["YouTube, YouTube Music and Spotify links", "Whole playlists and albums in one click", "MP3 320 kbps, M4A, OPUS or FLAC", "Cover, title, artist and album in the file", "Every playlist in its own folder", "Player: shuffle, repeat, volume", "Listen before you download", "Up to 6 songs at once"] }
+  }
+},
+{
   id: "spoj", name: "Bash Spoj", tags: ["web"], status: "live", isNew: true,
   group: "apps", cat: "prod", icon: "bolt", c: ["#7cff01", "#a25cff"],
   web: "spoj/",

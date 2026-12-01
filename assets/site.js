@@ -51,7 +51,7 @@ const UI = {
     cLang:'Jezik', cTop:'Na početak', cInst:'Instaliraj bashlab kao aplikaciju', cMail:'Kopiraj mail', cCoffee:'Buy me a coffee',
     installApp:'⤓ Instaliraj bashlab', installed:'✓ bashlab je instaliran', offline:'Offline si — prikazujem sačuvanu verziju.',
     activeP:'aktivnih projekata', firstLine:'prva linija koda', coffee:'kafa', inLab:'u labu', unknown:'nije poznato',
-    typed:['ls ./projekti → armory  igre  metar  zvucnik  electro  bashtalk  fit  deutsch  auto','./build --apk --web','echo "dobrodošli u bashlab"'] },
+    typed:['ls ./projekti → armory  igre  metar  zvucnik  tonal  electro  bashtalk  fit  deutsch  auto','./build --apk --web','echo "dobrodošli u bashlab"'] },
   de: { search:'suchen', projects:'Projekte', about:'Über mich', contact:'Kontakt', all:'alle', web:'web', apk:'apk', game:'spiele',
     lead:'Ich baue Apps, die ich selbst benutze — fürs Handy, fürs Gaming und für die Arbeit.', nproj:'Apps', napk:'APKs', updated:'aktualisiert',
     featured:'Empfohlen', newL:'Neu',
@@ -71,7 +71,7 @@ const UI = {
     cLang:'Sprache', cTop:'Nach oben', cInst:'bashlab als App installieren', cMail:'Mail kopieren', cCoffee:'Buy me a coffee',
     installApp:'⤓ bashlab installieren', installed:'✓ bashlab ist installiert', offline:'Du bist offline — zeige gespeicherte Version.',
     activeP:'aktive Projekte', firstLine:'erste Codezeile', coffee:'Kaffee', inLab:'im Lab', unknown:'unbekannt',
-    typed:['ls ./projekte → armory  igre  metar  zvucnik  electro  bashtalk  fit  deutsch  auto','./build --apk --web','echo "willkommen im bashlab"'] },
+    typed:['ls ./projekte → armory  igre  metar  zvucnik  tonal  electro  bashtalk  fit  deutsch  auto','./build --apk --web','echo "willkommen im bashlab"'] },
   en: { search:'search', projects:'Projects', about:'About', contact:'Contact', all:'all', web:'web', apk:'apk', game:'games',
     lead:'I build apps I actually use — for my phone, for gaming and for work.', nproj:'apps', napk:'APKs', updated:'updated',
     featured:'Featured', newL:'New',
@@ -91,7 +91,7 @@ const UI = {
     cLang:'Language', cTop:'Back to top', cInst:'Install bashlab as an app', cMail:'Copy mail', cCoffee:'Buy me a coffee',
     installApp:'⤓ Install bashlab', installed:'✓ bashlab is installed', offline:"You're offline — showing the saved version.",
     activeP:'active projects', firstLine:'first line of code', coffee:'coffee', inLab:'in the lab', unknown:'unknown',
-    typed:['ls ./projects → armory  igre  metar  zvucnik  electro  bashtalk  fit  deutsch  auto','./build --apk --web','echo "welcome to bashlab"'] }
+    typed:['ls ./projects → armory  igre  metar  zvucnik  tonal  electro  bashtalk  fit  deutsch  auto','./build --apk --web','echo "welcome to bashlab"'] }
 };
 Object.assign(UI.bs, { newsEy:'Novosti', newsH:'Iz laba', pinned:'Istaknuto', editedL:'izmijenjeno', allPosts:'Sve objave', liveL:'Uživo', liveFrom:'Poruka od basaofficial', updatedC:'Sadržaj je ažuriran', navBiz:'Za biznis', heroEy:'Web · Android · Igre', seeProj:'Pogledaj projekte', bizBtn:'Aplikacija za tvoju radnju',
   projSub:'Sve što sam napravio, složeno po vrsti. Otvori u pregledniku ili instaliraj na telefon.', fAllT:'Sve',
@@ -143,7 +143,8 @@ const IC = {
   ruler:'<path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7 12.5l2 2M9.8 9.7l1.4 1.4M12.5 7l2 2M15.3 4.2l1.4 1.4"/>',
   book:'<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20M9 7h7M9 11h5"/>',
   car:'<path d="M5 17h14v-5l-2-5H7l-2 5z"/><path d="M5 12h14"/><circle cx="8" cy="15" r="1.2" fill="currentColor"/><circle cx="16" cy="15" r="1.2" fill="currentColor"/><path d="M6 17v2M18 17v2"/>',
-  speaker:'<path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6a8 8 0 0 1 0 12"/>'
+  speaker:'<path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6a8 8 0 0 1 0 12"/>',
+  music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'
 };
 Object.assign(IC, {
   wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
@@ -184,7 +185,7 @@ async function info(p){
   const { repo, path, release } = p.gh;
   const [commits, rels] = await Promise.all([
     gh(`repos/${repo}/commits?per_page=6${path ? '&path=' + encodeURIComponent(path) : ''}`),
-    release ? gh(`repos/${repo}/releases?per_page=1`) : null
+    release ? gh(`repos/${repo}/releases?per_page=${p.gh.tag ? 20 : 1}`) : null
   ]);
   const out = { log: [], updated: null, version: null, size: null };
   if (Array.isArray(commits)) {
@@ -192,8 +193,9 @@ async function info(p){
       .filter(c => !/^merge /i.test(c.m));
     out.updated = out.log[0] && out.log[0].d;
   }
-  if (Array.isArray(rels) && rels[0]) {
-    const r = rels[0], a = (r.assets || []).find(x => /\.apk$/i.test(x.name));
+  const rel = Array.isArray(rels) && (p.gh.tag ? rels.find(r => r.tag_name.startsWith(p.gh.tag)) : rels[0]);
+  if (rel) {
+    const r = rel, a = (r.assets || []).find(x => /\.(apk|exe)$/i.test(x.name));
     out.version = r.name && /\d/.test(r.name) ? r.name : r.tag_name;
     if (a) { out.size = a.size; out.apkUrl = a.browser_download_url; }
     if (!out.updated || new Date(r.published_at) > new Date(out.updated)) out.updated = r.published_at;
@@ -212,6 +214,9 @@ function ago(iso){
 const mb = b => b ? (b / 1048576 >= 1 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB') : '';
 const abs = u => /^https?:/.test(u) ? u : SITE + u.replace(/^\.?\//, '');
 const isFile = u => /\.apk$/i.test(u);
+const exeBtn = (p, cls, label) => `<a class="btn ${cls}" href="${esc(p.exe)}" download data-exe="${p.id}" data-apk="${p.id}">${label}</a>`;
+/* .exe link uvijek pokazuje na najnoviji build iz GitHub Releasesa */
+async function fillExe(p){ if (!p.exe || !p.gh) return; const d = await info(p); if (d && d.apkUrl) $$(`[data-exe="${p.id}"]`).forEach(a => a.href = d.apkUrl); }
 
 /* ---------------- statistika (GoatCounter, bez kolačića) ---------------- */
 function count(path, title, event){
@@ -221,15 +226,17 @@ function count(path, title, event){
 /* ---------------- render: početna ---------------- */
 function webLabel(p){ return p.id === 'igre' ? t('play') : t('open'); }
 function mainAct(p){
-  if (p.status === 'soon' && !p.web && !p.apk) return `<span class="btn sm dis">${t('soon')}</span>`;
+  if (p.status === 'soon' && !p.web && !p.apk && !p.exe) return `<span class="btn sm dis">${t('soon')}</span>`;
   if (p.web) return `<a class="btn sm pri" href="${esc(p.web)}" ${/^https?:/.test(p.web) ? 'target="_blank" rel="noopener"' : ''}>${webLabel(p)}</a>`;
+  if (p.exe && !p.apk) return exeBtn(p, 'sm pri', t('get'));
   return `<a class="btn sm pri" href="${esc(p.apk)}" ${isFile(p.apk) ? 'download type="application/vnd.android.package-archive"' : 'target="_blank" rel="noopener"'} data-apk="${p.id}">${t('get')}</a>`;
 }
 function actions(p, small){
   const a = [];
   if (p.apk) a.push(`<a class="btn pri" href="${esc(p.apk)}" ${isFile(p.apk) ? `download type="application/vnd.android.package-archive"` : 'target="_blank" rel="noopener"'} data-apk="${p.id}">${I_DL}${t('get')} APK</a>`);
-  if (p.web) a.push(`<a class="btn ${p.apk ? '' : 'pri'}" href="${esc(p.web)}" ${/^https?:/.test(p.web) ? 'target="_blank" rel="noopener"' : ''}>${p.apk ? I_ARR : I_PLAY}${webLabel(p)}${p.apk && p.id === 'armory' ? ' (demo)' : ''}</a>`);
-  if (!p.apk && !p.web) a.push(`<span class="btn dis">${t('apkSoon')}</span>`, `<a class="btn" href="#/kontakt">${t('tellMe')}</a>`);
+  if (p.exe) a.push(exeBtn(p, p.apk ? '' : 'pri', `${I_DL}${t('get')} .exe`));
+  if (p.web) a.push(`<a class="btn ${p.apk || p.exe ? '' : 'pri'}" href="${esc(p.web)}" ${/^https?:/.test(p.web) ? 'target="_blank" rel="noopener"' : ''}>${p.apk ? I_ARR : I_PLAY}${webLabel(p)}${p.apk && p.id === 'armory' ? ' (demo)' : ''}</a>`);
+  if (!p.apk && !p.web && !p.exe) a.push(`<span class="btn dis">${t('apkSoon')}</span>`, `<a class="btn" href="#/kontakt">${t('tellMe')}</a>`);
   if (small) a.push(`<a class="btn" href="#/p/${p.id}">${t('details')}</a>`);
   else {
     if (p.alt) a.push(`<a class="btn" href="${esc(p.alt.href)}">${esc(p.alt.label[L] || p.alt.label.bs)}</a>`);
@@ -243,7 +250,7 @@ function tileHtml(p, i){
   return `<article class="tile rv" data-id="${p.id}" tabindex="0" role="link" aria-label="${esc(p.name)}" style="--i:${i % 8};--c1:${p.c[0]};--c2:${p.c[1]}">
     <div class="tile-top">${appIc(p)}<div class="tt"><h3${p.featured ? '' : ` style="view-transition-name:title-${p.id}"`}>${esc(p.name)}</h3><div class="tsub">${esc(x.sub)}</div></div>${soon ? `<span class="badge soon">beta</span>` : p.isNew ? `<span class="badge new">${t('newL')}</span>` : ''}</div>
     <p>${esc(x.short)}</p>
-    <div class="tile-bot"><span class="tcat">${esc(catName(p))}${p.apk ? ' · APK' : ''}</span>${mainAct(p)}</div>
+    <div class="tile-bot"><span class="tcat">${esc(catName(p))}${p.apk ? ' · APK' : p.exe ? ' · Windows' : ''}</span>${mainAct(p)}</div>
   </article>`;
 }
 function groupHtml(key, list, sub){
@@ -448,8 +455,8 @@ function askFor(name){
 /* ---------------- render: stranica projekta (App Store) ---------------- */
 function projectHtml(p){
   const x = pt(p), target = p.apk || p.web; p.platform = p.platform || 'Web';
-  const gal = p.shots.length ? `<div class="gal" role="list">${p.shots.map((s, i) =>
-      `<button type="button" role="listitem" data-lb="${i}" aria-label="${esc(p.name)} ${i + 1}"><img src="${esc(shotSrc(s))}" alt="${esc(p.name)} ${i + 1}" ${i === 0 ? `style="view-transition-name:shot-${p.id}" fetchpriority="high"` : 'loading="lazy"'} width="600" height="1298" decoding="async"></button>`).join('')}</div>`
+  const gal = p.shots.length ? `<div class="gal${p.wide ? ' wide' : ''}" role="list">${p.shots.map((s, i) =>
+      `<button type="button" role="listitem" data-lb="${i}" aria-label="${esc(p.name)} ${i + 1}"><img src="${esc(shotSrc(s))}" alt="${esc(p.name)} ${i + 1}" ${i === 0 ? `style="view-transition-name:shot-${p.id}" fetchpriority="high"` : 'loading="lazy"'} ${p.wide ? 'width="1920" height="1200"' : 'width="600" height="1298"'} decoding="async"></button>`).join('')}</div>`
     : `<div class="gal"><div class="ghost" style="--c1:${p.c[0]};--c2:${p.c[1]};view-transition-name:shot-${p.id}">${svg(p.icon, 1.2)}</div></div>`;
   const cell = (lbl, val, sub, attr = '') => `<div class="cell"><small>${lbl}</small><b ${attr}>${val}</b><span>${sub}</span></div>`;
   const row = (lbl, val, attr = '') => `<div class="irow"><dt>${lbl}</dt><dd ${attr}>${val}</dd></div>`;
@@ -463,7 +470,7 @@ function projectHtml(p){
     <div class="istrip">
       ${cell(t('cat'), `<span class="mini">${svg(p.icon, 2)}</span>`, esc(catName(p)))}
       ${p.gh ? cell(t('version'), '…', p.status === 'soon' ? 'beta' : 'live', `data-ver="${p.id}"`) : cell(t('version'), '—', t('soon'))}
-      ${p.gh && p.gh.release ? cell(t('size'), '…', 'APK', `data-size="${p.id}"`) : ''}
+      ${p.gh && p.gh.release ? cell(t('size'), '…', p.exe && !p.apk ? '.exe' : 'APK', `data-size="${p.id}"`) : ''}
       ${cell(t('platform'), esc(p.platform.split(' · ')[0]), (esc(p.platform.split(' · ').slice(1).join(' · ')) || '&nbsp;'))}
       ${cell(t('price'), t('free'), p.code ? 'open source' : 'bashlab')}
       ${p.gh ? cell(t('updated'), '…', 'GitHub', `data-upd2="${p.id}"`) : ''}
@@ -575,6 +582,7 @@ function openProject(id){ lastHomeScroll = scrollY; location.hash = '#/p/' + id;
 /* ---------------- punjenje podacima ---------------- */
 async function fillHome(){
   P.forEach(async p => {
+    fillExe(p);
     const d = await info(p);
     $$(`[data-ver="${p.id}"]`).forEach(v => { if (d && d.version) v.textContent = d.version; });
   });
@@ -592,6 +600,7 @@ async function fillProject(p){
   put('data-ver', d && d.version);
   put('data-upd2', d && d.updated && ago(d.updated));
   put('data-size', d && d.size && mb(d.size));
+  if (d && d.apkUrl && p.exe) $$(`[data-exe="${p.id}"]`).forEach(a => a.href = d.apkUrl);
   const log = $('#log');
   if (log) log.innerHTML = d && d.log.length ? d.log.slice(0, 5).map(c => {
       const vm = c.m.match(/^(v?\d+\.\d+(?:\.\d+)?)[:\s–-]+(.*)$/);
