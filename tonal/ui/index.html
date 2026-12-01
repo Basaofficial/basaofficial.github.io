@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bash Tonal</title>
+<link rel="icon" href="/icon.png">
+<style>
+:root{
+  --bg:#0a0a0f; --side:#000; --panel:#121218; --panel2:#1a1a22; --hover:#23232d;
+  --line:#2a2a35; --txt:#f2f2f5; --mut:#9a9aab; --acc:#7c5cff; --acc2:#22d3a6; --hot:#ff5470;
+  --r:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--txt);font:14px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow:hidden;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 12px;outline:none}
+input:focus,select:focus{border-color:var(--acc)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#33333f;border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-track{background:transparent}
+svg{width:20px;height:20px;fill:currentColor;flex-shrink:0}
+
+.app{display:grid;grid-template-columns:240px 1fr;grid-template-rows:1fr 88px;height:100vh;gap:8px;padding:8px}
+aside{grid-row:1;background:var(--panel);border-radius:var(--r);display:flex;flex-direction:column;overflow:hidden}
+main{grid-row:1;background:linear-gradient(180deg,#1c1830 0,var(--panel) 280px);border-radius:var(--r);overflow:auto;position:relative}
+footer{grid-column:1/3;display:grid;grid-template-columns:1fr 1.4fr 1fr;align-items:center;padding:0 12px;gap:16px}
+
+.logo{display:flex;align-items:center;gap:10px;padding:18px 18px 14px;font-weight:800;font-size:18px;letter-spacing:.3px}
+.logo i{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center}
+.logo i svg{width:18px;height:18px;fill:#fff}
+.nav button{display:flex;align-items:center;gap:14px;width:100%;padding:10px 18px;color:var(--mut);font-weight:600;text-align:left}
+.nav button:hover{color:var(--txt)}
+.nav button.on{color:var(--txt)}
+.nav .badge{margin-left:auto;background:var(--acc);color:#fff;border-radius:20px;font-size:11px;padding:1px 8px}
+.sec{padding:16px 18px 6px;color:var(--mut);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;display:flex;align-items:center}
+.pls{flex:1;overflow:auto;padding:0 8px 10px}
+.pl{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:8px;width:100%;text-align:left}
+.pl:hover{background:var(--hover)}.pl.on{background:var(--panel2)}
+.pl .cv{width:40px;height:40px;border-radius:6px}
+.pl b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl small{color:var(--mut)}
+.cv{background:linear-gradient(135deg,#3b2f7a,#1b5e57);background-size:cover;background-position:center;flex-shrink:0;display:grid;place-items:center;color:#fff8}
+.cv svg{width:45%;height:45%}
+
+.view{padding:24px 28px 40px;display:none}.view.on{display:block}
+h1{font-size:30px;font-weight:800;margin-bottom:6px}
+.sub{color:var(--mut)}
+.searchbar{display:flex;gap:10px;margin:20px 0 8px}
+.searchbar input{flex:1;padding:14px 18px;font-size:15px;border-radius:30px;background:#24242e}
+.btn{background:var(--acc);color:#fff;font-weight:700;padding:10px 20px;border-radius:30px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn:hover{filter:brightness(1.12)}.btn:disabled{opacity:.5;cursor:default}
+.btn.g{background:var(--acc2);color:#04221b}
+.btn.o{background:transparent;border:1px solid var(--line);color:var(--txt)}
+.btn.sm{padding:6px 14px;font-size:13px}
+.hint{color:var(--mut);font-size:13px;margin-top:6px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{background:var(--panel2);border:1px solid var(--line);padding:6px 12px;border-radius:20px;font-size:12px;color:var(--mut)}
+
+.head{display:flex;gap:22px;align-items:flex-end;margin:22px 0 20px}
+.head .cv{width:170px;height:170px;border-radius:8px;box-shadow:0 10px 40px #0008}
+.head h2{font-size:34px;font-weight:800;line-height:1.1;margin:6px 0}
+.head .k{font-size:12px;font-weight:700;text-transform:uppercase;color:var(--mut)}
+.head .acts{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.head .acts input{width:240px;padding:8px 12px}
+
+.list{width:100%}
+.row{display:grid;grid-template-columns:36px 1fr 1fr 60px 92px;align-items:center;gap:12px;padding:6px 12px;border-radius:8px}
+.row.h{color:var(--mut);font-size:12px;border-bottom:1px solid var(--line);border-radius:0;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px}
+.row:not(.h):hover{background:var(--hover)}
+.row.playing .t b{color:var(--acc2)}
+.row .n{color:var(--mut);text-align:right;font-variant-numeric:tabular-nums;position:relative}
+.row .n button{display:none;position:absolute;right:-4px;top:-10px}
+.row:hover .n span{visibility:hidden}.row:hover .n button{display:block}
+.row .t{display:flex;align-items:center;gap:12px;min-width:0}
+.row .t .cv{width:40px;height:40px;border-radius:4px}
+.row .t b,.row .t small,.row .al{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t b{font-weight:600}.row .t small,.row .al,.row .d{color:var(--mut)}
+.row .d{text-align:right;font-variant-numeric:tabular-nums}
+.row .a{display:flex;justify-content:flex-end;gap:2px;opacity:.0}
+.row:hover .a,.row .a.keep{opacity:1}
+.ib{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--mut)}
+.ib:hover{color:var(--txt);background:#ffffff14}
+.ib.ok{color:var(--acc2)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px;margin-top:16px}
+.card{background:var(--panel2);padding:12px;border-radius:10px;text-align:left;transition:.15s}
+.card:hover{background:var(--hover)}
+.card .cv{width:100%;aspect-ratio:1;border-radius:6px;margin-bottom:10px}
+.card b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card small{color:var(--mut)}
+
+.job{display:grid;grid-template-columns:48px 1fr 220px 120px;gap:14px;align-items:center;padding:10px 12px;border-radius:8px}
+.job:hover{background:var(--hover)}
+.job .cv{width:48px;height:48px;border-radius:6px}
+.job b,.job small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.job small{color:var(--mut)}
+.bar{height:6px;background:#ffffff18;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0;transition:width .3s}
+.st{font-size:12px;color:var(--mut);margin-top:4px}
+.st.err{color:var(--hot);white-space:normal}
+.st.ok{color:var(--acc2)}
+
+.setrow{display:grid;grid-template-columns:240px 1fr;gap:20px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.setrow p{color:var(--mut);font-size:12px;margin-top:3px}
+.setrow .ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.setrow input[type=text]{flex:1;min-width:260px}
+
+.banner{background:linear-gradient(135deg,#2a2060,#14423a);border:1px solid #ffffff1c;border-radius:12px;padding:18px 20px;margin:18px 0;display:flex;gap:18px;align-items:center}
+.banner b{font-size:16px}.banner p{color:#d6d6e6;font-size:13px;margin-top:4px}
+.banner .bar{margin-top:10px;width:320px}
+
+.empty{color:var(--mut);text-align:center;padding:60px 20px}
+.empty svg{width:56px;height:56px;opacity:.4;margin-bottom:12px}
+.spin{width:22px;height:22px;border:3px solid #ffffff22;border-top-color:var(--acc2);border-radius:50%;animation:sp .8s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes sp{to{transform:rotate(1turn)}}
+.loading{display:flex;gap:12px;align-items:center;color:var(--mut);padding:30px 4px}
+
+/* player */
+.np{display:flex;align-items:center;gap:14px;min-width:0}
+.np .cv{width:58px;height:58px;border-radius:6px}
+.np b,.np small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np small{color:var(--mut);font-size:12px}
+.np .live{font-size:10px;font-weight:800;color:var(--acc2);letter-spacing:.6px}
+.ctr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.ctr .b{display:flex;align-items:center;gap:14px}
+.ctr .ib.on{color:var(--acc2)}
+.play{width:38px;height:38px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center}
+.play:hover{transform:scale(1.06)}
+.seek{display:flex;align-items:center;gap:10px;width:100%;max-width:620px;font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
+.seek span{width:40px;text-align:center}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:4px;padding:0;border:0;border-radius:4px;background:linear-gradient(90deg,#fff var(--p,0%),#4d4d5a var(--p,0%));cursor:pointer}
+input[type=range]:hover{background:linear-gradient(90deg,var(--acc2) var(--p,0%),#4d4d5a var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;opacity:0}
+input[type=range]:hover::-webkit-slider-thumb{opacity:1}
+.vol{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.vol input{max-width:120px}
+
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(20px);background:#fff;color:#000;padding:10px 18px;border-radius:8px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:70vw}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.toast.err{background:var(--hot);color:#fff}
+@media (max-width:900px){.app{grid-template-columns:76px 1fr}.logo span,.nav button span,.sec,.pl div,.nav .badge{display:none}.row{grid-template-columns:30px 1fr 60px 80px}.row .al{display:none}.job{grid-template-columns:48px 1fr 120px}.job>div:last-child{display:none}}
+</style>
+</head>
+<body>
+<svg style="display:none">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></symbol>
+  <symbol id="i-lib" viewBox="0 0 24 24"><path d="M4 3h2v18H4zm5 0h2v18H9zm5.3.7 1.9-.6 5.2 17.2-1.9.6z"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M11 3h2v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM4 19h16v2H4z"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.2 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 4v11.3A3.5 3.5 0 1 0 11 18V8h8v7.3A3.5 3.5 0 1 0 21 18V4z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 4v16l10-8zm11 0h3v16h-3z"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 4v16L9 12zM5 4h3v16H5z"/></symbol>
+  <symbol id="i-shuf" viewBox="0 0 24 24"><path d="M16 3h5v5l-1.8-1.8-4.4 4.4-1.4-1.4 4.4-4.4zM3 5.4 4.4 4 20 19.6 18.6 21zM14.6 13l1.4-1.4 3.2 3.2L21 13v5h-5l1.8-1.8z"/></symbol>
+  <symbol id="i-rep" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm18.3-.3-1.4-1.4L17 10.2l-2.9-2.9-1.4 1.4 2.9 2.9-2.9 2.9 1.4 1.4 2.9-2.9 2.9 2.9 1.4-1.4-2.9-2.9z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m9 16.2-4.2-4.2-1.4 1.4L9 19 21 7l-1.4-1.4z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4zm-3 6h12l-1 12H7z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 5h7l2 2h9v12H3z"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 1 7.7 6h-2.1A6 6 0 1 0 18 14h2a8 8 0 1 1-8-10zm5 0h4v4z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></symbol>
+</svg>
+
+<div class="app">
+  <aside>
+    <div class="logo"><i><svg><use href="#i-note"/></svg></i><span>Bash Tonal</span></div>
+    <nav class="nav">
+      <button data-v="search" class="on"><svg><use href="#i-search"/></svg><span>Traži i skini</span></button>
+      <button data-v="lib"><svg><use href="#i-lib"/></svg><span>Biblioteka</span></button>
+      <button data-v="jobs"><svg><use href="#i-dl"/></svg><span>Preuzimanja</span><em class="badge" id="jobBadge" hidden></em></button>
+      <button data-v="set"><svg><use href="#i-set"/></svg><span>Postavke</span></button>
+    </nav>
+    <div class="sec">Playliste</div>
+    <div class="pls" id="plList"></div>
+  </aside>
+
+  <main id="main">
+    <!-- TRAŽI -->
+    <section class="view on" id="v-search">
+      <h1>Traži i skini</h1>
+      <div class="sub">Zalijepi link s YouTubea, YouTube Musica ili Spotifya (pjesma, album, playlista) ili ukucaj naziv pjesme.</div>
+      <div id="toolsBanner"></div>
+      <form class="searchbar" id="searchForm">
+        <input id="q" placeholder="https://open.spotify.com/playlist/…  ili  Dua Lipa Houdini" autocomplete="off" spellcheck="false">
+        <button class="btn" type="submit"><svg><use href="#i-search"/></svg>Traži</button>
+      </form>
+      <div class="chips">
+        <span class="chip">YouTube video / playlista</span><span class="chip">YouTube Music album / playlista</span>
+        <span class="chip">Spotify pjesma / album / playlista</span><span class="chip">Pretraga po nazivu</span>
+      </div>
+      <div id="result"></div>
+    </section>
+
+    <!-- BIBLIOTEKA -->
+    <section class="view" id="v-lib">
+      <div id="libHead"></div>
+      <div id="libList"></div>
+    </section>
+
+    <!-- PREUZIMANJA -->
+    <section class="view" id="v-jobs">
+      <div style="display:flex;align-items:center;gap:12px">
+        <h1 style="flex:1">Preuzimanja</h1>
+        <button class="btn o sm" id="clearDone">Očisti završene</button>
+        <button class="btn o sm" id="openRoot"><svg><use href="#i-folder"/></svg>Otvori folder</button>
+      </div>
+      <div class="sub" id="jobSum"></div>
+      <div id="jobList" style="margin-top:16px"></div>
+    </section>
+
+    <!-- POSTAVKE -->
+    <section class="view" id="v-set">
+      <h1>Postavke</h1>
+      <div class="sub" id="verTxt"></div>
+      <div style="margin-top:14px">
+        <div class="setrow"><div><b>Folder za muziku</b><p>Svaka playlista ide u svoj podfolder.</p></div>
+          <div class="ctl"><input type="text" id="sDir"><button class="btn o sm" id="pickDir">Odaberi…</button><button class="btn o sm" id="saveDir">Spremi</button></div></div>
+        <div class="setrow"><div><b>Format</b><p>MP3 radi svugdje. M4A i OPUS su bez ponovnog kodiranja kvalitetniji za istu veličinu.</p></div>
+          <div class="ctl"><select id="sFmt"><option value="mp3">MP3</option><option value="m4a">M4A (AAC)</option><option value="opus">OPUS</option><option value="flac">FLAC</option></select>
+          <select id="sQ"><option value="320">320 kbps</option><option value="256">256 kbps</option><option value="192">192 kbps</option><option value="128">128 kbps</option></select></div></div>
+        <div class="setrow"><div><b>Istovremeno skidanje</b><p>Koliko pjesama se skida u isto vrijeme.</p></div>
+          <div class="ctl"><select id="sPar"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div></div>
+        <div class="setrow"><div><b>YouTube kolačići</b><p>Ako YouTube traži "Sign in to confirm you're not a bot", odaberi preglednik u kojem si prijavljen na YouTube. Chrome i Edge moraju biti zatvoreni dok se skida, Firefox ne mora.</p></div>
+          <div class="ctl"><select id="sCk"><option value="">Bez kolačića</option><option value="firefox">Firefox</option><option value="chrome">Chrome</option><option value="edge">Edge</option><option value="brave">Brave</option><option value="opera">Opera</option></select></div></div>
+        <div class="setrow"><div><b>Alati</b><p>yt-dlp skida, ffmpeg pretvara u MP3, deno treba yt-dlp-u za YouTube.</p></div>
+          <div class="ctl" id="toolsCtl"></div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="np" id="np"></div>
+    <div class="ctr">
+      <div class="b">
+        <button class="ib" id="bShuf" title="Nasumično"><svg><use href="#i-shuf"/></svg></button>
+        <button class="ib" id="bPrev" title="Prethodna"><svg><use href="#i-prev"/></svg></button>
+        <button class="play" id="bPlay" title="Pusti / pauza (razmak)"><svg><use href="#i-play"/></svg></button>
+        <button class="ib" id="bNext" title="Sljedeća"><svg><use href="#i-next"/></svg></button>
+        <button class="ib" id="bRep" title="Ponavljanje"><svg><use href="#i-rep"/></svg></button>
+      </div>
+      <div class="seek"><span id="tCur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0"><span id="tDur">0:00</span></div>
+    </div>
+    <div class="vol"><button class="ib" id="bMute"><svg><use href="#i-vol"/></svg></button><input type="range" id="vol" min="0" max="100" value="80"></div>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+<audio id="au" preload="auto"></audio>
+
+<script>
+const TOKEN = new URLSearchParams(location.search).get('t') || '';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pj = n => n + ' ' + (n%10===1&&n%100!==11?'pjesma':(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?'pjesme':'pjesama');
+const ico = n => `<svg><use href="#i-${n}"/></svg>`;
+const cover = (url, cls='cv') => `<div class="${cls}" ${url?`style="background-image:url('${esc(url)}')"`:''}>${url?'':ico('note')}</div>`;
+
+async function api(m, body={}) {
+  const r = await fetch('/api/' + m, {method:'POST', headers:{'Content-Type':'application/json','X-Token':TOKEN}, body:JSON.stringify(body)});
+  const j = await r.json().catch(() => ({error:'Greška u komunikaciji'}));
+  if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+  return j;
+}
+let toastT;
+function toast(msg, err) { const t=$('toast'); t.textContent=msg; t.className='toast on'+(err?' err':''); clearTimeout(toastT); toastT=setTimeout(()=>t.className='toast',err?5000:2400); }
+
+let S = {settings:{}, tools:{}};
+let LIB = {tracks:[], playlists:[]};
+let RESULT = null;
+let JOBS = [];
+let libFilter = null; // null = sve, '' = bez playliste, 'ime' = playlista
+
+/* ---------- navigacija ---------- */
+function show(v) {
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  document.querySelectorAll('.pl').forEach(b => b.classList.toggle('on', v === 'lib' && b.dataset.pl === String(libFilter)));
+  $('main').scrollTop = 0;
+  if (v === 'lib') loadLib();
+}
+document.querySelectorAll('.nav button').forEach(b => b.onclick = () => { if (b.dataset.v==='lib') libFilter=null; show(b.dataset.v); });
+
+/* ---------- stanje i alati ---------- */
+async function loadState() {
+  S = await api('state');
+  const s = S.settings;
+  $('sDir').value = s.music_dir; $('sFmt').value = s.format; $('sQ').value = s.quality; $('sPar').value = s.parallel; $('sCk').value = s.cookies_browser;
+  $('sQ').style.display = s.format === 'mp3' ? '' : 'none';
+  $('vol').value = Math.round((s.volume ?? .8) * 100); au.volume = s.volume ?? .8; volUI();
+  $('verTxt').textContent = 'Verzija ' + S.version;
+  renderTools(S.tools, S.tools_job);
+}
+function renderTools(tools, tj) {
+  const ready = tools['yt-dlp'] && tools['ffmpeg'];
+  const names = Object.entries(tools).map(([k,v]) => `<span class="chip" style="color:${v?'var(--acc2)':'var(--hot)'}">${v?'✓':'✗'} ${k}</span>`).join('');
+  let btns = '';
+  if (S.windows) btns = (!ready || !tools.deno) ? `<button class="btn sm" onclick="installTools()">Instaliraj alate</button>` : `<button class="btn o sm" onclick="updYt(this)">Ažuriraj yt-dlp</button>`;
+  $('toolsCtl').innerHTML = names + btns;
+  let b = '';
+  if (tj.running) b = `<div class="banner"><span class="spin"></span><div><b>${esc(tj.step)}…</b><p>Ovo se radi samo prvi put.</p><div class="bar"><i style="width:${tj.pct}%"></i></div></div></div>`;
+  else if (!ready || (S.windows && !tools.deno)) b = `<div class="banner"><div style="flex:1"><b>Prvo pokretanje: treba skinuti alate (~110 MB)</b><p>${tj.error ? '<span style="color:#ffb3c0">Greška: '+esc(tj.error)+'</span>' : 'yt-dlp, ffmpeg i deno se spremaju u folder aplikacije. Ovo se radi samo jednom.'}</p></div>${S.windows?'<button class="btn g" onclick="installTools()">'+ico('dl')+'Instaliraj alate</button>':''}</div>`;
+  $('toolsBanner').innerHTML = b;
+  S.tools = tools; S.tools_job = tj;
+}
+async function installTools() { await api('install_tools'); toast('Skidam alate…'); }
+async function updYt(btn) { btn.disabled = true; btn.textContent = 'Ažuriram…'; try { const r = await api('update_ytdlp'); toast(r.msg); } catch(e) { toast(e.message, 1); } btn.disabled = false; btn.textContent = 'Ažuriraj yt-dlp'; }
+
+async function setS(obj) { try { const r = await api('settings', obj); S.settings = r.settings; } catch(e) { toast(e.message, 1); } }
+$('sFmt').onchange = e => { setS({format:e.target.value}); $('sQ').style.display = e.target.value==='mp3'?'':'none'; };
+$('sQ').onchange = e => setS({quality:e.target.value});
+$('sPar').onchange = e => setS({parallel:+e.target.value});
+$('sCk').onchange = e => setS({cookies_browser:e.target.value});
+$('saveDir').onclick = async () => { await setS({music_dir:$('sDir').value.trim()}); toast('Folder spremljen'); refreshPl(); };
+$('pickDir').onclick = async () => { try { const r = await api('pick_folder'); S.settings=r.settings; $('sDir').value = r.settings.music_dir; refreshPl(); } catch(e) { toast(e.message,1); } };
+$('openRoot').onclick = () => api('open_folder').catch(e => toast(e.message,1));
+
+/* ---------- pretraga ---------- */
+$('searchForm').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('q').value.trim(); if (!q) return;
+  $('result').innerHTML = `<div class="loading"><span class="spin"></span>${/spotify/.test(q)?'Čitam Spotify…':/^https?:/.test(q)?'Čitam link… (velike playliste traju malo duže)':'Tražim na YouTubeu…'}</div>`;
+  try { RESULT = await api('resolve', {q}); renderResult(); }
+  catch(err) { $('result').innerHTML = `<div class="empty">${ico('search')}<div>${esc(err.message)}</div></div>`; }
+};
+function trackRows(list, opts) {
+  if (!list.length) return `<div class="empty">${ico('note')}<div>${opts.empty||'Nema pjesama'}</div></div>`;
+  return `<div class="list"><div class="row h"><div class="n">#</div><div>Naziv</div><div class="al">${opts.col||'Album'}</div><div class="d">⏱</div><div></div></div>` +
+    list.map((t,i) => `<div class="row" data-i="${i}" data-key="${esc(t.key)}">
+      <div class="n"><span>${i+1}</span><button class="ib" data-act="play">${ico('play')}</button></div>
+      <div class="t">${cover(t.thumb)}<div style="min-width:0"><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div></div>
+      <div class="al">${esc(opts.colVal ? opts.colVal(t) : (t.album||''))}</div><div class="d">${esc(t.duration||'')}</div>
+      <div class="a">${opts.actions(t,i)}</div></div>`).join('') + '</div>';
+}
+function inLib(t) { return LIB.tracks.some(x => x.title.toLowerCase()===t.title.toLowerCase() && (!t.artist || x.artist.toLowerCase()===t.artist.toLowerCase())); }
+function jobFor(t) { return JOBS.find(j => j.source === t.source && j.status !== 'greška'); }
+function renderResult() {
+  const R = RESULT, isList = R.tracks.length > 1 && R.kind !== 'search';
+  const kindTxt = {search:'Pretraga','youtube-playlist':'YouTube playlista','youtube-video':'YouTube','spotify-playlist':'Spotify playlista','spotify-album':'Spotify album','spotify-track':'Spotify pjesma'}[R.kind] || '';
+  const defName = R.kind === 'search' ? '' : (R.kind.endsWith('track') || R.kind==='youtube-video' ? '' : R.title);
+  $('result').innerHTML = `<div class="head">${cover(R.cover || (R.tracks[0]||{}).thumb)}<div style="min-width:0">
+      <div class="k">${kindTxt}</div><h2>${esc(R.title)}</h2><div class="sub">${esc(R.subtitle||'')}${R.subtitle?' · ':''}${pj(R.tracks.length)}</div>
+      ${R.note?`<div class="hint">${esc(R.note)}</div>`:''}
+      <div class="acts">${R.kind!=='search'?`<button class="btn g" id="dlAll">${ico('dl')}Skini ${isList?'sve ('+R.tracks.length+')':'pjesmu'}</button>
+        <input id="plName" placeholder="Playlista (folder) — prazno = bez" value="${esc(defName)}" title="U koji folder/playlistu da spremim">`:''}
+        <button class="btn o" id="playAll">${ico('play')}Slušaj</button></div></div></div>
+    <div id="resRows"></div>`;
+  renderResRows();
+  if ($('dlAll')) $('dlAll').onclick = () => download(R.tracks, $('plName').value.trim());
+  $('playAll').onclick = () => playList(R.tracks.map(streamItem), 0);
+}
+function renderResRows() {
+  if (!RESULT || !$('resRows')) return;
+  $('resRows').innerHTML = trackRows(RESULT.tracks, {col: RESULT.kind.startsWith('spotify')?'Album':'Izvor', colVal: t => t.album || (t.spotify?'':'YouTube'),
+    actions: t => { const j = jobFor(t); const has = inLib(t);
+      if (has || (j && (j.status==='gotovo'||j.status==='postoji'))) return `<button class="ib ok keep" title="U biblioteci">${ico('check')}</button>`;
+      if (j) return `<span class="st keep" style="padding-right:8px">${j.status==='skida'?Math.round(j.pct)+'%':esc(j.status)}</span>`;
+      return `<button class="ib" data-act="dl" title="Skini">${ico('dl')}</button>`; }});
+  bindRows($('resRows'), RESULT.tracks, (t,i,act) => {
+    if (act === 'dl') download([t], ($('plName')||{}).value?.trim() || '');
+    else playList(RESULT.tracks.map(streamItem), i);
+  });
+}
+function bindRows(root, list, fn) {
+  root.querySelectorAll('.row[data-i]').forEach(r => {
+    const i = +r.dataset.i;
+    r.ondblclick = () => fn(list[i], i, 'play');
+    r.querySelectorAll('[data-act]').forEach(b => b.onclick = ev => { ev.stopPropagation(); fn(list[i], i, b.dataset.act); });
+  });
+  markPlaying();
+}
+async function download(tracks, playlist) {
+  if (!S.tools['yt-dlp'] || !S.tools['ffmpeg']) { toast('Prvo instaliraj alate (gore na ekranu)', 1); return; }
+  try { await api('download', {tracks, playlist}); toast(`Dodano u preuzimanja: ${pj(tracks.length)}`); pollJobs(); }
+  catch(e) { toast(e.message, 1); }
+}
+const streamItem = t => ({key:t.key, title:t.title, artist:t.artist, thumb:t.thumb, source:t.source, stream:true});
+
+/* ---------- biblioteka ---------- */
+async function loadLib() {
+  try { LIB = await api('library'); } catch(e) { toast(e.message, 1); return; }
+  renderPl(); if ($('v-lib').classList.contains('on')) renderLib();
+  if (RESULT) renderResRows();
+}
+const refreshPl = loadLib;
+function renderPl() {
+  const loose = LIB.tracks.filter(t => !t.playlist).length;
+  $('plList').innerHTML = `<button class="pl" data-pl="null"><div class="cv" style="background:linear-gradient(135deg,#5b3df5,#9fe8d8)">${ico('note')}</div><div style="min-width:0"><b>Sve pjesme</b><small>${pj(LIB.tracks.length)}</small></div></button>` +
+    (loose && LIB.playlists.length ? `<button class="pl" data-pl=""><div class="cv">${ico('note')}</div><div style="min-width:0"><b>Pojedinačne</b><small>${pj(loose)}</small></div></button>` : '') +
+    LIB.playlists.map(p => `<button class="pl" data-pl="${esc(p.name)}">${cover(p.cover)}<div style="min-width:0"><b>${esc(p.name)}</b><small>Playlista · ${p.count}</small></div></button>`).join('');
+  $('plList').querySelectorAll('.pl').forEach(b => b.onclick = () => { libFilter = b.dataset.pl === 'null' ? null : b.dataset.pl; show('lib'); });
+  document.querySelectorAll('.pl').forEach(b => b.classList.toggle('on', $('v-lib').classList.contains('on') && b.dataset.pl === String(libFilter)));
+}
+function libTracks() { return libFilter === null ? LIB.tracks : LIB.tracks.filter(t => t.playlist === libFilter); }
+function renderLib() {
+  const list = libTracks();
+  const name = libFilter === null ? 'Sve pjesme' : libFilter === '' ? 'Pojedinačne pjesme' : libFilter;
+  const pl = LIB.playlists.find(p => p.name === libFilter);
+  $('libHead').innerHTML = `<div class="head">${libFilter===null?`<div class="cv" style="background:linear-gradient(135deg,#5b3df5,#9fe8d8)">${ico('note')}</div>`:cover(pl&&pl.cover)}<div>
+    <div class="k">${libFilter===null?'Biblioteka':'Playlista'}</div><h2>${esc(name)}</h2><div class="sub">${pj(list.length)} · ${esc(LIB.root)}</div>
+    <div class="acts"><button class="btn g" id="lPlay" ${list.length?'':'disabled'}>${ico('play')}Pusti</button>
+    <button class="btn o" id="lShuf" ${list.length?'':'disabled'}>${ico('shuf')}Nasumično</button>
+    <button class="btn o" id="lOpen">${ico('folder')}Folder</button></div></div></div>`;
+  $('lPlay').onclick = () => { shuffle=false; shufUI(); playList(list.map(libItem), 0); };
+  $('lShuf').onclick = () => { shuffle=true; shufUI(); playList(list.map(libItem), Math.floor(Math.random()*list.length)); };
+  $('lOpen').onclick = () => api('open_folder', {rel: libFilter || ''});
+  $('libList').innerHTML = trackRows(list, {col:'Playlista', colVal: t => t.playlist || '—', empty:'Biblioteka je prazna. Idi na "Traži i skini" i skini nešto.',
+    actions: () => `<button class="ib" data-act="del" title="Obriši">${ico('trash')}</button>`});
+  bindRows($('libList'), list, async (t,i,act) => {
+    if (act === 'del') { if (!confirm(`Obrisati "${t.title}" s diska?`)) return; try { await api('delete', {file:t.file}); toast('Obrisano'); loadLib(); } catch(e) { toast(e.message,1); } }
+    else playList(list.map(libItem), i);
+  });
+}
+const libItem = t => ({key:t.key, title:t.title, artist:t.artist, thumb:t.thumb, file:t.file});
+
+/* ---------- preuzimanja ---------- */
+let pollT, lastDone = 0;
+async function pollJobs() {
+  clearTimeout(pollT);
+  try {
+    const r = await api('jobs');
+    JOBS = r.jobs; renderJobs();
+    if (JSON.stringify(r.tools)!==JSON.stringify(S.tools) || r.tools_job.running || S.tools_job.running !== r.tools_job.running) renderTools(r.tools, r.tools_job);
+    const done = JOBS.filter(j => j.status==='gotovo').length;
+    if (done !== lastDone) { lastDone = done; loadLib(); }
+    else if (RESULT) renderResRows();
+  } catch(e) {}
+  const busy = JOBS.some(j => !['gotovo','postoji','greška'].includes(j.status)) || S.tools_job.running;
+  pollT = setTimeout(pollJobs, busy ? 700 : 3000);
+}
+function renderJobs() {
+  const act = JOBS.filter(j => !['gotovo','postoji','greška'].includes(j.status)).length;
+  const err = JOBS.filter(j => j.status==='greška').length;
+  $('jobBadge').hidden = !act; $('jobBadge').textContent = act;
+  $('jobSum').textContent = JOBS.length ? `${JOBS.length} ukupno · ${act} u toku · ${JOBS.length-act-err} gotovo${err?' · '+err+' grešaka':''}` : '';
+  if (!$('v-jobs').classList.contains('on')) return;
+  if (!JOBS.length) { $('jobList').innerHTML = `<div class="empty">${ico('dl')}<div>Nema preuzimanja.</div></div>`; return; }
+  $('jobList').innerHTML = JOBS.slice().reverse().map(j => {
+    const st = j.status==='greška' ? `<div class="st err">${esc(j.error)}</div>` : j.status==='gotovo' ? `<div class="st ok">✓ Spremljeno${j.playlist?' u '+esc(j.playlist):''}</div>` : j.status==='postoji' ? `<div class="st ok">Već postoji</div>` : `<div class="st">${esc(j.status)}${j.speed?' · '+esc(j.speed):''}</div>`;
+    return `<div class="job">${cover(j.thumb)}<div style="min-width:0"><b>${esc(j.title)}</b><small>${esc(j.artist)}${j.playlist?' · '+esc(j.playlist):''}</small></div>
+      <div><div class="bar"><i style="width:${j.pct}%"></i></div>${st}</div>
+      <div style="text-align:right">${j.status==='greška'?`<button class="btn o sm" onclick="api('retry',{id:${j.id}}).then(pollJobs)">${ico('retry')}Ponovo</button>`:j.file?`<button class="btn o sm" onclick="playFile('${esc(j.file.replace(/'/g,"\\'"))}')">${ico('play')}Pusti</button>`:''}</div></div>`;
+  }).join('');
+}
+$('clearDone').onclick = async () => { await api('clear_done'); pollJobs(); };
+function playFile(f) { const t = LIB.tracks.find(x => x.file === f); if (t) playList([libItem(t)], 0); }
+
+/* ---------- plejer ---------- */
+const au = $('au');
+let Q = [], qi = -1, order = [], shuffle = false, repeat = 0; // 0 off, 1 all, 2 one
+function playList(items, i) {
+  Q = items; order = Q.map((_,k)=>k);
+  if (shuffle) { order.splice(order.indexOf(i),1); for (let k=order.length-1;k>0;k--){const r=Math.floor(Math.random()*(k+1));[order[k],order[r]]=[order[r],order[k]];} order.unshift(i); qi = 0; }
+  else qi = i;
+  load();
+}
+let loadSeq = 0;
+async function load() {
+  const t = Q[order[qi]]; if (!t) return;
+  const seq = ++loadSeq;
+  renderNP(t, t.stream ? 'UČITAVAM…' : '');
+  markPlaying();
+  try {
+    let src;
+    if (t.file) src = '/media?t=' + encodeURIComponent(TOKEN) + '&f=' + encodeURIComponent(t.file);
+    else src = (await api('stream', {source:t.source})).url;
+    if (seq !== loadSeq) return;
+    au.src = src; await au.play();
+    renderNP(t, t.stream ? 'STREAM' : '');
+    if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({title:t.title, artist:t.artist, artwork:t.thumb?[{src:t.thumb}]:[]});
+  } catch(e) { if (seq===loadSeq) { toast('Ne mogu pustiti: ' + e.message, 1); renderNP(t, ''); } }
+}
+function renderNP(t, tag) {
+  $('np').innerHTML = `${cover(t.thumb)}<div style="min-width:0">${tag?`<div class="live">${tag}</div>`:''}<b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div>`;
+  document.title = t.title + ' · Bash Tonal';
+}
+function markPlaying() { const t = Q[order[qi]]; document.querySelectorAll('.row[data-key]').forEach(r => r.classList.toggle('playing', !!t && r.dataset.key === t.key)); }
+function next(auto) {
+  if (!Q.length) return;
+  if (auto && repeat === 2) { au.currentTime = 0; au.play(); return; }
+  if (qi < order.length - 1) qi++; else if (repeat === 1 || !auto) qi = 0; else { au.pause(); return; }
+  load();
+}
+function prev() { if (au.currentTime > 3 || qi <= 0) { au.currentTime = 0; return; } qi--; load(); }
+function toggle() { if (!au.src) { const l = libTracks(); if (l.length) playList(l.map(libItem), 0); return; } au.paused ? au.play() : au.pause(); }
+const fmt = s => isFinite(s) ? Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0') : '0:00';
+au.onplay = au.onpause = () => $('bPlay').innerHTML = ico(au.paused ? 'play' : 'pause');
+au.onended = () => next(true);
+let seeking = false;
+au.ontimeupdate = () => { if (seeking) return; const p = au.duration ? au.currentTime / au.duration * 1000 : 0; $('seek').value = p; $('seek').style.setProperty('--p', p/10 + '%'); $('tCur').textContent = fmt(au.currentTime); $('tDur').textContent = fmt(au.duration); };
+$('seek').oninput = e => { seeking = true; e.target.style.setProperty('--p', e.target.value/10 + '%'); $('tCur').textContent = fmt(e.target.value/1000*(au.duration||0)); };
+$('seek').onchange = e => { if (au.duration) au.currentTime = e.target.value/1000*au.duration; seeking = false; };
+$('bPlay').onclick = toggle; $('bNext').onclick = () => next(false); $('bPrev').onclick = prev;
+function shufUI() { $('bShuf').classList.toggle('on', shuffle); }
+$('bShuf').onclick = () => { shuffle = !shuffle; shufUI(); if (Q.length) { const cur = order[qi]; order = Q.map((_,k)=>k); if (shuffle) { order.splice(cur,1); order.sort(()=>Math.random()-.5); order.unshift(cur); qi=0; } else qi = cur; } };
+$('bRep').onclick = () => { repeat = (repeat + 1) % 3; $('bRep').classList.toggle('on', repeat > 0); $('bRep').title = ['Ponavljanje isključeno','Ponavljaj sve','Ponavljaj jednu'][repeat]; $('bRep').style.position='relative'; $('bRep').dataset.one = repeat===2 ? '1' : ''; $('bRep').innerHTML = ico('rep') + (repeat===2?'<small style="position:absolute;font-size:9px;font-weight:800;top:3px;right:5px">1</small>':''); };
+function volUI() { const v = $('vol').value; $('vol').style.setProperty('--p', v + '%'); $('bMute').innerHTML = ico(au.muted || v == 0 ? 'mute' : 'vol'); }
+let volT;
+$('vol').oninput = e => { au.volume = e.target.value / 100; au.muted = false; volUI(); clearTimeout(volT); volT = setTimeout(() => api('settings', {volume: au.volume}), 600); };
+$('bMute').onclick = () => { au.muted = !au.muted; volUI(); };
+if ('mediaSession' in navigator) { navigator.mediaSession.setActionHandler('nexttrack', () => next(false)); navigator.mediaSession.setActionHandler('previoustrack', prev); }
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); toggle(); }
+  else if (e.code === 'ArrowRight' && e.ctrlKey) next(false);
+  else if (e.code === 'ArrowLeft' && e.ctrlKey) prev();
+});
+document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
+
+renderNP({title:'Ništa ne svira', artist:'Odaberi pjesmu', thumb:''}, '');
+loadState().then(() => { loadLib(); pollJobs(); }).catch(e => toast(e.message, 1));
+</script>
+</body>
+</html>
