@@ -174,6 +174,7 @@ const CSS = `
 .am-help{font-size:.8125rem;color:var(--t2);line-height:1.6}
 .am-help ol{padding-left:1.25rem;display:grid;gap:.25rem;margin:.5rem 0}
 .am-help a{color:var(--g);text-decoration:underline}
+.am-pv{font-size:1rem;max-height:22rem;overflow:auto}
 .am-help code{font-family:var(--mono);font-size:.75rem;background:var(--gl2);padding:.0625rem .375rem;border-radius:.375rem}
 #adm-bar{position:fixed;left:50%;bottom:clamp(.75rem,2vw,1.5rem);z-index:60;transform:translateX(-50%);display:flex;align-items:center;gap:.25rem;padding:.3125rem;border-radius:999px;
   background:rgba(9,13,16,.92);border:1px solid rgba(124,255,1,.35);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 1rem 3rem -1rem rgba(0,0,0,.9);animation:admIn .4s var(--ease);max-width:calc(100vw - 1.5rem);overflow-x:auto;scrollbar-width:none}
@@ -330,7 +331,7 @@ function decorate(){
     if ($('.adm-tools', n)) return;
     const id = n.dataset.post, t = document.createElement('div'); t.className = 'adm-tools';
     t.innerHTML = `<button type="button" title="Uredi" data-a="edit">✎</button><button type="button" class="dng" title="Obriši" data-a="del">🗑</button>`;
-    t.addEventListener('click', e => { e.stopPropagation(); const a = e.target.closest('button'); if (!a) return;
+    t.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const a = e.target.closest('button'); if (!a) return;
       if (a.dataset.a === 'edit') dashboard('posts', { edit: id }); else removePost(id); });
     n.appendChild(t);
   });
@@ -371,13 +372,17 @@ function postForm(p){
   let img = p && p.img, newImg = null;
   body().innerHTML = `<form class="am-f" id="pf">
     <label><span>Naslov</span><input type="text" name="title" required maxlength="140" value="${esc(p ? p.title : '')}"></label>
-    <label><span>Tekst</span><textarea name="body" rows="8" maxlength="8000" placeholder="Linkovi postaju klikabilni, novi red ostaje novi red.">${esc(p ? p.body : '')}</textarea></label>
+    <label><span>Tekst</span><textarea name="body" rows="10" maxlength="8000" placeholder="Prvi pasus je uvod koji se vidi na početnoj.&#10;&#10;## Podnaslov&#10;- stavka liste&#10;**podebljano**, *kurziv*, [link](https://…)">${esc(p ? p.body : '')}</textarea></label>
+    <p class="am-help">Formatiranje: prazan red = novi pasus · <code>## </code> podnaslov · <code>- </code> lista · <code>**bold**</code> · <code>*kurziv*</code> · <code>&gt; </code> citat · <code>[tekst](link)</code>. Prvi pasus je izvod na početnoj.</p>
+    <details open><summary>Pregled</summary><div class="am-pv prose" id="pv"></div></details>
     <label><span>Slika (neobavezno)</span><input type="file" name="img" accept="image/*"></label>
     <div id="pimg">${img ? `<img class="am-prev" src="${esc(img)}" alt=""><button class="am-btn dng" type="button" data-rmimg style="margin-top:.5rem">Ukloni sliku</button>` : ''}</div>
     <label class="am-ck"><input type="checkbox" name="pinned" ${p && p.pinned ? 'checked' : ''}> Istakni (uvijek prva)</label>
     <label class="am-ck"><input type="checkbox" name="live"> Pošalji i kao poruku uživo svima koji su sada na sajtu</label>
     <div class="am-acts"><button class="am-btn" type="button" data-back>Nazad</button><button class="btn pri" type="submit">${p ? 'Sačuvaj izmjene' : 'Objavi'}</button></div></form>`;
   const f = $('#pf');
+  const pv = () => { $('#pv').innerHTML = `<h4 style="margin-top:0;font-size:1.4em">${esc(f.title.value || 'Naslov')}</h4>` + BL.md(f.body.value || ''); };
+  f.title.oninput = f.body.oninput = pv; pv();
   $('[data-back]', f).onclick = () => postsTab({});
   const rm = () => { const b = $('[data-rmimg]', f); if (b) b.onclick = () => { img = null; newImg = null; $('#pimg').innerHTML = ''; }; }; rm();
   f.img.onchange = () => { const file = f.img.files[0]; if (!file) return; newImg = file; $('#pimg').innerHTML = `<img class="am-prev" src="${URL.createObjectURL(file)}" alt=""><button class="am-btn dng" type="button" data-rmimg style="margin-top:.5rem">Ukloni sliku</button>`; rm(); };

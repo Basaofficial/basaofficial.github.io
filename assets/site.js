@@ -93,7 +93,7 @@ const UI = {
     activeP:'active projects', firstLine:'first line of code', coffee:'coffee', inLab:'in the lab', unknown:'unknown',
     typed:['ls ./projects → armory  igre  metar  zvucnik  electro  bashtalk  fit  deutsch  auto','./build --apk --web','echo "welcome to bashlab"'] }
 };
-Object.assign(UI.bs, { newsEy:'Novosti', newsH:'Iz laba', pinned:'Istaknuto', editedL:'izmijenjeno', allPosts:'Sve objave', liveL:'Uživo', liveFrom:'Poruka od basaofficial', updatedC:'Sadržaj je ažuriran', navBiz:'Za biznis', heroEy:'Web · Android · Igre', seeProj:'Pogledaj projekte', bizBtn:'Aplikacija za tvoju radnju',
+Object.assign(UI.bs, { newsSub:'Nove verzije, ideje i najave — šta se dešava u bashlabu.', readMore:'Pročitaj', minRead:'min čitanja', shareL:'Podijeli', copyLink:'Kopiraj link', linkCopied:'✓ Link kopiran', olderL:'Starija objava', newerL:'Novija objava', newsEy:'Novosti', newsH:'Iz laba', pinned:'Istaknuto', editedL:'izmijenjeno', allPosts:'Sve objave', liveL:'Uživo', liveFrom:'Poruka od basaofficial', updatedC:'Sadržaj je ažuriran', navBiz:'Za biznis', heroEy:'Web · Android · Igre', seeProj:'Pogledaj projekte', bizBtn:'Aplikacija za tvoju radnju',
   projSub:'Sve što sam napravio, složeno po vrsti. Otvori u pregledniku ili instaliraj na telefon.', fAllT:'Sve',
   bizEy:'Za biznis', bizH:'Aplikacije za radnje i restorane', bizP:'Pravim aplikacije po mjeri za auto servise, restorane i male radnje — od zakazivanja termina do narudžbi za stolom. Rade i bez interneta.',
   bizItems:[['Auto servis','Termini, narudžba dijelova i tablet za radionicu.'],['Restoran','QR i NFC meni, naručivanje za stolom i ekran za kuhinju.'],['Kiosk','Samoposluga na tabletu za brže narudžbe.'],['Offline','Radi i kad nestane interneta, sve se sinhronizuje.']],
@@ -101,7 +101,7 @@ Object.assign(UI.bs, { newsEy:'Novosti', newsH:'Iz laba', pinned:'Istaknuto', ed
   aboutEy:'O meni', aboutSub:'Ko stoji iza bashlaba i kako je sve počelo.', contactEy:'Kontakt',
   chIg:'Najbrži odgovor', chMail:'Klikni da kopiraš', chGh:'Izvorni kod projekata',
   footTag:'Besplatne web aplikacije, online igre i Android alati. Napravljeno u Njemačkoj, s ljubavlju iz Bosne.', footLinks:'Linkovi', footLegal:'Pravno', menu:'Meni' });
-Object.assign(UI.de, { newsEy:'Neuigkeiten', newsH:'Aus dem Lab', pinned:'Angepinnt', editedL:'bearbeitet', allPosts:'Alle Beiträge', liveL:'Live', liveFrom:'Nachricht von basaofficial', updatedC:'Inhalt wurde aktualisiert', navBiz:'Für Firmen', heroEy:'Web · Android · Spiele', seeProj:'Projekte ansehen', bizBtn:'App für dein Geschäft',
+Object.assign(UI.de, { newsSub:'Neue Versionen, Ideen und Ankündigungen — was im bashlab passiert.', readMore:'Weiterlesen', minRead:'Min. Lesezeit', shareL:'Teilen', copyLink:'Link kopieren', linkCopied:'✓ Link kopiert', olderL:'Älterer Beitrag', newerL:'Neuerer Beitrag', newsEy:'Neuigkeiten', newsH:'Aus dem Lab', pinned:'Angepinnt', editedL:'bearbeitet', allPosts:'Alle Beiträge', liveL:'Live', liveFrom:'Nachricht von basaofficial', updatedC:'Inhalt wurde aktualisiert', navBiz:'Für Firmen', heroEy:'Web · Android · Spiele', seeProj:'Projekte ansehen', bizBtn:'App für dein Geschäft',
   projSub:'Alles, was ich gebaut habe, nach Art sortiert. Im Browser öffnen oder aufs Handy installieren.', fAllT:'Alle',
   bizEy:'Für Firmen', bizH:'Apps für Werkstätten und Restaurants', bizP:'Ich baue maßgeschneiderte Apps für Kfz-Werkstätten, Restaurants und kleine Läden — von der Terminbuchung bis zur Bestellung am Tisch. Funktionieren auch ohne Internet.',
   bizItems:[['Werkstatt','Termine, Teilebestellung und Tablet für die Werkstatt.'],['Restaurant','QR- und NFC-Menü, Bestellung am Tisch und Küchendisplay.'],['Kiosk','Selbstbedienung am Tablet für schnellere Bestellungen.'],['Offline','Läuft auch ohne Internet und synchronisiert später.']],
@@ -109,7 +109,7 @@ Object.assign(UI.de, { newsEy:'Neuigkeiten', newsH:'Aus dem Lab', pinned:'Angepi
   aboutEy:'Über mich', aboutSub:'Wer hinter bashlab steckt und wie alles begann.', contactEy:'Kontakt',
   chIg:'Schnellste Antwort', chMail:'Klicken zum Kopieren', chGh:'Quellcode der Projekte',
   footTag:'Kostenlose Web-Apps, Online-Spiele und Android-Tools. Gebaut in Deutschland, mit Liebe aus Bosnien.', footLinks:'Links', footLegal:'Rechtliches', menu:'Menü' });
-Object.assign(UI.en, { newsEy:'News', newsH:'From the lab', pinned:'Pinned', editedL:'edited', allPosts:'All posts', liveL:'Live', liveFrom:'Message from basaofficial', updatedC:'Content updated', navBiz:'For business', heroEy:'Web · Android · Games', seeProj:'View projects', bizBtn:'Apps for your business',
+Object.assign(UI.en, { newsSub:'New versions, ideas and announcements — what is happening in the lab.', readMore:'Read', minRead:'min read', shareL:'Share', copyLink:'Copy link', linkCopied:'✓ Link copied', olderL:'Older post', newerL:'Newer post', newsEy:'News', newsH:'From the lab', pinned:'Pinned', editedL:'edited', allPosts:'All posts', liveL:'Live', liveFrom:'Message from basaofficial', updatedC:'Content updated', navBiz:'For business', heroEy:'Web · Android · Games', seeProj:'View projects', bizBtn:'Apps for your business',
   projSub:'Everything I have built, sorted by type. Open it in your browser or install it on your phone.', fAllT:'All',
   bizEy:'For business', bizH:'Apps for workshops and restaurants', bizP:'I build custom apps for car workshops, restaurants and small shops — from booking appointments to ordering at the table. They work offline too.',
   bizItems:[['Car workshop','Bookings, parts orders and a tablet for the workshop.'],['Restaurant','QR and NFC menu, ordering at the table and a kitchen screen.'],['Kiosk','Self-service on a tablet for faster orders.'],['Offline','Works without internet and syncs later.']],
@@ -372,19 +372,77 @@ function contactHtml(n){
         <button class="btn pri req-send" type="submit">${I_MAIL}<span>${esc(t('fSend'))}</span></button></div>
     </form></div></div></section>`;
 }
-function fmtDate(iso){ try { return new Date(iso).toLocaleDateString(L === 'bs' ? 'hr' : L, { day: 'numeric', month: 'long', year: 'numeric' }); } catch(e){ return ''; } }
-function richText(s){ return esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g, '<br>'); }
+const LOC = () => L === 'bs' ? 'hr' : L;
+const MJ = ['januara','februara','marta','aprila','maja','juna','jula','augusta','septembra','oktobra','novembra','decembra'];
+function fmtDate(iso){ try { const d = new Date(iso); if (isNaN(d)) return ''; if (L === 'bs') return `${d.getDate()}. ${MJ[d.getMonth()]} ${d.getFullYear()}.`; return d.toLocaleDateString(L, { day: 'numeric', month: 'long', year: 'numeric' }); } catch(e){ return ''; } }
+/* mali markdown: ## naslov, - lista, > citat, **bold**, *italic*, `kod`, [tekst](link), goli linkovi, prazan red = novi pasus */
+function inl(s){
+  return esc(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|[\w./#-]+)\)/g, '<a href="$2"$3>$1</a>'.replace('$3', ' target="_blank" rel="noopener"'))
+    .replace(/(^|[\s(])(https?:\/\/[^\s<]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+}
+function md(src){
+  const out = []; let list = null, para = [];
+  const flushP = () => { if (para.length) { out.push(`<p>${para.map(inl).join('<br>')}</p>`); para = []; } };
+  const flushL = () => { if (list) { out.push(`<ul>${list.map(x => `<li>${inl(x)}</li>`).join('')}</ul>`); list = null; } };
+  String(src || '').replace(/\r/g, '').split('\n').forEach(line => {
+    const t = line.trim();
+    if (!t) { flushP(); flushL(); return; }
+    let m;
+    if ((m = t.match(/^#{1,3}\s+(.*)$/))) { flushP(); flushL(); out.push(`<h4>${inl(m[1])}</h4>`); }
+    else if ((m = t.match(/^[-•*]\s+(.*)$/))) { flushP(); (list = list || []).push(m[1]); }
+    else if ((m = t.match(/^>\s?(.*)$/))) { flushP(); flushL(); out.push(`<blockquote>${inl(m[1])}</blockquote>`); }
+    else { flushL(); para.push(t); }
+  });
+  flushP(); flushL();
+  return out.join('');
+}
+const plain = s => String(s || '').replace(/^#{1,3}\s+/gm, '').replace(/^[-•*>]\s+/gm, '').replace(/\*\*|`|\*/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\s+/g, ' ').trim();
+const excerpt = (s, n) => { const f = String(s || '').split(/\n\s*\n/)[0], p = plain(plain(f).length > 50 ? f : s); return p.length > n ? p.slice(0, p.lastIndexOf(' ', n) > n * .6 ? p.lastIndexOf(' ', n) : n) + '…' : p; };
+const readMin = s => Math.max(1, Math.round(plain(s).split(' ').length / 190));
+const isFresh = p => Date.now() - new Date(p.date) < 7 * 864e5;
+function cover(p, cls = ''){
+  if (p.img) return `<div class="cover ${cls}"><img src="${esc(p.img)}" alt="" loading="lazy" decoding="async"></div>`;
+  let h = 0; for (const ch of p.id) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  const hue = [95, 150, 175, 200, 265][h % 5];
+  return `<div class="cover gen ${cls}" style="--h:${hue}" aria-hidden="true"><span>${esc((p.title || '#').trim()[0] || '#')}</span></div>`;
+}
+const sortPosts = () => (DATA.posts || []).slice().sort((a, b) => (!!b.pinned - !!a.pinned) || (new Date(b.date) - new Date(a.date)));
+function pmeta(p){
+  return `<div class="pm">${p.pinned ? `<span class="chip pin">${t('pinned')}</span>` : isFresh(p) ? `<span class="chip">${t('newL')}</span>` : ''}<time datetime="${esc(p.date)}">${esc(fmtDate(p.date))}</time><span class="sep">·</span><span>${readMin(p.body)} ${t('minRead')}</span></div>`;
+}
 function postsHtml(){
-  const ps = (DATA.posts || []).slice().sort((a, b) => (b.pinned - a.pinned) || (new Date(b.date) - new Date(a.date)));
+  const ps = sortPosts();
   if (!ps.length) return '';
+  const [lead, ...rest] = ps, side = rest.slice(0, 3), more = rest.slice(3);
+  const item = (p, i, extra = '') => `<a class="post item rv${extra}" data-post="${esc(p.id)}" href="#/n/${esc(p.id)}" style="--i:${i + 1}">
+      ${cover(p, 'sm')}<div class="ptx">${pmeta(p)}<h3>${esc(p.title)}</h3><p>${esc(excerpt(p.body, 110))}</p></div></a>`;
   return `<section class="sec news" id="novosti"><div class="container">
-    <div class="sh rv"><div><span class="eyebrow ln">${t('newsEy')}</span><h2><span class="mk"><span>${t('newsH')}</span></span></h2></div></div>
-    <div class="posts">${ps.map((p, i) => `<article class="post rv${p.pinned ? ' pin' : ''}${i > 2 ? ' more' : ''}" data-post="${esc(p.id)}" style="--i:${i % 3}">
-      ${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy" decoding="async">` : ''}
-      <div class="pm">${p.pinned ? `<span class="badge new">${t('pinned')}</span>` : ''}<time datetime="${esc(p.date)}">${esc(fmtDate(p.date))}</time>${p.edited ? `<span class="ed">· ${t('editedL')}</span>` : ''}</div>
-      <h3>${esc(p.title)}</h3><div class="pb">${richText(p.body || '')}</div></article>`).join('')}</div>
-    ${ps.length > 3 ? `<button class="btn ghost more-btn" type="button" data-more>${t('allPosts')} (${ps.length})</button>` : ''}
+    <div class="sh rv"><div><span class="eyebrow ln">${t('newsEy')}</span><h2><span class="mk"><span>${t('newsH')}</span></span></h2><p>${esc(t('newsSub'))}</p></div></div>
+    <div class="news-grid${side.length ? '' : ' solo'}">
+      <a class="post big rv" data-post="${esc(lead.id)}" href="#/n/${esc(lead.id)}">
+        ${cover(lead)}<div class="ptx">${pmeta(lead)}<h3>${esc(lead.title)}</h3><p>${esc(excerpt(lead.body, 240))}</p><span class="rd">${t('readMore')} <i>→</i></span></div></a>
+      ${side.length ? `<div class="news-side">${side.map((p, i) => item(p, i)).join('')}</div>` : ''}
+    </div>
+    ${more.length ? `<div class="news-more" hidden>${more.map((p, i) => item(p, i % 3)).join('')}</div><button class="btn more-btn" type="button" data-more>${t('allPosts')} <span>${ps.length}</span></button>` : ''}
   </div></section>`;
+}
+function postPage(p){
+  const ps = sortPosts().filter(x => !x.pinned || x.id === p.id).sort((a, b) => new Date(b.date) - new Date(a.date));
+  const i = ps.findIndex(x => x.id === p.id), newer = ps[i - 1], older = ps[i + 1];
+  const nav = (x, lbl, cls) => x ? `<a class="pn ${cls}" href="#/n/${esc(x.id)}"><small>${lbl}</small><b>${esc(x.title)}</b></a>` : '<span></span>';
+  return `<article class="reader container">
+    <a class="back" href="#/novosti" data-go="novosti">← ${t('newsEy')}</a>
+    <div class="rh">${pmeta(p)}<h1>${esc(p.title)}</h1>${p.edited ? `<div class="ed">${t('editedL')} ${esc(fmtDate(p.edited))}</div>` : ''}</div>
+    ${p.img ? `<figure class="rc">${cover(p)}</figure>` : ''}
+    <div class="prose">${md(p.body)}</div>
+    <div class="share"><span>${t('shareL')}</span><button class="btn sm" type="button" data-share>${t('copyLink')}</button>
+      <a class="btn sm" href="https://wa.me/?text=${encodeURIComponent(p.title + ' ' + SITE + '#/n/' + p.id)}" target="_blank" rel="noopener">WhatsApp</a></div>
+    <nav class="pnav">${nav(older, t('olderL'), 'prev')}${nav(newer, t('newerL'), 'next')}</nav>
+  </article>`;
 }
 function footHtml(){
   const live = P.filter(p => p.status === 'live');
@@ -533,12 +591,20 @@ addEventListener('resize', () => requestAnimationFrame(tabInd));
 
 /* ---------------- router + View Transitions ---------------- */
 let firstPaint = true, lastHomeScroll = 0;
-const route = () => { const m = location.hash.match(/^#\/p\/([\w-]+)/); return m ? { v: 'p', id: m[1] } : { v: 'home', anchor: (location.hash.match(/^#\/?(projekti|biznis|o-meni|kontakt)$/) || [])[1] }; };
+const route = () => { const m = location.hash.match(/^#\/p\/([\w-]+)/), n = location.hash.match(/^#\/n\/([\w-]+)/); return m ? { v: 'p', id: m[1] } : n ? { v: 'n', id: n[1] } : { v: 'home', anchor: (location.hash.match(/^#\/?(novosti|projekti|biznis|o-meni|kontakt)$/) || [])[1] }; };
 function render(animate = true){
   const r = route();
   const go = () => {
     const app = $('#app');
-    if (r.v === 'p') {
+    if (r.v === 'n') {
+      const p = (DATA.posts || []).find(x => x.id === r.id);
+      if (!p) { location.hash = '#/'; return; }
+      app.innerHTML = postPage(p);
+      document.title = `${p.title} — bashlab`;
+      setMeta(excerpt(p.body, 150));
+      scrollTo(0, 0);
+      count('/n/' + p.id, p.title);
+    } else if (r.v === 'p') {
       const p = P.find(x => x.id === r.id);
       if (!p) { location.hash = '#/'; return; }
       app.innerHTML = projectHtml(p);
@@ -567,10 +633,11 @@ function render(animate = true){
 }
 function setMeta(d){ const m = document.querySelector('meta[name=description]'); if (m) m.content = d; }
 addEventListener('hashchange', () => {
-  if (/^#(projekti|biznis|o-meni|kontakt)$/.test(location.hash)) return; // obična sidra
+  if (/^#(novosti|projekti|biznis|o-meni|kontakt)$/.test(location.hash)) return; // obična sidra
   render(true);
 });
 function openProject(id){ lastHomeScroll = scrollY; location.hash = '#/p/' + id; }
+function openPost(id){ if (route().v === 'home') lastHomeScroll = scrollY; location.hash = '#/n/' + id; }
 
 /* ---------------- punjenje podacima ---------------- */
 async function fillHome(){
@@ -630,7 +697,9 @@ function bind(){
   $$('[data-ask]').forEach(b => b.addEventListener('click', () => askFor(b.dataset.ask)));
   const rq = $('#req'); if (rq) rq.addEventListener('submit', sendReq);
   $$('.tabs button').forEach(b => b.addEventListener('click', () => filterTo(b.dataset.f)));
-  $$('[data-more]').forEach(b => b.addEventListener('click', () => { $$('.post.more').forEach(n => { n.classList.remove('more'); n.classList.add('in'); }); b.remove(); }));
+  $$('[data-more]').forEach(b => b.addEventListener('click', () => { const m = $('.news-more'); if (m) { m.hidden = false; $$('.rv', m).forEach(n => n.classList.add('in')); } b.remove(); }));
+  $$('[data-share]').forEach(b => b.addEventListener('click', async () => { const u = location.href; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ url: u, title: document.title }); else { await navigator.clipboard.writeText(u); toast(t('linkCopied')); } } catch(e){} }));
+  $$('a.post[data-post]').forEach(a => a.addEventListener('click', e => { if (e.target.closest('.adm-tools')) { e.preventDefault(); return; } e.preventDefault(); openPost(a.dataset.post); }));
   $$('[data-lb]').forEach(b => b.addEventListener('click', () => lightbox(+b.dataset.lb)));
   // magnetni dugmići (samo miš)
   if (fine && !reduce) $$('.btn:not(.dis)').forEach(b => {
@@ -856,10 +925,10 @@ let taps = [];
 document.addEventListener('click', e => { if (!e.target.closest('header .logo')) return; const n = Date.now(); taps = taps.filter(x => n - x < 1600); taps.push(n); if (taps.length >= 5) { taps = []; e.preventDefault(); openAdmin(); } });
 let adminLib;
 function openAdmin(){
-  adminLib = adminLib || new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'assets/admin.js?v=1'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  adminLib = adminLib || new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'assets/admin.js?v=2'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   adminLib.then(() => window.BLAdmin && window.BLAdmin.open()).catch(() => toast('admin: offline'));
 }
-window.BL.openAdmin = openAdmin; window.BL.toast = m => toast(m); window.BL.t = k => t(k); window.BL.esc = esc; window.BL.IC = IC;
+window.BL.openAdmin = openAdmin; window.BL.md = md; window.BL.toast = m => toast(m); window.BL.t = k => t(k); window.BL.esc = esc; window.BL.IC = IC;
 if (/^#\/admin/.test(location.hash)) { history.replaceState(null, '', '#/'); setTimeout(openAdmin, 400); }
 try { if (localStorage.getItem('bl_admin_k') || sessionStorage.getItem('bl_admin_k')) setTimeout(() => { window.BL.autoAdmin = true; openAdmin(); }, 600); } catch(e){}
 
@@ -890,7 +959,7 @@ function liveMsg(d){
   try { if (sessionStorage.getItem('bl_live_x') === String(d.id)) return; } catch(e){}
   let n = $('#live'); if (!n) { n = document.createElement('aside'); n.id = 'live'; n.setAttribute('role', 'status'); document.body.appendChild(n); }
   if (!d.text) { n.classList.remove('on'); return; }
-  n.innerHTML = `<div class="lh"><span class="dot"></span>${t('liveL')} · ${esc(t('liveFrom'))}<button type="button" aria-label="✕">✕</button></div><p>${richText(d.text)}</p><time>${new Date(d.ts).toLocaleTimeString(L === 'bs' ? 'hr' : L, { hour: '2-digit', minute: '2-digit' })}</time>`;
+  n.innerHTML = `<div class="lh"><span class="dot"></span>${t('liveL')} · ${esc(t('liveFrom'))}<button type="button" aria-label="✕">✕</button></div><div class="lp">${md(d.text)}</div><time>${new Date(d.ts).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' })}</time>`;
   n.querySelector('button').onclick = () => { n.classList.remove('on'); try { sessionStorage.setItem('bl_live_x', String(d.id)); } catch(e){} };
   requestAnimationFrame(() => n.classList.add('on'));
 }
