@@ -25,12 +25,40 @@
 <link rel="apple-touch-icon" href="assets/icons/apple-180.png">
 <link rel="preconnect" href="https://api.github.com">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="assets/site.css?v=7">
+<link rel="stylesheet" href="assets/site.css?v=8">
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://basaofficial.github.io/#website", "url": "https://basaofficial.github.io/", "name": "bashlab", "alternateName": ["basaofficial", "Basa Official", "basaofficial dev", "bash lab", "bashlab basaofficial"], "inLanguage": "bs", "publisher": {"@id": "https://basaofficial.github.io/#me"}}, {"@type": "Person", "@id": "https://basaofficial.github.io/#me", "name": "Anel", "alternateName": ["Basa", "basaofficial", "basaofficial dev"], "url": "https://basaofficial.github.io/", "jobTitle": "Web & Android developer", "sameAs": ["https://instagram.com/basa.gtm", "https://github.com/Basaofficial"], "knowsAbout": ["Web development", "Android", "WebGL"]}, {"@type": "ItemList", "name": "bashlab projekti", "itemListElement": [{"@type": "ListItem", "position": 1, "item": {"@type": "SoftwareApplication", "name": "Bash Armory", "url": "https://basaofficial.github.io/armory/", "description": "Warmane armory (WotLK 3.3.5) za telefon s 3D likom, transmogom i raid checkom.", "applicationCategory": "GameApplication", "operatingSystem": "Web, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://basaofficial.github.io/#me"}}}, {"@type": "ListItem", "position": 2, "item": {"@type": "SoftwareApplication", "name": "Bash igre", "url": "https://basaofficial.github.io/igre/", "description": "Online igre za društvo bez registracije: Ne ljuti se čovječe, Sketch (crtaj i pogađaj), Jedna!, Remi i Pido i Mico (vatra i voda, 30 nivoa, dostignuća).", "applicationCategory": "GameApplication", "operatingSystem": "Web, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://basaofficial.github.io/#me"}}}, {"@type": "ListItem", "position": 3, "item": {"@type": "SoftwareApplication", "name": "Bash Metar", "url": "https://basaofficial.github.io/metar/", "description": "Izmjeri prostoriju metrom i dobij tlocrt 1:50, kvadraturu i materijal.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Web, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://basaofficial.github.io/#me"}}}, {"@type": "ListItem", "position": 4, "item": {"@type": "SoftwareApplication", "name": "Bash Zvučnik", "url": "https://basaofficial.github.io/zvucnik/", "description": "Telefon kao mikrofon za zvučnik: karaoke, MP3 matrice, ekvilajzer i sirene.", "applicationCategory": "MultimediaApplication", "operatingSystem": "Web, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://basaofficial.github.io/#me"}}}, {"@type": "ListItem", "position": 5, "item": {"@type": "SoftwareApplication", "name": "bash-electro", "url": "https://basaofficial.github.io/bash-electro/", "description": "Planer elektroinstalacija i razvodnih ormara (Verteiler) za njemačko tržište.", "applicationCategory": "BusinessApplication", "operatingSystem": "Web, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://basaofficial.github.io/#me"}}}, {"@type": "ListItem", "position": 6, "item": {"@type": "SoftwareApplication", "name": "Bash Talk", "url": "https://basaofficial.github.io/bashtalk/", "description": "Offline walkie-talkie i chat bez mreže za Android.", "applicationCategory": "CommunicationApplication", "operatingSystem": "Web, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://basaofficial.github.io/#me"}}}, {"@type": "ListItem", "position": 7, "item": {"@type": "SoftwareApplication", "name": "Bash Fit", "url": "https://basaofficial.github.io/fit/", "description": "BMI i kalorijski kalkulator, sedmični plan ishrane i praćenje kilaže.", "applicationCategory": "HealthApplication", "operatingSystem": "Web, Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://basaofficial.github.io/#me"}}}, {"@type": "ListItem", "position": 8, "item": {"@type": "SoftwareApplication", "name": "Bash Auto", "url": "https://basaofficial.github.io/#/p/auto", "description": "Dash ekran za Android Auto: muzika, YMusic, ex-YU radio, mini navigacija, cilj i radari.", "applicationCategory": "TravelApplication", "operatingSystem": "Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://basaofficial.github.io/#me"}}}]}]}
 </script>
+<style>
+/* loader: mora raditi prije nego se učita CSS */
+#ldr{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#05080b;transition:opacity .8s cubic-bezier(.2,.8,.2,1),visibility 0s .8s}
+#ldr.out{opacity:0;visibility:hidden}
+#ldr .li{display:grid;gap:16px;justify-items:center;transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .6s}
+#ldr.out .li{transform:translateY(-12px);opacity:0}
+#ldr .lm{font:800 18px/1 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;color:#f2f5f3;letter-spacing:.02em;opacity:0;animation:ldrIn .9s .1s cubic-bezier(.2,.8,.2,1) forwards}
+#ldr .lm b{color:#7cff01;font-weight:800}
+#ldr .lm i{display:inline-block;width:8px;height:16px;margin-left:6px;vertical-align:-2px;background:#7cff01;animation:ldrBl 1s steps(1) infinite}
+#ldr .lb{width:150px;height:1px;background:rgba(255,255,255,.1);overflow:hidden;opacity:0;animation:ldrIn .9s .25s forwards}
+#ldr .lb i{display:block;height:100%;background:linear-gradient(90deg,rgba(124,255,1,.2),#7cff01);transform-origin:left;transform:scaleX(0);animation:ldrP 2.2s .3s cubic-bezier(.2,.8,.2,1) forwards}
+#ldr.done .lb i{transform:scaleX(1);transition:transform .35s ease;animation:none}
+#ldr .lc{font:500 10px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.32em;text-transform:uppercase;color:#6f7a82;opacity:0;animation:ldrIn .9s .45s forwards}
+@keyframes ldrIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes ldrP{to{transform:scaleX(.82)}}
+@keyframes ldrBl{50%{opacity:0}}
+html.ld .hero *,html.ld .hero{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){#ldr *{animation:none!important;opacity:1!important}}
+</style>
+<script>
+document.documentElement.classList.add('ld');
+window.__ldr=function(){var n=document.getElementById('ldr');if(!n||n.dataset.go)return;n.dataset.go=1;
+  var seen=false;try{seen=sessionStorage.getItem('bl_seen');sessionStorage.setItem('bl_seen','1')}catch(e){}
+  var wait=Math.max(0,(seen?250:1100)-performance.now());
+  setTimeout(function(){n.classList.add('done');setTimeout(function(){n.classList.add('out');document.documentElement.classList.remove('ld');setTimeout(function(){n.remove()},900)},320)},wait)};
+setTimeout(function(){window.__ldr()},5000);
+</script>
 </head>
 <body>
+<div id="ldr" aria-hidden="true"><div class="li"><div class="lm">~/<b>bash</b>lab<i></i></div><div class="lb"><i></i></div><div class="lc">web · android · igre</div></div></div>
 <div id="prog" aria-hidden="true"></div>
 <div class="blobs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
 <canvas id="fx" aria-hidden="true"></canvas>
@@ -91,6 +119,6 @@
 <button id="top-btn" type="button" aria-label="Na vrh"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" pathLength="100"/></svg><b aria-hidden="true">↑</b></button>
 
 <script src="assets/projects.js?v=16"></script>
-<script src="assets/site.js?v=18"></script>
+<script src="assets/site.js?v=19"></script>
 </body>
 </html>

@@ -1,7 +1,29 @@
 /* bashlab v3 – App Store izgled, staklo, animacije, router, i18n, GitHub podaci, QR, ⌘K, PWA */
 (() => {
 'use strict';
-const P = window.PROJECTS;
+const BASE = window.PROJECTS;
+let P = BASE.slice();
+let DATA = { v: 0, posts: [], apps: [], hidden: [], edits: {} };
+const shotSrc = s => /[/.]/.test(s) ? s : `assets/shots/${s}.webp`;
+function normApp(p){
+  return Object.assign({ tags: [], shots: [], c: ['#7cff01', '#0b3d2a'], icon: 'bolt', platform: 'Web', status: 'live', group: 'apps', cat: 'tools', t: { bs: { sub: '', short: '', long: '', feats: [] } } }, p);
+}
+function applyData(d){
+  DATA = Object.assign({ v: 0, posts: [], apps: [], hidden: [], edits: {} }, d || {});
+  const hid = new Set(DATA.hidden || []);
+  const merged = BASE.filter(p => !hid.has(p.id)).map(p => {
+    const e = DATA.edits && DATA.edits[p.id]; if (!e) return p;
+    const q = Object.assign({}, p, e.f || {}); q.t = Object.assign({}, p.t);
+    for (const l in (e.t || {})) q.t[l] = Object.assign({}, p.t[l] || p.t.bs, e.t[l]);
+    return q;
+  });
+  P = merged.concat((DATA.apps || []).filter(a => a && a.id && !hid.has(a.id)).map(normApp));
+  if (DATA.featured && P.some(p => p.id === DATA.featured)) P = P.map(p => (p.featured || p.id === DATA.featured) ? Object.assign({}, p, { featured: p.id === DATA.featured }) : p);
+  if (!P.some(p => p.featured) && P[0]) P[0] = Object.assign({}, P[0], { featured: true });
+  window.BL_DATA = DATA;
+}
+window.BL = { get data(){ return DATA; }, get base(){ return BASE; }, apply: d => { applyData(d); rerender(); }, rerender: () => rerender() };
+function rerender(){ const y = scrollY; render(false); if (route().v === 'home') scrollTo(0, y); }
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = matchMedia('(pointer:fine)').matches;
@@ -29,7 +51,7 @@ const UI = {
     cLang:'Jezik', cTop:'Na početak', cInst:'Instaliraj bashlab kao aplikaciju', cMail:'Kopiraj mail', cCoffee:'Buy me a coffee',
     installApp:'⤓ Instaliraj bashlab', installed:'✓ bashlab je instaliran', offline:'Offline si — prikazujem sačuvanu verziju.',
     activeP:'aktivnih projekata', firstLine:'prva linija koda', coffee:'kafa', inLab:'u labu', unknown:'nije poznato',
-    typed:['whoami → anel aka basa','ls ./projekti → armory  igre  metar  zvucnik  electro  bashtalk  fit  deutsch  auto','./build --apk --web','echo "dobrodošli u bashlab"'] },
+    typed:['ls ./projekti → armory  igre  metar  zvucnik  electro  bashtalk  fit  deutsch  auto','./build --apk --web','echo "dobrodošli u bashlab"'] },
   de: { search:'suchen', projects:'Projekte', about:'Über mich', contact:'Kontakt', all:'alle', web:'web', apk:'apk', game:'spiele',
     lead:'Ich baue Apps, die ich selbst benutze — fürs Handy, fürs Gaming und für die Arbeit.', nproj:'Apps', napk:'APKs', updated:'aktualisiert',
     featured:'Empfohlen', newL:'Neu',
@@ -49,7 +71,7 @@ const UI = {
     cLang:'Sprache', cTop:'Nach oben', cInst:'bashlab als App installieren', cMail:'Mail kopieren', cCoffee:'Buy me a coffee',
     installApp:'⤓ bashlab installieren', installed:'✓ bashlab ist installiert', offline:'Du bist offline — zeige gespeicherte Version.',
     activeP:'aktive Projekte', firstLine:'erste Codezeile', coffee:'Kaffee', inLab:'im Lab', unknown:'unbekannt',
-    typed:['whoami → anel aka basa','ls ./projekte → armory  igre  metar  zvucnik  electro  bashtalk  fit  deutsch  auto','./build --apk --web','echo "willkommen im bashlab"'] },
+    typed:['ls ./projekte → armory  igre  metar  zvucnik  electro  bashtalk  fit  deutsch  auto','./build --apk --web','echo "willkommen im bashlab"'] },
   en: { search:'search', projects:'Projects', about:'About', contact:'Contact', all:'all', web:'web', apk:'apk', game:'games',
     lead:'I build apps I actually use — for my phone, for gaming and for work.', nproj:'apps', napk:'APKs', updated:'updated',
     featured:'Featured', newL:'New',
@@ -69,9 +91,9 @@ const UI = {
     cLang:'Language', cTop:'Back to top', cInst:'Install bashlab as an app', cMail:'Copy mail', cCoffee:'Buy me a coffee',
     installApp:'⤓ Install bashlab', installed:'✓ bashlab is installed', offline:"You're offline — showing the saved version.",
     activeP:'active projects', firstLine:'first line of code', coffee:'coffee', inLab:'in the lab', unknown:'unknown',
-    typed:['whoami → anel aka basa','ls ./projects → armory  igre  metar  zvucnik  electro  bashtalk  fit  deutsch  auto','./build --apk --web','echo "welcome to bashlab"'] }
+    typed:['ls ./projects → armory  igre  metar  zvucnik  electro  bashtalk  fit  deutsch  auto','./build --apk --web','echo "welcome to bashlab"'] }
 };
-Object.assign(UI.bs, { navBiz:'Za biznis', heroEy:'Web · Android · Igre', seeProj:'Pogledaj projekte', bizBtn:'Aplikacija za tvoju radnju',
+Object.assign(UI.bs, { newsEy:'Novosti', newsH:'Iz laba', pinned:'Istaknuto', editedL:'izmijenjeno', allPosts:'Sve objave', liveL:'Uživo', liveFrom:'Poruka od basaofficial', updatedC:'Sadržaj je ažuriran', navBiz:'Za biznis', heroEy:'Web · Android · Igre', seeProj:'Pogledaj projekte', bizBtn:'Aplikacija za tvoju radnju',
   projSub:'Sve što sam napravio, složeno po vrsti. Otvori u pregledniku ili instaliraj na telefon.', fAllT:'Sve',
   bizEy:'Za biznis', bizH:'Aplikacije za radnje i restorane', bizP:'Pravim aplikacije po mjeri za auto servise, restorane i male radnje — od zakazivanja termina do narudžbi za stolom. Rade i bez interneta.',
   bizItems:[['Auto servis','Termini, narudžba dijelova i tablet za radionicu.'],['Restoran','QR i NFC meni, naručivanje za stolom i ekran za kuhinju.'],['Kiosk','Samoposluga na tabletu za brže narudžbe.'],['Offline','Radi i kad nestane interneta, sve se sinhronizuje.']],
@@ -79,7 +101,7 @@ Object.assign(UI.bs, { navBiz:'Za biznis', heroEy:'Web · Android · Igre', seeP
   aboutEy:'O meni', aboutSub:'Ko stoji iza bashlaba i kako je sve počelo.', contactEy:'Kontakt',
   chIg:'Najbrži odgovor', chMail:'Klikni da kopiraš', chGh:'Izvorni kod projekata',
   footTag:'Besplatne web aplikacije, online igre i Android alati. Napravljeno u Njemačkoj, s ljubavlju iz Bosne.', footLinks:'Linkovi', footLegal:'Pravno', menu:'Meni' });
-Object.assign(UI.de, { navBiz:'Für Firmen', heroEy:'Web · Android · Spiele', seeProj:'Projekte ansehen', bizBtn:'App für dein Geschäft',
+Object.assign(UI.de, { newsEy:'Neuigkeiten', newsH:'Aus dem Lab', pinned:'Angepinnt', editedL:'bearbeitet', allPosts:'Alle Beiträge', liveL:'Live', liveFrom:'Nachricht von basaofficial', updatedC:'Inhalt wurde aktualisiert', navBiz:'Für Firmen', heroEy:'Web · Android · Spiele', seeProj:'Projekte ansehen', bizBtn:'App für dein Geschäft',
   projSub:'Alles, was ich gebaut habe, nach Art sortiert. Im Browser öffnen oder aufs Handy installieren.', fAllT:'Alle',
   bizEy:'Für Firmen', bizH:'Apps für Werkstätten und Restaurants', bizP:'Ich baue maßgeschneiderte Apps für Kfz-Werkstätten, Restaurants und kleine Läden — von der Terminbuchung bis zur Bestellung am Tisch. Funktionieren auch ohne Internet.',
   bizItems:[['Werkstatt','Termine, Teilebestellung und Tablet für die Werkstatt.'],['Restaurant','QR- und NFC-Menü, Bestellung am Tisch und Küchendisplay.'],['Kiosk','Selbstbedienung am Tablet für schnellere Bestellungen.'],['Offline','Läuft auch ohne Internet und synchronisiert später.']],
@@ -87,7 +109,7 @@ Object.assign(UI.de, { navBiz:'Für Firmen', heroEy:'Web · Android · Spiele', 
   aboutEy:'Über mich', aboutSub:'Wer hinter bashlab steckt und wie alles begann.', contactEy:'Kontakt',
   chIg:'Schnellste Antwort', chMail:'Klicken zum Kopieren', chGh:'Quellcode der Projekte',
   footTag:'Kostenlose Web-Apps, Online-Spiele und Android-Tools. Gebaut in Deutschland, mit Liebe aus Bosnien.', footLinks:'Links', footLegal:'Rechtliches', menu:'Menü' });
-Object.assign(UI.en, { navBiz:'For business', heroEy:'Web · Android · Games', seeProj:'View projects', bizBtn:'Apps for your business',
+Object.assign(UI.en, { newsEy:'News', newsH:'From the lab', pinned:'Pinned', editedL:'edited', allPosts:'All posts', liveL:'Live', liveFrom:'Message from basaofficial', updatedC:'Content updated', navBiz:'For business', heroEy:'Web · Android · Games', seeProj:'View projects', bizBtn:'Apps for your business',
   projSub:'Everything I have built, sorted by type. Open it in your browser or install it on your phone.', fAllT:'All',
   bizEy:'For business', bizH:'Apps for workshops and restaurants', bizP:'I build custom apps for car workshops, restaurants and small shops — from booking appointments to ordering at the table. They work offline too.',
   bizItems:[['Car workshop','Bookings, parts orders and a tablet for the workshop.'],['Restaurant','QR and NFC menu, ordering at the table and a kitchen screen.'],['Kiosk','Self-service on a tablet for faster orders.'],['Offline','Works without internet and syncs later.']],
@@ -259,17 +281,17 @@ function homeHtml(){
       <div class="hero-vis" aria-hidden="false">
         <div class="win"><div class="bar"><i></i><i></i><i></i><span>~/bashlab — zsh</span></div>
           <div class="term">
-            <div style="--n:0"><span class="p">root@bashlab:~$</span> whoami</div>
-            <div class="o" style="--n:1">anel aka basa · web &amp; android dev</div>
-            <div style="--n:2"><span class="p">root@bashlab:~$</span> ls ./${t('projects').toLowerCase()}</div>
-            <nav class="ls" aria-label="${t('projects')}" style="--n:2">${ls}</nav>
-            <div class="line" aria-live="polite" style="--n:5"><span class="p">root@bashlab:~$</span> <span id="typed"></span><span class="c"></span></div>
+            <div style="--n:0"><span class="p">root@bashlab:~$</span> ls ./${t('projects').toLowerCase()}</div>
+            <nav class="ls" aria-label="${t('projects')}" style="--n:1">${ls}</nav>
+            <div class="line" aria-live="polite" style="--n:4"><span class="p">root@bashlab:~$</span> <span id="typed"></span><span class="c"></span></div>
           </div></div>
       </div>
     </div>
   </section>
 
-  <div class="ticker" aria-hidden="true" data-loop><div class="tk">${tk1}${tk1}</div><div class="tk">${tk2}${tk2}</div></div>
+  ${postsHtml()}
+
+  <div class="ticker" aria-hidden="true" data-loop><div class="tk">${tk1}${tk1}</div></div>
 
   <section class="sec" id="projekti"><div class="container">
     <div class="sh rv"><div><span class="eyebrow ln">01 · ${t('projects')}</span><h2><span class="mk"><span>${t('projects')}</span></span></h2><p>${esc(t('projSub'))}</p></div>
@@ -283,7 +305,7 @@ function homeHtml(){
         <div class="feat-app">${appIc(f)}<div><b>${esc(f.name)}</b><small>${esc(catName(f))} · ${esc(f.platform)}</small></div></div>
         <div class="cta">${actions(f, true)}</div>
       </div>
-      <div class="feat-shots" data-loop>${f.shots.slice(0, 2).map((s, i) => `<img src="assets/shots/${s}.webp" alt="${esc(f.name)}" width="600" height="1298" ${i === 0 ? `style="view-transition-name:shot-${f.id}"` : ''} loading="lazy">`).join('')}</div>
+      <div class="feat-shots" data-loop>${f.shots.slice(0, 2).map((s, i) => `<img src="${esc(shotSrc(s))}" alt="${esc(f.name)}" width="600" height="1298" ${i === 0 ? `style="view-transition-name:shot-${f.id}"` : ''} loading="lazy">`).join('')}</div>
     </article>
     ${groupHtml('games', games, t('gamesSub'))}
     ${groupHtml('apps', apps, t('appsSub'))}
@@ -350,6 +372,20 @@ function contactHtml(n){
         <button class="btn pri req-send" type="submit">${I_MAIL}<span>${esc(t('fSend'))}</span></button></div>
     </form></div></div></section>`;
 }
+function fmtDate(iso){ try { return new Date(iso).toLocaleDateString(L === 'bs' ? 'hr' : L, { day: 'numeric', month: 'long', year: 'numeric' }); } catch(e){ return ''; } }
+function richText(s){ return esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g, '<br>'); }
+function postsHtml(){
+  const ps = (DATA.posts || []).slice().sort((a, b) => (b.pinned - a.pinned) || (new Date(b.date) - new Date(a.date)));
+  if (!ps.length) return '';
+  return `<section class="sec news" id="novosti"><div class="container">
+    <div class="sh rv"><div><span class="eyebrow ln">${t('newsEy')}</span><h2><span class="mk"><span>${t('newsH')}</span></span></h2></div></div>
+    <div class="posts">${ps.map((p, i) => `<article class="post rv${p.pinned ? ' pin' : ''}${i > 2 ? ' more' : ''}" data-post="${esc(p.id)}" style="--i:${i % 3}">
+      ${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy" decoding="async">` : ''}
+      <div class="pm">${p.pinned ? `<span class="badge new">${t('pinned')}</span>` : ''}<time datetime="${esc(p.date)}">${esc(fmtDate(p.date))}</time>${p.edited ? `<span class="ed">· ${t('editedL')}</span>` : ''}</div>
+      <h3>${esc(p.title)}</h3><div class="pb">${richText(p.body || '')}</div></article>`).join('')}</div>
+    ${ps.length > 3 ? `<button class="btn ghost more-btn" type="button" data-more>${t('allPosts')} (${ps.length})</button>` : ''}
+  </div></section>`;
+}
 function footHtml(){
   const live = P.filter(p => p.status === 'live');
   return `<div class="container">
@@ -411,9 +447,9 @@ function askFor(name){
 
 /* ---------------- render: stranica projekta (App Store) ---------------- */
 function projectHtml(p){
-  const x = pt(p), target = p.apk || p.web;
+  const x = pt(p), target = p.apk || p.web; p.platform = p.platform || 'Web';
   const gal = p.shots.length ? `<div class="gal" role="list">${p.shots.map((s, i) =>
-      `<button type="button" role="listitem" data-lb="${i}" aria-label="${esc(p.name)} ${i + 1}"><img src="assets/shots/${s}.webp" alt="${esc(p.name)} ${i + 1}" ${i === 0 ? `style="view-transition-name:shot-${p.id}" fetchpriority="high"` : 'loading="lazy"'} width="600" height="1298" decoding="async"></button>`).join('')}</div>`
+      `<button type="button" role="listitem" data-lb="${i}" aria-label="${esc(p.name)} ${i + 1}"><img src="${esc(shotSrc(s))}" alt="${esc(p.name)} ${i + 1}" ${i === 0 ? `style="view-transition-name:shot-${p.id}" fetchpriority="high"` : 'loading="lazy"'} width="600" height="1298" decoding="async"></button>`).join('')}</div>`
     : `<div class="gal"><div class="ghost" style="--c1:${p.c[0]};--c2:${p.c[1]};view-transition-name:shot-${p.id}">${svg(p.icon, 1.2)}</div></div>`;
   const cell = (lbl, val, sub, attr = '') => `<div class="cell"><small>${lbl}</small><b ${attr}>${val}</b><span>${sub}</span></div>`;
   const row = (lbl, val, attr = '') => `<div class="irow"><dt>${lbl}</dt><dd ${attr}>${val}</dd></div>`;
@@ -524,8 +560,9 @@ function render(animate = true){
     bind();
     navSpy();
     firstPaint = false;
+    document.dispatchEvent(new CustomEvent('bl:render', { detail: r }));
   };
-  if (animate && document.startViewTransition && !reduce) document.startViewTransition(go);
+  if (animate && document.startViewTransition && !reduce) { const vt = document.startViewTransition(go); [vt.ready, vt.finished, vt.updateCallbackDone].forEach(x => x && x.catch(() => {})); }
   else go();
 }
 function setMeta(d){ const m = document.querySelector('meta[name=description]'); if (m) m.content = d; }
@@ -593,6 +630,7 @@ function bind(){
   $$('[data-ask]').forEach(b => b.addEventListener('click', () => askFor(b.dataset.ask)));
   const rq = $('#req'); if (rq) rq.addEventListener('submit', sendReq);
   $$('.tabs button').forEach(b => b.addEventListener('click', () => filterTo(b.dataset.f)));
+  $$('[data-more]').forEach(b => b.addEventListener('click', () => { $$('.post.more').forEach(n => { n.classList.remove('more'); n.classList.add('in'); }); b.remove(); }));
   $$('[data-lb]').forEach(b => b.addEventListener('click', () => lightbox(+b.dataset.lb)));
   // magnetni dugmići (samo miš)
   if (fine && !reduce) $$('.btn:not(.dis)').forEach(b => {
@@ -644,7 +682,7 @@ if (topBtn) topBtn.addEventListener('click', () => scrollTo({ top: 0, behavior: 
 function lightbox(i){
   const p = P.find(x => x.id === route().id); if (!p) return;
   const lb = $('#lb'), inn = $('#lbin');
-  inn.innerHTML = p.shots.map(s => `<div><img src="assets/shots/${s}.webp" alt="${esc(p.name)}"></div>`).join('');
+  inn.innerHTML = p.shots.map(s => `<div><img src="${esc(shotSrc(s))}" alt="${esc(p.name)}"></div>`).join('');
   lb.showModal(); requestAnimationFrame(() => inn.scrollTo({ left: i * innerWidth }));
 }
 $('#lb').addEventListener('click', e => { if (e.target.tagName === 'DIV') $('#lb').close(); });
@@ -677,13 +715,14 @@ function palAll(){
     { i: '✉', l: t('cMail'), k: 'mail email kontakt', run: copyMail },
     { i: '⌥', l: 'GitHub', k: 'github code kod', run: () => open('https://github.com/Basaofficial', '_blank') });
   if (deferredInstall) A.push({ i: '⤓', l: t('cInst'), k: 'install pwa app instaliraj', run: doInstall });
+  A.push({ i: '#', l: 'sudo su', s: 'admin', k: 'sudo admin root', secret: true, run: () => openAdmin() });
   P.filter(p => p.apk).forEach(p => A.push({ i: '⤓', l: `${p.name} APK`, k: 'apk download ' + p.id, run: () => { count('apk/' + p.id, 'APK ' + p.id, true); location.href = p.apk; } }));
   return A;
 }
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
 function palRender(){
   const q = norm($('#palq').value.trim());
-  palItems = palAll().filter(a => !q || q.split(' ').every(w => norm(a.l + ' ' + (a.k || '') + ' ' + (a.s || '')).includes(w)));
+  palItems = palAll().filter(a => (!a.secret || /^(sudo|admin)/.test(q)) && (!q || q.split(' ').every(w => norm(a.l + ' ' + (a.k || '') + ' ' + (a.s || '')).includes(w))));
   palSel = Math.min(palSel, Math.max(0, palItems.length - 1));
   $('#pall').innerHTML = palItems.map((a, i) => `<li role="option" class="${i === palSel ? 'on' : ''}" data-i="${i}"><i>${a.i}</i>${esc(a.l)}${a.s ? `<small>${esc(a.s.slice(0, 38))}${a.s.length > 38 ? '…' : ''}</small>` : ''}</li>`).join('')
     || `<li>∅</li>`;
@@ -720,8 +759,7 @@ let W, H, DPR, pts = [], drops = [], mouse = { x: -9999, y: -9999 }, Q = 2; // Q
 const G = '124,255,1', glyphs = '01アイウエオカキクケコｱｲｳｴｵ<>/{}#$_=+*;:[]';
 (function quality(){
   const c = navigator.connection, mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8;
-  if (reduce || (c && c.saveData)) Q = 0;
-  else if (mem <= 4 || cores <= 4 || matchMedia('(pointer:coarse)').matches && innerWidth < 500) Q = 1;
+  Q = 0; // minimalistički: bez čestica
   if (navigator.getBattery) navigator.getBattery().then(b => {
     const chk = () => { if (!b.charging && b.level <= .2) setQ(0); };
     chk(); b.addEventListener('levelchange', chk); b.addEventListener('chargingchange', chk);
@@ -794,7 +832,79 @@ document.documentElement.lang = L;
 $$('.lang button').forEach(b => b.classList.toggle('on', b.dataset.l === L));
 $$('[data-i]').forEach(n => n.textContent = t(n.dataset.i));
 $('#palq').placeholder = t('palPh');
-render(false);
-onScroll();
-loop();
+/* ---------------- sadržaj: keš → svježe s GitHub Pagesa → crtaj ---------------- */
+const DKEY = 'bl_data';
+try { const c = JSON.parse(localStorage.getItem(DKEY) || 'null'); if (c) applyData(c); } catch(e){}
+async function fetchData(){
+  const r = await fetch('data/site.json?t=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+function done(){ onScroll(); loop(); if (window.__ldr) window.__ldr(); }
+const first = fetchData().then(d => { const changed = (d.v || 0) !== (DATA.v || 0); applyData(d); try { localStorage.setItem(DKEY, JSON.stringify(d)); } catch(e){} return changed; }).catch(() => false);
+Promise.race([first, new Promise(r => setTimeout(() => r('late'), 1800))]).then(res => {
+  render(false); done();
+  if (res === 'late') first.then(ch => { if (ch) rerender(); });
+});
+/* tajni ulaz: ukucaj "sudo" (ili #/admin, ili 5× tapni logo) */
+let keyBuf = '';
+addEventListener('keydown', e => {
+  if (/input|textarea|select/i.test(document.activeElement.tagName) || e.key.length !== 1) return;
+  keyBuf = (keyBuf + e.key.toLowerCase()).slice(-4); if (keyBuf === 'sudo') { keyBuf = ''; openAdmin(); }
+});
+let taps = [];
+document.addEventListener('click', e => { if (!e.target.closest('header .logo')) return; const n = Date.now(); taps = taps.filter(x => n - x < 1600); taps.push(n); if (taps.length >= 5) { taps = []; e.preventDefault(); openAdmin(); } });
+let adminLib;
+function openAdmin(){
+  adminLib = adminLib || new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'assets/admin.js?v=1'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  adminLib.then(() => window.BLAdmin && window.BLAdmin.open()).catch(() => toast('admin: offline'));
+}
+window.BL.openAdmin = openAdmin; window.BL.toast = m => toast(m); window.BL.t = k => t(k); window.BL.esc = esc; window.BL.IC = IC;
+if (/^#\/admin/.test(location.hash)) { history.replaceState(null, '', '#/'); setTimeout(openAdmin, 400); }
+try { if (localStorage.getItem('bl_admin_k') || sessionStorage.getItem('bl_admin_k')) setTimeout(() => { window.BL.autoAdmin = true; openAdmin(); }, 600); } catch(e){}
+
+/* ---------------- poruke uživo: potpisane, svi koji su na sajtu ih vide odmah ---------------- */
+const LIVE_T = 'bashlab/live/v1/';
+let pubKey;
+async function getPub(){
+  if (pubKey !== undefined) return pubKey;
+  try { const r = await fetch('data/admin.json?t=' + Date.now(), { cache: 'no-store' }); const j = await r.json();
+    pubKey = await crypto.subtle.importKey('jwk', j.pub, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']); }
+  catch(e){ pubKey = null; }
+  return pubKey;
+}
+const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const seenLive = new Set();
+async function onLive(raw){
+  let m; try { m = JSON.parse(raw); } catch(e){ return; }
+  if (!m || typeof m.p !== 'string' || typeof m.s !== 'string' || seenLive.has(m.s)) return;
+  seenLive.add(m.s);
+  const k = await getPub(); if (!k) return;
+  let ok = false; try { ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, b64u(m.s), new TextEncoder().encode(m.p)); } catch(e){}
+  if (!ok) return;
+  const d = JSON.parse(m.p), age = Date.now() - (d.ts || 0);
+  if (d.k === 'msg' && age < 12 * 3600e3) liveMsg(d);
+  else if (d.k === 'data' && age < 15 * 60e3 && d.d && (d.d.v || 0) > (DATA.v || 0)) { applyData(d.d); try { localStorage.setItem(DKEY, JSON.stringify(d.d)); } catch(e){} rerender(); toast(t('updatedC')); }
+}
+function liveMsg(d){
+  try { if (sessionStorage.getItem('bl_live_x') === String(d.id)) return; } catch(e){}
+  let n = $('#live'); if (!n) { n = document.createElement('aside'); n.id = 'live'; n.setAttribute('role', 'status'); document.body.appendChild(n); }
+  if (!d.text) { n.classList.remove('on'); return; }
+  n.innerHTML = `<div class="lh"><span class="dot"></span>${t('liveL')} · ${esc(t('liveFrom'))}<button type="button" aria-label="✕">✕</button></div><p>${richText(d.text)}</p><time>${new Date(d.ts).toLocaleTimeString(L === 'bs' ? 'hr' : L, { hour: '2-digit', minute: '2-digit' })}</time>`;
+  n.querySelector('button').onclick = () => { n.classList.remove('on'); try { sessionStorage.setItem('bl_live_x', String(d.id)); } catch(e){} };
+  requestAnimationFrame(() => n.classList.add('on'));
+}
+window.BL.onLive = onLive;
+window.BL.resetPub = () => { pubKey = undefined; };
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+function liveStart(){
+  if (window.BL.mq) return;
+  const s = document.createElement('script'); s.src = 'assets/js/mqtt-mini.js';
+  s.onload = () => { window.BL.mq = BROKERS.map(u => { const c = window.mqtt.connect(u, { keepalive: 45, reconnectPeriod: 8000 });
+    c.on('connect', () => c.subscribe(LIVE_T + '#')); c.on('message', (tp, u8) => onLive(u8.toString())); return c; }); };
+  document.head.appendChild(s);
+}
+window.BL.liveStart = liveStart;
+// tek kad je stranica mirna, i samo ako admin uopšte postoji
+setTimeout(() => (window.requestIdleCallback || (f => setTimeout(f, 1)))(() => getPub().then(k => { if (k) liveStart(); })), 2500);
 })();

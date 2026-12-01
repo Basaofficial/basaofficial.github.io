@@ -459,7 +459,7 @@ dialog::backdrop{background:rgba(2,4,6,.72);backdrop-filter:blur(10px);-webkit-b
 /* hero: riječi izlaze iz maske jedna po jedna */
 .h-display .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}
 .h-display .w>span{display:inline-block;transform:translateY(105%);animation:wordUp 1s var(--ease) forwards;animation-delay:calc(.15s + var(--d,0) * .12s)}
-.h-display .w>.dev{animation:wordUp 1s var(--ease) forwards,shimmer 8s 1.2s linear infinite;animation-delay:calc(.15s + var(--d,0) * .12s),1.2s}
+.h-display .w>.dev{animation:wordUp 1s var(--ease) forwards;animation-delay:calc(.15s + var(--d,0) * .12s)}
 @keyframes wordUp{to{transform:none}}
 
 /* terminal: linije se ispisuju redom, projekti iskaču */
@@ -551,5 +551,56 @@ dialog::backdrop{background:rgba(2,4,6,.72);backdrop-filter:blur(10px);-webkit-b
   .tk{animation:none!important}
   .feat-shots,.hero-vis,.hero-copy,.bizg .bizc{animation:none!important;opacity:1!important;transform:none!important}
 }
+
+
+/* =====================================================================
+   MINIMALIZAM — mirna pozadina, bez poskakivanja i pulsiranja
+   ===================================================================== */
+#fx,.glow{display:none!important}
+.blobs i:nth-child(2),.blobs i:nth-child(3){display:none}
+.blobs i:nth-child(1){opacity:.28;animation-duration:40s}
+.vignette{background:radial-gradient(ellipse at 50% 0%,transparent 0%,rgba(5,8,11,.4) 55%,rgba(5,8,11,.92) 100%)}
+.h-display .dev{background:linear-gradient(100deg,var(--g),#c9ff8f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag::before{animation-duration:3s}
+.tile:hover .appic,.feat:hover .feat-app .appic,.badge.new,.bizc .ic::after,.biz::before,.hero .btn.pri::after{animation:none!important}
+.biz::before{display:none}
+.tile:hover{transform:translateY(-.1875rem);box-shadow:0 1.5rem 3rem -1.75rem rgba(0,0,0,.9)}
+.tile::after{display:none}
+.feat{background:linear-gradient(150deg,rgba(255,255,255,.055),rgba(255,255,255,.012));}
+.feat::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(70% 90% at 100% 0%,color-mix(in srgb,var(--c2) 18%,transparent),transparent 60%)}
+.tk{animation-duration:70s}
+.ticker{padding-block:1rem;background:transparent}
+.tk a{background:transparent}
+
+/* =====================================================================
+   NOVOSTI
+   ===================================================================== */
+.news{padding-bottom:0}
+.posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr));gap:1rem}
+.post{position:relative;display:flex;flex-direction:column;padding:1.375rem;border-radius:var(--r);border:1px solid var(--gb);background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.012));transition:border-color .3s,transform .45s var(--ease)}
+.post:hover{border-color:var(--gb2)}
+.post.pin{border-color:rgba(124,255,1,.28)}
+.post.more{display:none}
+.post img{width:calc(100% + 2.75rem);margin:-1.375rem -1.375rem 1.125rem;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r) var(--r) 0 0;border-bottom:1px solid var(--gb)}
+.pm{display:flex;align-items:center;gap:.5rem;font-family:var(--mono);font-size:.6875rem;color:var(--t3);letter-spacing:.04em}
+.post h3{font-size:1.125rem;font-weight:700;letter-spacing:-.01em;line-height:1.3;margin-top:.625rem}
+.pb{font-size:.9rem;color:var(--t2);line-height:1.65;margin-top:.5rem;overflow-wrap:anywhere}
+.pb a{color:var(--g);text-decoration:underline;text-underline-offset:2px}
+.more-btn{margin-top:1.25rem}
+
+/* =====================================================================
+   PORUKA UŽIVO
+   ===================================================================== */
+#live{position:fixed;left:clamp(1rem,3vw,2rem);bottom:clamp(1rem,3vw,2rem);z-index:45;width:min(24rem,calc(100vw - 2rem));padding:1rem 1.125rem;border-radius:var(--r);
+  background:rgba(9,13,16,.9);border:1px solid rgba(124,255,1,.35);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:0 1.5rem 3.5rem -1rem rgba(0,0,0,.85);
+  opacity:0;transform:translateY(1rem);pointer-events:none;transition:opacity .5s var(--ease),transform .5s var(--ease)}
+#live.on{opacity:1;transform:none;pointer-events:auto}
+#live .lh{display:flex;align-items:center;gap:.5rem;font-family:var(--mono);font-size:.6875rem;letter-spacing:.06em;text-transform:uppercase;color:var(--g)}
+#live .dot{width:.4375rem;height:.4375rem;border-radius:50%;background:var(--g);box-shadow:0 0 .625rem var(--g);animation:pulse 1.6s infinite}
+#live button{margin-left:auto;background:none;border:0;color:var(--t3);cursor:pointer;font-size:.875rem;padding:.125rem .25rem}
+#live button:hover{color:var(--t)}
+#live p{font-size:.9375rem;line-height:1.55;margin-top:.5rem;overflow-wrap:anywhere}
+#live p a{color:var(--g);text-decoration:underline}
+#live time{display:block;font-family:var(--mono);font-size:.6875rem;color:var(--t3);margin-top:.5rem}
 
 .seo{position:relative;z-index:2;max-width:47.5rem;margin:6rem auto 2.5rem;padding:0 1.25rem;color:#c9d1cc;line-height:1.6}.seo h1{font-size:1.75rem;color:#fff}.seo a{color:#7cff01}
