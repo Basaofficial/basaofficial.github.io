@@ -1,0 +1,105 @@
+/* ================= v3 · GAME PLATFORMA ================= */
+/* teme (akcentna boja) */
+[data-theme=cyber]{--g:#00e5ff;--g2:#8ff3ff;--gr:0,229,255}
+[data-theme=neon]{--g:#ff3ea5;--g2:#ff9fd0;--gr:255,62,165}
+[data-theme=lava]{--g:#ff7a1a;--g2:#ffb27a;--gr:255,122,26}
+[data-theme=ultra]{--g:#b26bff;--g2:#dcc0ff;--gr:178,107,255}
+[data-theme=zlato]{--g:#ffd23f;--g2:#ffe99a;--gr:255,210,63}
+[data-theme=arktik]{--g:#9ecbff;--g2:#e1efff;--gr:158,203,255}
+/* pozadina: Ponoć (tamnoplava umjesto AMOLED crne) */
+[data-bg=ponoc],[data-bg=ponoc] body,[data-bg=ponoc] #loader{background:#05070f}
+[data-bg=ponoc] .card,[data-bg=ponoc] .panel,[data-bg=ponoc] .dpanel,[data-bg=ponoc] .gcard,[data-bg=ponoc] .ctrl,[data-bg=ponoc] .chip,[data-bg=ponoc] .ib{background:#0a0e1b;border-color:#1a2138}
+[data-bg=ponoc] input[type=text],[data-bg=ponoc] input:not([type]),[data-bg=ponoc] select{background:#070a14;border-color:#1f2740}
+[data-bg=ponoc] .bnav{background:rgba(8,11,22,.82)}
+[data-bg=grafit],[data-bg=grafit] body,[data-bg=grafit] #loader{background:#0e0e10}
+[data-bg=grafit] .card,[data-bg=grafit] .panel,[data-bg=grafit] .dpanel,[data-bg=grafit] .gcard,[data-bg=grafit] .ctrl,[data-bg=grafit] .chip,[data-bg=grafit] .ib{background:#16161a;border-color:#26262c}
+[data-bg=grafit] .bnav{background:rgba(22,22,26,.85)}
+/* home – v3.1: jednostavno, tabovi */
+#sHome{padding-bottom:calc(env(safe-area-inset-bottom) + 86px);gap:0}
+#sHome::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(80% 36% at 50% -8%,rgba(var(--gr),.13),transparent 70%)}
+.htop{width:100%;max-width:560px;display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.hbrand{flex:1;display:flex;align-items:baseline;gap:6px;font-family:var(--hand);font-size:26px;color:var(--g);text-shadow:0 0 12px rgba(var(--gr),.45)}
+.hbrand span{color:#fff;font-size:17px}
+.vchip{font-size:12px;padding:6px 11px;border-radius:999px;border:1px solid rgba(var(--gr),.5);background:transparent;color:var(--g);cursor:pointer;font-weight:800;position:relative}
+.vchip .nb{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--red);display:none}
+.vchip.new .nb{display:block}
+.hpane{width:100%;max-width:560px;display:none;flex-direction:column;gap:12px}
+#sHome[data-tab=igre] .hpane[data-p=igre],#sHome[data-tab=chat] .hpane[data-p=chat],#sHome[data-tab=novo] .hpane[data-p=novo]{display:flex}
+.hpane .card{margin:0;max-width:none}
+/* ja + igraj (kompaktno) */
+.hme{display:flex;align-items:center;gap:12px}
+.hme .bigav{width:52px;height:52px;font-size:28px;flex:none}
+.hmn{flex:1;min-width:0}
+.hmn input{width:100%;font-size:17px;font-weight:700}
+.hmn .roses{margin-top:4px;font-size:12px}
+.hplay{display:flex;flex-direction:column;gap:8px}
+.hplay .btn{margin:0}
+.hpr{display:flex;gap:8px}
+.hpr #bHost{flex:1.4;white-space:nowrap}
+.hpr #code{flex:1;min-width:0;text-align:center;font-size:17px;letter-spacing:.2em}
+.hpr #bJoin{flex:none;width:auto;padding:13px 18px}
+.hsec h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:4px 2px 8px;font-weight:800}
+/* biblioteka igara */
+.lgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:520px){.lgrid{grid-template-columns:repeat(3,1fr)}}
+.ltile{border:1.5px solid #1f1f1f;border-radius:18px;padding:12px;background:#0b0b0b;cursor:pointer;text-align:left;position:relative;transition:transform .12s,border-color .2s;color:var(--txt);display:flex;flex-direction:column;gap:2px;min-width:0;overflow:hidden}
+.ltile:active{transform:scale(.97)}
+.ltile:hover{border-color:rgba(var(--gr),.5)}
+.ltile .ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:#111;border:1px solid #232323;margin-bottom:6px;position:relative}
+.ltile .ic svg{width:32px;height:32px;overflow:visible}
+.ltile b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
+.ltile small{font-size:11.5px;color:var(--muted);line-height:1.3;position:relative}
+.ltile .bdg{position:absolute;top:9px;right:9px;font-size:9px;font-weight:900;letter-spacing:.1em;border-radius:6px;padding:2px 5px;color:#000;background:var(--g);z-index:1}
+.ltile .bdg.hot{background:#ff5a3c;color:#fff}
+.ltile.art{padding-top:74px;--fc:#ff5a3c}
+.ltile.art.fp{--fc:#3da5ff}
+.ltile.art{border-color:color-mix(in srgb,var(--fc) 45%,#1f1f1f)}
+.ltile .lart{position:absolute;left:0;right:0;top:0;height:92px;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+.ltile .lart svg{width:100%;height:100%;display:block}
+.ltile.art .ic{display:none}
+/* lobi ikone */
+.gcard .gi svg{width:34px;height:34px;display:block;overflow:visible}
+#lGames .gcard .gi svg{width:30px;height:30px}
+.room-i .ri svg{width:28px;height:28px;display:block}
+/* changelog */
+.clv{position:relative;padding:0 0 14px 22px;border-left:1.5px solid #1f1f1f;margin-left:6px}
+.clv:last-child{padding-bottom:0}
+.clv::before{content:"";position:absolute;left:-7px;top:2px;width:12px;height:12px;border-radius:50%;background:#000;border:2px solid #333}
+.clv.cur::before{border-color:var(--g);background:var(--g);box-shadow:0 0 10px var(--g)}
+.clv .vh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.clv .vn{font-weight:900;font-size:15px;color:var(--g)}
+.clv:not(.cur) .vn{color:#ddd}
+.clv .vd{font-size:11.5px;color:var(--muted)}
+.clv .vt{font-size:10px;font-weight:900;letter-spacing:.1em;border:1px solid rgba(var(--gr),.5);color:var(--g);border-radius:6px;padding:1px 6px}
+.clv ul{margin:6px 0 0;padding-left:16px}.clv li{font-size:13.5px;line-height:1.5;color:#c9c9c9}
+.newsv{display:flex;align-items:center;gap:10px}
+.newsv .vbig{font-family:var(--hand);font-size:34px;color:var(--g);text-shadow:0 0 14px rgba(var(--gr),.5);line-height:1}
+.newsl{margin:8px 0 0;padding-left:18px}.newsl li{font-size:13px;color:#bbb;line-height:1.55}
+/* game sheet */
+.gsh{display:flex;gap:14px;align-items:center;margin-bottom:8px}
+.gsh .ic{width:72px;height:72px;border-radius:20px;display:grid;place-items:center;background:radial-gradient(circle at 30% 25%,#1d1d1d,#050505);border:1.5px solid rgba(var(--gr),.4);box-shadow:0 0 20px rgba(var(--gr),.15);flex:none}
+.gsh .ic svg{width:52px;height:52px;overflow:visible}
+.gsh h2{margin:0}
+.gtags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+/* teme */
+.thg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.thg button{aspect-ratio:1;border-radius:18px;border:2px solid #222;background:radial-gradient(circle at 35% 30%,var(--c),color-mix(in srgb,var(--c) 30%,#000) 70%);cursor:pointer;position:relative;box-shadow:0 0 16px color-mix(in srgb,var(--c) 30%,transparent);color:#000;font-size:10.5px;font-weight:900;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+.thg button.on{border-color:#fff;transform:scale(1.04)}
+.thg button.on::after{content:"✓";position:absolute;top:6px;right:8px;font-size:13px}
+.bgg{display:flex;gap:8px}.bgg button{flex:1;border-radius:14px;border:1.5px solid #262626;padding:12px 6px;cursor:pointer;font-weight:800;font-size:13px;background:transparent;color:var(--txt)}
+.bgg button.on{border-color:var(--g);color:var(--g);box-shadow:0 0 12px rgba(var(--gr),.2)}
+.thprev{margin-top:14px;border-radius:16px;border:1px solid #1f1f1f;padding:12px;display:flex;gap:10px;align-items:center}
+.thprev .btn{margin:0;width:auto;padding:10px 16px}
+/* donja navigacija (mobitel) */
+.bnav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:700;display:flex;gap:2px;padding:6px;border-radius:22px;
+ background:rgba(12,12,12,.78);border:1px solid #232323;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px #000,0 0 0 1px rgba(var(--gr),.06);width:min(94vw,440px)}
+.bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;cursor:pointer;padding:7px 2px;border-radius:16px;font-size:10.5px;color:var(--muted);font-weight:700}
+.bnav button i{font-style:normal;font-size:19px;line-height:1;filter:grayscale(.3)}
+.bnav button.on{color:var(--g);background:rgba(var(--gr),.08)}
+.bnav button.on i{filter:none}
+@media (prefers-reduced-motion:reduce){.vchip.new .nb{animation:none}}
+.bnav button{position:relative}
+.bnav .nbg{position:absolute;top:3px;right:calc(50% - 20px);min-width:8px;height:8px;border-radius:5px;background:var(--red);display:none}
+.bnav .nbg.on{display:block}
+#hubChat .feed{height:calc(100dvh - 330px);min-height:220px}
+#hubNews .clv:first-child{margin-top:4px}

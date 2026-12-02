@@ -1,6 +1,6 @@
 // #Bash igre v3 – game platforma: hub, ikonice, teme, changelog
 'use strict';
-const HUB_VER='v3.0';
+const HUB_VER='v3.1';
 
 // ================= IKONICE (redizajnirane, SVG) =================
 const GI={
@@ -23,12 +23,20 @@ const GAMES={
  sketch:{n:'Crtaj & pogađaj',s:'2–5 · urbani rječnik',d:`Jedan crta, ostali pogađaju u chatu. ${WN}+ urbanih riječi u 9 kategorija – ulica, stan, tech, street food, stil, izlazak, sport, auti i sleng. Sve najviše dvije riječi.`,tags:['🎨 crtanje','🔤 '+WN+' riječi','👥 2–5'],bdg:'NOVO'},
  uno:{n:'Jedna!',s:'UNO pravila · 2–5',d:'Kartaška igra po UNO pravilima: +2/+4, slaganje, JEDNA! dugme koje moraš stisnuti na vrijeme i botovi.',tags:['🃏 karte','🤖 botovi','👥 2–5']},
  remi:{n:'Remi',s:'domaći · 2–5',d:'Domaći remi sa 2 špila i 4 džokera, otvaranje od 41 do 71, runde i botovi. Realne karte na zelenom stolu.',tags:['🂡 karte','🤖 botovi','👥 2–5']},
- pm:{n:'Pido i Mico',s:'vatra & voda · co-op za 2',d:'Mico ide kroz lavu, Pido kroz vodu – zelena kiselina ubija oba. 30 ručno dizajniranih nivoa, prepreke i dostignuća.',tags:['🔥💧 co-op','🏆 30 nivoa','👥 2 igrača']}
+ pm:{n:'Pido i Mico',s:'vatra & voda · co-op za 2',d:'Mico ide kroz lavu, Pido kroz vodu – zelena kiselina ubija oba. 42 ručno dizajnirana nivoa u 7 svjetova (novo: Neonski grad i Nebeski toranj), prepreke i dostignuća.',tags:['🔥💧 co-op','🏆 42 nivoa','👥 2 igrača']}
 };
 const GORDER=['bs','p3','ludo','sketch','uno','remi','pm'];
 
 // ================= CHANGELOG =================
 const CHANGELOG=[
+ {v:'v3.1',d:'2026-12-03',t:'JEDNOSTAVNIJE',l:[
+  'Početna pojednostavljena za telefon: tabovi Igre, Chat i Novo umjesto jedne duge stranice',
+  'Crtaj & pogađaj: platno preko cijelog ekrana (vodoravno), providan chat, polja za riječ dole na sredini',
+  'Kad popuniš sva polja, pokušaj se šalje sam – pogodak odmah završava tvoj red',
+  'iPhone: dodaj na početni ekran za crtanje preko cijelog ekrana',
+  'BASH-STRIKE: cartoon izgled, oštrija slika u daljini i glatko kretanje drugih igrača',
+  'Pido i Mico: popravljeni nivoi (Vjetrovi, Klima, Gejziri) i 12 novih u dva nova svijeta – Neonski grad i Nebeski toranj (ukupno 42)',
+  'Kod podijeljen na manje fajlove – brže učitavanje i lakše izmjene']},
  {v:'v3.0',d:'2026-12-02',t:'GAME PLATFORMA',l:[
   'Potpuno novi hub – #Bash igre su sada game platforma: istaknute igre, biblioteka svih igara, donja navigacija i prikaz u dvije kolone na računaru',
   'Nove redizajnirane ikonice za svih 7 igara (na početnoj, u sobi i u listi otvorenih soba)',
@@ -69,17 +77,16 @@ function openTheme(){renderTheme();ovl('themeP',true)}
 $('#themeP').addEventListener('click',e=>{const a=e.target.closest('[data-th]'),b=e.target.closest('[data-bgm]');
  if(a){LS.set('theme',a.dataset.th);applyTheme();renderTheme();sfx.click();vib(10)}
  else if(b){LS.set('bg',b.dataset.bgm);applyTheme();renderTheme();sfx.click()}});
-$('#hTheme').onclick=openTheme;
 
 // ================= CHANGELOG UI =================
 function openChangelog(){
  $('#clogBody').innerHTML=CHANGELOG.map((c,i)=>`<div class="clv${i===0?' cur':''}"><div class="vh"><span class="vn">${c.v}</span>${c.t?`<span class="vt">${esc(c.t)}</span>`:''}${i===0?'<span class="vt">TRENUTNA</span>':''}<span class="vd">${fmtD(c.d)}</span></div><ul>${c.l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
  ovl('clog',true);LS.set('seenVer',HUB_VER);$('#hVer').classList.remove('new')}
 document.addEventListener('click',e=>{if(e.target.closest('[data-clog]'))openChangelog()});
-$('#hVer').onclick=openChangelog;
-function renderNews(){const c=CHANGELOG[0];
- $('#hNews').innerHTML=`<div class="newsv"><span class="vbig">${c.v}</span><div><b>${esc(c.t||'Nova verzija')}</b><div class="muted">${fmtD(c.d)} · ${CHANGELOG.length} verzija do sad</div></div></div><ul class="newsl">${c.l.slice(0,4).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
- $('#hVer').textContent=HUB_VER+' · šta je novo';$('#hVer').insertAdjacentHTML('beforeend','<i class="nb"></i>');
+$('#hVer').onclick=()=>hubTab('novo');
+function clogHTML(){return CHANGELOG.map((c,i)=>`<div class="clv${i===0?' cur':''}"><div class="vh"><span class="vn">${c.v}</span>${c.t?`<span class="vt">${esc(c.t)}</span>`:''}<span class="vd">${fmtD(c.d)}</span></div><ul>${c.l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
+function renderNews(){$('#hNews').innerHTML=clogHTML();
+ $('#hVer').textContent=HUB_VER;$('#hVer').insertAdjacentHTML('beforeend','<i class="nb"></i>');
  $('#hVer').classList.toggle('new',LS.get('seenVer','')!==HUB_VER)}
 
 // ================= POČETNA: istaknuto + biblioteka =================
@@ -102,15 +109,9 @@ const ART={
  <path d="M104 92 C 140 60, 180 60, 216 92" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 6" opacity=".6"/>
  <g transform="translate(160 88)" fill="#e8eef8"><circle cy="-22" r="6"/><path d="M-6-14h12l2 18h-5l-1 16h-4l-1-16h-5z"/></g></svg>`
 };
-function renderFeat(){
- $('#hFeat').innerHTML=['bs','p3'].map(k=>{const g=GAMES[k];return `<div class="fcard ${k==='bs'?'fs':'fp'}" data-g="${k}"><div class="fart">${ART[k]}</div>
-  <div class="fbody"><span class="ftag">${k==='bs'?'STRIKE · 3D':'PORTAL · 3D'}</span><b>${esc(g.n)}</b><small>${esc(g.s)} · ${esc(g.tags.join(' · '))}</small>
-  <div class="fbtns"><a class="btn fill" href="${g.direct}">▶ Igraj odmah</a><button class="btn" type="button" data-mk="${k}">👥 Soba</button></div></div></div>`}).join('')}
 function renderLib(){
- $('#hLib').innerHTML=GORDER.map(k=>{const g=GAMES[k];return `<button class="ltile" type="button" data-g="${k}">${g.bdg?`<span class="bdg${g.hot?' hot':''}">${g.bdg}</span>`:''}<span class="ic">${gameIcon(k)}</span><b>${esc(g.n)}</b><small>${esc(g.s)}</small></button>`}).join('');
- $('#hGamesN').textContent='🎮 '+GORDER.length+' igara'}
-function renderPst(){const n=typeof rosesTotal==='function'?rosesTotal(App.me.roses):0;
- $('#hPst').innerHTML=`<span><b>🌹 ${n}</b>ruža</span><span><b>🕹 ${GORDER.length}</b>igara</span><span><b>🔤 ${WN}</b>riječi</span>`}
+ $('#hLib').innerHTML=GORDER.map(k=>{const g=GAMES[k],big=!!ART[k];return `<button class="ltile${big?' art '+(k==='bs'?'fs':'fp'):''}" type="button" data-g="${k}">${big?`<span class="lart">${ART[k]}</span>`:''}${g.bdg?`<span class="bdg${g.hot?' hot':''}">${g.bdg}</span>`:''}<span class="ic">${gameIcon(k)}</span><b>${esc(g.n)}</b><small>${esc(g.s)}</small></button>`}).join('')}
+function renderPst(){}
 function pickGame(g){const s=LS.get('settings',{});s.game=g;LS.set('settings',s)}
 function makeRoom(g){if(!$('#nick').value.trim()){ovl('gSheet',false);toast('Prvo upiši svoj nadimak 🙂');$('#nick').focus();window.scrollTo({top:0,behavior:'smooth'});return}
  pickGame(g);ovl('gSheet',false);sfx.click();createRoom(false)}
@@ -126,25 +127,22 @@ document.addEventListener('click',e=>{
  if(e.target.closest('[data-loc]')){ovl('gSheet',false);$('#bLocal').click();return}
  if(e.target.closest('[data-jk]')){ovl('gSheet',false);$('#hPlay').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#code').focus(),350);return}
  if(e.target.closest('a.btn'))return;
- const t=e.target.closest('#hLib [data-g],#hFeat [data-g]');if(t)openGame(t.dataset.g)});
-$('#hLibInfo').onclick=()=>toast('Dodirni igru za opis, sobu ili „Igraj odmah” 🎮');
+ const t=e.target.closest('#hLib [data-g]');if(t)openGame(t.dataset.g)});
 
-// ================= NAVIGACIJA =================
-const NAVS=['hubGames','hubChat','hubNews'];
-$('#bNav').addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)return;const n=b.dataset.nav;sfx.click();
- if(n==='theme'){openTheme();return}
- if(n==='top')window.scrollTo({top:0,behavior:'smooth'});else{const el=$('#'+n);if(el)window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-12,behavior:'smooth'})}});
-let navT=0;function navSync(){if(!onScreen('sHome'))return;const y=window.innerHeight*.35;let cur='top';
- NAVS.forEach(id=>{const el=$('#'+id);if(el&&el.getBoundingClientRect().top<y)cur=id});
- if(cur!=='top'){const order=NAVS.map(id=>[id,$('#'+id).getBoundingClientRect().top]).filter(x=>x[1]<y).sort((a,b)=>b[1]-a[1]);if(order.length)cur=order[0][0]}
- $$('#bNav [data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===cur));
- const h=$('#hTopA');if(h)$('#hBrand').classList.toggle('on',h.getBoundingClientRect().bottom<40)}
-window.addEventListener('scroll',()=>{if(navT)return;navT=requestAnimationFrame(()=>{navT=0;navSync()})},{passive:true});
-
+// ================= NAVIGACIJA (tabovi) =================
+function hubTab(t){if(!['igre','chat','novo'].includes(t))t='igre';$('#sHome').dataset.tab=t;LS.set('hubTab',t);
+ $$('#bNav [data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===t));window.scrollTo(0,0);
+ if(t==='novo'){LS.set('seenVer',HUB_VER);$('#hVer').classList.remove('new')}
+ if(t==='chat'){const f=$('#hFeed');if(f)f.scrollTop=f.scrollHeight}}
+$('#bNav').addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)return;sfx.click();
+ if(b.dataset.nav==='theme'){openTheme();return}hubTab(b.dataset.nav)});
 // ================= LOBI: nove ikonice =================
 $$('#lGames .gcard').forEach(c=>{const i=c.querySelector('.gi');if(i&&GI[c.dataset.game])i.innerHTML=GI[c.dataset.game]});
 
 // ================= START =================
-applyTheme();renderFeat();renderLib();renderNews();renderPst();
+applyTheme();renderLib();renderNews();hubTab('igre');
+// tačkica na „Chat” kad stigne nova poruka u kanalu, a ti si na drugom tabu
+try{let n0=0;new MutationObserver(()=>{const f=$('#hFeed'),n=f?f.children.length:0;if(n>n0&&n0&&$('#sHome').dataset.tab!=='chat')$('#nChat').classList.add('on');n0=n}).observe($('#hFeed'),{childList:true})}catch(e){}
+$('#bNav').addEventListener('click',e=>{if(e.target.closest('[data-nav=chat]'))$('#nChat').classList.remove('on')});
 const _rh=typeof renderHome==='function'?renderHome:null;
 if(_rh)window.renderHome=renderHome=function(){_rh();try{renderPst()}catch(e){}};
