@@ -2,7 +2,7 @@
 'use strict';
 if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|192\.168\.|10\.)/.test(location.hostname))location.replace('https:'+location.href.slice(5));
 
-const APP_VER='20261201b';
+const APP_VER='20261202a';
 (async()=>{try{if(!/^https?:/.test(location.protocol))return;const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
  if(j&&j.v&&j.v!==APP_VER){const k='nljc_rl_'+j.v;if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+j.v+location.hash)}}}catch(e){}})();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -27,7 +27,7 @@ const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l
 const STEP=170,MAXP=5;
 const maxP=lb=>lb&&lb.game==='bs'?2*([1,2,5].includes(+(lb.bs&&lb.bs.size))?+lb.bs.size:5):MAXP;
 const INSTA='https://instagram.com/basa.gtm',DONATE='https://paypal.me/basagtm';
-const SK_DEF={rounds:3,time:80,hints:true,bg:0,cv:2,cats:Object.keys(typeof WORD_CATS!=='undefined'?WORD_CATS:{})};
+const SK_DEF={rounds:3,time:80,hints:true,bg:0,cv:3,cats:Object.keys(typeof WORD_CATS!=='undefined'?WORD_CATS:{})};
 
 const App={role:null,me:LS.get('me',null),peer:null,conn:null,conns:new Map(),lobby:null,game:null,st:null,shown:null,sk:null,skv:null,
  q:Promise.resolve(),pending:0,chat:[],unread:0,rot:0,lastThrow:0,lastRose:0,H:{},pel:{},code:'',profId:null};
@@ -96,17 +96,17 @@ function boardSVG(R){
  o+=`<polygon points="${TRACK.map(c=>C(c[0])+','+C(c[1])).join(' ')}" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width=".8" stroke-linejoin="round"/>`;
  for(let i=0;i<4;i++){const a=TRACK[(START[i]+39)%40],b=FINISH[i][3];o+=`<line x1="${C(a[0])}" y1="${C(a[1])}" x2="${C(b[0])}" y2="${C(b[1])}" stroke="${COLORS[i].hex}" stroke-width=".9" opacity=".5"/>`}
  const field=(x,y,fill,stroke,sw)=>`<circle cx="${C(x)}" cy="${C(y)}" r="4.1" fill="${fill}" stroke="${stroke||'#2c2c2c'}" stroke-width="${sw||.5}"/>`;
- const star=(x,y)=>{let p='';for(let k=0;k<10;k++){const r=k%2?1.1:2.6,a=-Math.PI/2+k*Math.PI/5;p+=(C(x)+r*Math.cos(a)).toFixed(2)+','+(C(y)+r*Math.sin(a)).toFixed(2)+' '}return `<polygon points="${p}" fill="#7cff01" opacity=".55"/>`};
+ const star=(x,y)=>{let p='';for(let k=0;k<10;k++){const r=k%2?1.1:2.6,a=-Math.PI/2+k*Math.PI/5;p+=(C(x)+r*Math.cos(a)).toFixed(2)+','+(C(y)+r*Math.sin(a)).toFixed(2)+' '}return `<polygon points="${p}" style="fill:var(--g)" opacity=".55"/>`};
  TRACK.forEach((c,idx)=>{const si=START.indexOf(idx);o+=field(c[0],c[1],si>=0?`url(#cf${si})`:'url(#fld)',si>=0?COLORS[si].light:null);
   if(si>=0)o+=`<circle cx="${C(c[0])}" cy="${C(c[1])}" r="2.5" fill="none" stroke="#fff" stroke-width=".6" opacity=".7"/>`;
   if(R.safeFields&&SAFE.has(idx)&&si<0)o+=star(c[0],c[1]);
   if(R.safeFields&&si>=0)o+=`<circle cx="${C(c[0])}" cy="${C(c[1])}" r="1" fill="#fff" opacity=".85"/>`});
  for(let i=0;i<4;i++){FINISH[i].forEach(c=>{o+=field(c[0],c[1],'url(#fld)',COLORS[i].hex,.7)+`<circle cx="${C(c[0])}" cy="${C(c[1])}" r="1.5" fill="${COLORS[i].hex}" opacity=".55"/>`});
   HOME[i].forEach(c=>{o+=field(c[0],c[1],'#070707','#2a2a2a',.6)})}
- o+=`<rect x="50.3" y="50.3" width="9.4" height="9.4" rx="1.2" fill="#000" stroke="#7cff01" stroke-opacity=".35" stroke-width=".4"/>
+ o+=`<rect x="50.3" y="50.3" width="9.4" height="9.4" rx="1.2" fill="#000" style="stroke:var(--g)" stroke-opacity=".35" stroke-width=".4"/>
   <g opacity=".6"><polygon points="55,55 50.9,50.9 50.9,59.1" fill="${COLORS[0].hex}"/><polygon points="55,55 50.9,50.9 59.1,50.9" fill="${COLORS[1].hex}"/>
   <polygon points="55,55 59.1,50.9 59.1,59.1" fill="${COLORS[2].hex}"/><polygon points="55,55 50.9,59.1 59.1,59.1" fill="${COLORS[3].hex}"/></g>
-  <circle cx="55" cy="55" r="1.5" fill="#000" stroke="#7cff01" stroke-width=".5"/>`;
+  <circle cx="55" cy="55" r="1.5" fill="#000" style="stroke:var(--g)" stroke-width=".5"/>`;
  return o+'</svg>';
 }
 const PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
@@ -455,7 +455,7 @@ function act(t,extra){
 }
 
 // ================= LOBBY =================
-function settings(){const s=LS.get('settings',{});return {game:s.game||'ludo',mode:MODES[s.mode]?s.mode:'1v1',rules:Object.assign({},DEFAULT_RULES,s.rules||{}),sk:(()=>{const k=Object.assign({},SK_DEF,s.sk||{});if(s.sk&&!s.sk.cv&&WORDS.bosna){k.cats=[...new Set([...(k.cats||[]),'bosna'])];k.cv=2}k.bg=k.bg?1:0;k.cats=(k.cats||[]).filter(c=>WORDS[c]);if(!k.cats.length)k.cats=Object.keys(WORDS);return k})(),uno:Object.assign({},UN_DEF,s.uno||{}),rm:Object.assign({},RM_DEF,s.rm||{}),bs:Object.assign({map:'dina',diff:1},s.bs||{})}}
+function settings(){const s=LS.get('settings',{});return {game:s.game||'ludo',mode:MODES[s.mode]?s.mode:'1v1',rules:Object.assign({},DEFAULT_RULES,s.rules||{}),sk:(()=>{const k=Object.assign({},SK_DEF,s.sk||{});if(!s.sk||(s.sk.cv|0)<3){k.cats=Object.keys(WORDS);k.cv=3}k.bg=k.bg?1:0;k.cats=(k.cats||[]).filter(c=>WORDS[c]);if(!k.cats.length)k.cats=Object.keys(WORDS);return k})(),uno:Object.assign({},UN_DEF,s.uno||{}),rm:Object.assign({},RM_DEF,s.rm||{}),bs:Object.assign({map:'dina',diff:1},s.bs||{})}}
 function createRoom(local){
  if(!saveNick())return;const s=settings();
  App.role=local?'local':'host';App.leaving=false;App.game=null;App.st=null;App.shown=null;App.sk=null;App.skv=null;App.H={};App.chat=[];
@@ -636,16 +636,17 @@ function openDrawer(){
   h+=it('📖','Pravila igre','help');
   h+=it('🚪',App.role==='local'?'Izađi iz igre':'Izađi iz sobe','quit','r');
  }else h+=it('📖','Pravila igara','help');
+ h+=it('🎨','Tema','theme')+it('📜','Changelog · '+(typeof HUB_VER!=='undefined'?HUB_VER:''),'clog');
  h+=`<div class="dsep"></div>`+it(SFX.on?'🔊':'🔇','Zvuk: '+(SFX.on?'uključen':'isključen'),'snd')+
   it('📸','Instagram @basa.gtm','', '',INSTA)+it('☕','Častiš kafu? (PayPal)','','g',DONATE)+
-  it('📡','Stanje veze','net')+`<div class="dfoot">#Bash igre · napravljeno sa 💚<br>sigurna veza (HTTPS/WSS) · ${NET.brokers.length} servera za rezervu<br>verzija ${APP_VER}</div>`;
+  it('📡','Stanje veze','net')+`<div class="dfoot">#Bash igre · napravljeno sa 💚<br>sigurna veza (HTTPS/WSS) · ${NET.brokers.length} servera za rezervu<br>verzija ${typeof HUB_VER!=='undefined'?HUB_VER+' · ':''}${APP_VER}</div>`;
  $('#dpanel').innerHTML=h;ovl('drawer',true);
 }
 $('#dpanel').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
  if(a==='snd'){SFX.on=!SFX.on;LS.set('snd',SFX.on);sndBtns();if(SFX.on)sfx.pop();openDrawer();return}
  ovl('drawer',false);
  if(a==='net'){netReport();return}
- if(a==='share')share();else if(a==='settings')openSettings();else if(a==='lobby')backToLobby();else if(a==='help')openHelp();
+ if(a==='share')share();else if(a==='settings')openSettings();else if(a==='lobby')backToLobby();else if(a==='help')openHelp();else if(a==='theme'){if(typeof openTheme==='function')openTheme()}else if(a==='clog'){if(typeof openChangelog==='function')openChangelog()}
  else if(a==='quit'){if(confirm(App.role==='host'?'Zatvoriti sobu za sve?':'Sigurno želiš izaći?'))leave()}});
 function netReport(){const i=BUS.info();toast(i.length?'📡 '+i.map(x=>(x.ok?'✅ ':'❌ ')+x.n).join('  '):'📡 Veza još nije pokrenuta',6000)}
 window.onNetState=(n,t)=>{App.netN=n;App.netT=t;if(typeof gRender==='function')gRender();const e=$('#lNet');if(e)e.textContent=`📡 ${n}/${t}`};

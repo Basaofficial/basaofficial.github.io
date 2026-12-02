@@ -95,7 +95,7 @@ function gRender(){
   return `<div class="gu${id===me?' me':''}" data-gid="${esc(id)}"><div class="ga">${esc(u.av)}${rz?`<span class="gr">🌹${rz}</span>`:''}</div><small>${esc(id===me?'ti':u.nick)}</small></div>`}).join('');
  const rooms=Object.values(G.rooms).sort((a,b)=>a.playing-b.playing||b.ts-a.ts);
  $('#gRooms').innerHTML=rooms.length?rooms.map(r=>{const mine=App.lobby&&App.lobby.code===r.code;
-  return `<div class="room-i"><span class="ri">${{sketch:'🎨',uno:'🃏',remi:'🂡',pm:'🔥',p3:'🌀',bs:'🎯'}[r.game]||'🎲'}</span><div class="rn"><b>${esc(r.av)} Soba od ${esc(r.nick)}</b>
+  return `<div class="room-i"><span class="ri">${typeof gameIcon==='function'?gameIcon(r.game):({sketch:'🎨',uno:'🃏',remi:'🂡',pm:'🔥',p3:'🌀',bs:'🎯'}[r.game]||'🎲')}</span><div class="rn"><b>${esc(r.av)} Soba od ${esc(r.nick)}</b>
    <small>#${esc(r.code)} · ${{sketch:'Crtaj & pogađaj',uno:'Jedna!',remi:'Remi',pm:'Pido i Mico',p3:'Prolaz 3D',bs:'BASH-STRIKE'}[r.game]||'Ne ljuti se'} · ${r.n}/${r.max}${r.playing?' · u igri':''}</small></div>
    ${mine?'<span class="tag g">tvoja</span>':`<button class="btn" data-join="${esc(r.code)}">Uđi</button>`}</div>`}).join('')
   :'<p class="muted" style="margin:0">Nema otvorenih soba – napravi svoju i pojaviće se ovdje za sve u kanalu 👇</p>';
@@ -104,7 +104,7 @@ function gRender(){
 function openGProfile(id){
  const u=G.users[id];if(!u)return;const me=id===App.me.id;
  App.profId=id;App.profSeat=null;App.profSrc='g';
- $('#prof .panel').style.setProperty('--c','#7cff01');$('#pfAv').textContent=u.av;$('#pfName').textContent=u.nick;
+ $('#prof .panel').style.setProperty('--c','var(--g)');$('#pfAv').textContent=u.av;$('#pfName').textContent=u.nick;
  $('#pfSub').textContent='🌐 kanal #0001'+(u.room?` · u sobi #${u.room}`:'')+(me?' · ti':'');
  const r=me?mergeRoses(App.me.roses,u.roses):(u.roses||{}),tot=rosesTotal(r);
  $('#pfRoses').innerHTML=`<div class="rosebox"><b>🌹 ${tot}</b>${tot?Object.entries(r).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`od ${esc(k)} ×${v}`).join(', '):'još nema ruža'}</div>`;
