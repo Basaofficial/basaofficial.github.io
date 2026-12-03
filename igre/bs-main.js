@@ -228,26 +228,47 @@ addEventListener('blur',()=>{for(const k in K)K[k]=0;mouseAtk=mouseAtk2=0});
 function dropCur(){const me=S.me;if(!me.alive)return;const s=me.cur;if(s===3||s===6)return;act({k:'drop',s});me.lastLocal=perf();
  if(s===1||s===2)me.inv[s]=null;else if(s===4){me.inv[4].splice((me.nsel||0)%Math.max(1,me.inv[4].length),1);me.lastNade=perf()}else if(s===5)me.inv[5]=false;if(!SIM.hasSlot(me,me.cur))selectLocal(SIM.bestSlot(me))}
 function act(a){if(!S)return;S.pending.push(a);if(a.k==='buy'||a.k==='rebuy'||a.k==='auto')AU.buy();if(a.k==='refund')AU.click()}
-// ---------- dodir ----------
-(function(){const T=$('#touch');const joy=$('#joy'),knob=joy.querySelector('i');let jId=null,jx=0,jy=0,lookId=null,lx=0,ly=0;const fires=new Map();
- T.addEventListener('pointerdown',e=>{AU.resume();if(!S)return;const b=e.target.closest('.tb');
-  if(b){e.preventDefault();b.classList.add('act');const k=b.dataset.k;b.setPointerCapture(e.pointerId);
-   if(k==='atk'){touch.atk=1;fires.set(e.pointerId,{x:e.clientX,y:e.clientY,b})}else if(k==='atk2')touch.atk2=1;else if(k==='jump')touch.jump=1;else if(k==='duck'){touch.duck=touch.duck?0:1;b.classList.toggle('on',!!touch.duck)}
-   else if(k==='use'){touch.use=1;act({k:'use'})}else if(k==='rl')press.rl=1;else if(k==='next')cycleWeapon(1);else if(k==='nade'){if(SIM.hasSlot(S.me,4))selectLocal(4);else if(SIM.hasSlot(S.me,5))selectLocal(5)}
-   else if(k==='buy')toggleBuy();else if(k==='tab'){S.sbOpen=!S.sbOpen;$('#sb').classList.toggle('on',S.sbOpen);if(S.sbOpen)renderSB()}else if(k==='menu')openPause();return}
-  if(e.clientX<innerWidth*.42&&jId==null){jId=e.pointerId;jx=e.clientX;jy=e.clientY;joy.style.display='block';joy.style.left=(jx-60)+'px';joy.style.top=(jy-60)+'px';knob.style.transform='';T.setPointerCapture(e.pointerId)}
-  else if(lookId==null){lookId=e.pointerId;lx=e.clientX;ly=e.clientY;T.setPointerCapture(e.pointerId);if(S&&!S.me.alive)S.specNext=1}});
- T.addEventListener('pointermove',e=>{if(!S)return;
-  if(e.pointerId===jId){let dx=e.clientX-jx,dy=e.clientY-jy;const d=Math.hypot(dx,dy),m=50;if(d>m){dx*=m/d;dy*=m/d}knob.style.transform=`translate(${dx}px,${dy}px)`;touch.sd=dx/m;touch.fw=-dy/m;
-   const mag=Math.hypot(touch.sd,touch.fw);if(mag<.18){touch.sd=touch.fw=0}touch.walk=mag<.55}
-  else if(e.pointerId===lookId){look(e.clientX-lx,e.clientY-ly,SET.tsens*.0048);lx=e.clientX;ly=e.clientY}
-  else if(fires.has(e.pointerId)){const f=fires.get(e.pointerId);look(e.clientX-f.x,e.clientY-f.y,SET.tsens*.0048);f.x=e.clientX;f.y=e.clientY}});
- const up=e=>{const b=e.target.closest&&e.target.closest('.tb');
-  if(fires.has(e.pointerId)){fires.get(e.pointerId).b.classList.remove('act');fires.delete(e.pointerId);if(!fires.size)touch.atk=0;return}
-  if(b){b.classList.remove('act');const k=b.dataset.k;if(k==='atk2')touch.atk2=0;if(k==='jump')touch.jump=0;if(k==='use')touch.use=0;return}
-  if(e.pointerId===jId){jId=null;joy.style.display='none';touch.fw=touch.sd=0}if(e.pointerId===lookId)lookId=null};
- T.addEventListener('pointerup',up);T.addEventListener('pointercancel',up);
- $('#slots').addEventListener('pointerdown',e=>{const s=e.target.closest('.sl');if(s&&S)selectLocal(+s.dataset.s)})})();
+// ---------- dodir (Touch Events: najpouzdanije na iPhone Safari i Androidu) ----------
+// lijevo: nevidljivi joystick – pojavi se tek kad povučeš prst; desno: prevlačenje = nišan; dugmad po ivicama
+(function(){const T=$('#touch');const joy=$('#joy'),knob=joy.querySelector('i');const tr=new Map();
+ const has=k=>{for(const v of tr.values())if(v.kind===k)return true;return false};
+ function btnDown(b,id,x,y){const k=b.dataset.k;if(!k&&b.classList.contains('fsb')){tr.set(id,{kind:'fs',b});return}
+  b.classList.add('act');
+  if(k==='atk'){touch.atk=1;tr.set(id,{kind:'fire',b,x,y});return}
+  tr.set(id,{kind:'btn',b});
+  if(k==='atk2')touch.atk2=1;else if(k==='jump')touch.jump=1;else if(k==='duck'){touch.duck=touch.duck?0:1;b.classList.toggle('on',!!touch.duck)}
+  else if(k==='use'){touch.use=1;act({k:'use'})}else if(k==='rl')press.rl=1;else if(k==='next')cycleWeapon(1);
+  else if(k==='nade'){if(SIM.hasSlot(S.me,4))selectLocal(4)}else if(k==='c4'){if(SIM.hasSlot(S.me,5))selectLocal(5)}
+  else if(k==='buy')toggleBuy();else if(k==='tab'){S.sbOpen=!S.sbOpen;$('#sb').classList.toggle('on',S.sbOpen);if(S.sbOpen)renderSB()}else if(k==='menu')openPause()}
+ T.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();AU.resume();if(!S)return;
+  for(const t of e.changedTouches){const id=t.identifier,x=t.clientX,y=t.clientY;const b=t.target&&t.target.closest?t.target.closest('.tb'):null;
+   if(b){btnDown(b,id,x,y);continue}
+   if(x<innerWidth*.42&&!has('joy')){tr.set(id,{kind:'joy',x0:x,y0:y,shown:false});continue}
+   tr.set(id,{kind:'look',x,y});if(!S.me.alive)S.specNext=1}},{passive:false});
+ T.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault();if(!S)return;
+  for(const t of e.changedTouches){const s=tr.get(t.identifier);if(!s)continue;
+   if(s.kind==='joy'){let dx=t.clientX-s.x0,dy=t.clientY-s.y0;const d=Math.hypot(dx,dy),m=50;
+    if(!s.shown){if(d<7)continue;s.shown=true;joy.style.left=(s.x0-60)+'px';joy.style.top=(s.y0-60)+'px';joy.style.display='block'}
+    if(d>m){dx*=m/d;dy*=m/d}knob.style.transform=`translate(${dx}px,${dy}px)`;touch.sd=dx/m;touch.fw=-dy/m;
+    const mag=Math.hypot(touch.sd,touch.fw);if(mag<.18){touch.sd=touch.fw=0}touch.walk=mag<.55}
+   else if(s.kind==='look'||s.kind==='fire'){look(t.clientX-s.x,t.clientY-s.y,SET.tsens*.0048);s.x=t.clientX;s.y=t.clientY}}},{passive:false});
+ const end=e=>{for(const t of e.changedTouches){const s=tr.get(t.identifier);if(!s)continue;tr.delete(t.identifier);
+   if(s.kind==='joy'){joy.style.display='none';knob.style.transform='';touch.fw=touch.sd=0;touch.walk=0}
+   else if(s.kind==='fs'){if(e.type==='touchend')toggleFull()}
+   else if(s.kind==='fire'){s.b.classList.remove('act');if(!has('fire'))touch.atk=0}
+   else if(s.kind==='btn'){s.b.classList.remove('act');const k=s.b.dataset.k;if(k==='atk2')touch.atk2=0;if(k==='jump')touch.jump=0;if(k==='use')touch.use=0}}
+  if(e.cancelable)e.preventDefault()};
+ T.addEventListener('touchend',end,{passive:false});T.addEventListener('touchcancel',end,{passive:false});
+ const reset=()=>{tr.clear();joy.style.display='none';touch.fw=touch.sd=touch.atk=touch.atk2=touch.jump=touch.use=0;$$('#touch .tb.act').forEach(b=>b.classList.remove('act'))};
+ addEventListener('blur',reset);document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()});
+ const sl=e=>{const s=e.target.closest('.sl');if(s&&S){if(e.cancelable)e.preventDefault();selectLocal(+s.dataset.s)}};
+ $('#slots').addEventListener('touchstart',sl,{passive:false});$('#slots').addEventListener('mousedown',sl)})();
+// koja dugmad trebaju sad (manje gužve na ekranu)
+function touchButtons(wd){const me=S.me;const al=me.alive&&!S.spec;const bomb=curBomb();
+ const drops=S.isHost?S.game.drops:((S.info&&S.info.drops)||[]);const nearDrop=al&&drops.some(d=>d&&Math.abs(d.x-me.x)<2&&Math.abs(d.z-me.z)<2);
+ const vis={tScope:al&&!!(wd&&wd.scope),tNade:al&&SIM.hasSlot(me,4),tC4:al&&SIM.hasSlot(me,5)&&me.cur!==5,tUse:al&&(nearDrop||(me.side==='CT'&&bomb&&bomb.st==='planted')),
+  tFire:al,tJump:al,tDuck:al,tRel:al&&!!(wd&&wd.mag>0),tNext:al};
+ for(const id in vis){const el=document.getElementById(id);if(el&&el._v!==vis[id]){el._v=vis[id];el.style.display=vis[id]?'':'none'}}}
 function readInput(){const me=S.me;let fw=0,sd=0;if(K.KeyW||K.ArrowUp)fw+=1;if(K.KeyS||K.ArrowDown)fw-=1;if(K.KeyD||K.ArrowRight)sd+=1;if(K.KeyA||K.ArrowLeft)sd-=1;
  if(MOB){fw+=touch.fw;sd+=touch.sd}
  inp.fw=clamp(fw,-1,1);inp.sd=clamp(sd,-1,1);inp.jump=!!(K.Space||touch.jump);inp.duck=!!(K.ControlLeft||K.ControlRight||K.KeyC||touch.duck);inp.walk=!!(K.ShiftLeft||K.ShiftRight||(MOB&&touch.walk&&(touch.fw||touch.sd)));
@@ -379,6 +400,7 @@ function drawRadarBase(M,cv){const c=cv.getContext('2d');const s=cv.width/60;c.c
  for(const k of ['A','B']){const st=M.def.sites[k];c.fillStyle='rgba(200,40,30,.22)';c.fillRect(st[0]*s,st[1]*s,(st[2]-st[0]+1)*s,(st[3]-st[1]+1)*s);const p=M.def.plant[k];c.fillStyle='#ff5040';c.font=`bold ${s*4}px Arial`;c.textAlign='center';c.textBaseline='middle';c.fillText(k,(p[0]+.5)*s,(p[1]+.5)*s)}
  return cv}
 function hudFrame(dt,now,scoped,wd){const me=S.me;const info=S.info;
+ if(MOB&&(S.tbT=(S.tbT||0)+dt)>.15){S.tbT=0;touchButtons(wd)}
  // nišan
  const xh=$('#xh');const show=me.alive&&!scoped&&!(wd&&wd.cat==='sniper')&&!S.spec;xh.style.display=show?'':'none';
  if(show){const inacc=wd&&wd.inacc?SIM.inaccOf(me,wd):.01;const gap=3+Math.min(40,inacc*600);if(!xh._b){xh._b=1;xh.innerHTML='<i></i><i></i><i></i><i></i><i></i>'}const L=7,T=2;const is=xh.children;

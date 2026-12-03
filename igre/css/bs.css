@@ -161,3 +161,31 @@ body.mob #tFire2{left:calc(150px + var(--sal));top:calc(50% - 20px)}
 @media (orientation:portrait){body.mob #hud.on~#rot{display:flex}}
 @media (max-height:500px){#nav{flex-wrap:nowrap;overflow-x:auto;padding-top:calc(6px + var(--sat));padding-bottom:6px;touch-action:pan-x;scrollbar-width:none}#nav::-webkit-scrollbar{display:none}#nav .nb{white-space:nowrap;padding:6px 9px;font-size:11.5px}#logo{font-size:18px;white-space:nowrap}#nav .sp{display:none}}
 @media (max-height:380px){body.mob .tb{width:50px;height:50px;font-size:10px}body.mob #tFire{width:74px;height:74px;bottom:calc(108px + var(--sab))}body.mob #tJump{bottom:calc(110px + var(--sab))}body.mob #tDuck{bottom:calc(44px + var(--sab))}body.mob #tNext{bottom:calc(172px + var(--sab))}body.mob #tBuy,body.mob #tTab,body.mob #tMenu,body.mob #tFs{width:40px;height:40px}body.mob #radar{width:108px}body.mob #radar canvas{width:108px;height:108px}body.mob #tBuy,body.mob #tFire2{left:calc(132px + var(--sal))}}
+/* --- mobitel v2: čist ekran – lijevo nevidljivi joystick, desno nišan/pucanje, čučanj dole lijevo, B gore desno --- */
+body.mob #hud{z-index:21}
+body.mob .tb{-webkit-tap-highlight-color:transparent;touch-action:none}
+body.mob #tFire{left:auto;right:auto;top:auto;bottom:auto;width:86px;height:86px;right:calc(92px + var(--sar));bottom:calc(52px + var(--sab));background:rgba(200,40,30,.3);border-color:rgba(255,120,100,.6)}
+body.mob #tFire svg{width:34px;height:34px}
+body.mob #tJump{left:auto;right:auto;top:auto;bottom:auto;right:calc(16px + var(--sar));bottom:calc(106px + var(--sab))}
+body.mob #tRel{left:auto;right:auto;top:auto;bottom:auto;right:calc(20px + var(--sar));bottom:calc(36px + var(--sab));width:50px;height:50px;font-size:15px}
+body.mob #tNext{left:auto;right:auto;top:auto;bottom:auto;right:calc(20px + var(--sar));bottom:calc(176px + var(--sab));width:50px;height:50px;font-size:17px}
+body.mob #tScope{left:auto;right:auto;top:auto;bottom:auto;right:calc(186px + var(--sar));bottom:calc(112px + var(--sab));width:56px;height:56px}
+body.mob #tUse{left:auto;right:auto;top:auto;bottom:auto;right:calc(104px + var(--sar));bottom:calc(150px + var(--sab));width:48px;height:48px;font-size:16px}
+body.mob #tNade{left:auto;right:auto;top:auto;bottom:auto;right:calc(190px + var(--sar));bottom:calc(36px + var(--sab));width:48px;height:48px}
+body.mob #tC4{left:auto;right:auto;top:auto;bottom:auto;right:calc(246px + var(--sar));bottom:calc(36px + var(--sab));width:48px;height:48px;color:#ffb3a8}
+body.mob #tDuck{left:auto;right:auto;top:auto;bottom:auto;left:calc(14px + var(--sal));bottom:calc(14px + var(--sab));width:64px;height:64px}
+body.mob #tDuck.on{background:rgba(124,255,1,.3);border-color:var(--g)}
+body.mob #tBuy{left:auto;right:auto;top:auto;bottom:auto;right:calc(12px + var(--sar));top:calc(10px + var(--sat));width:46px;height:46px;font-size:20px;font-weight:900;color:#9fe870;border-color:rgba(124,255,1,.55)}
+body.mob #tMenu{left:auto;right:auto;top:auto;bottom:auto;right:calc(66px + var(--sar));top:calc(10px + var(--sat));width:44px;height:44px}
+body.mob #tTab{left:auto;right:auto;top:auto;bottom:auto;right:calc(118px + var(--sar));top:calc(10px + var(--sat));width:44px;height:44px}
+body.mob #tFs{left:auto;right:auto;top:auto;bottom:auto;right:calc(170px + var(--sar));top:calc(10px + var(--sat));width:44px;height:44px}
+body.mob #bl{left:calc(92px + var(--sal))}
+body.mob #br{left:calc(300px + var(--sal))}
+body.mob #feed{top:calc(96px + var(--sat));right:calc(12px + var(--sar))}
+@media (max-height:380px){
+ body.mob #tFire{width:76px;height:76px;right:calc(84px + var(--sar));bottom:calc(44px + var(--sab))}
+ body.mob #tJump{width:52px;height:52px;bottom:calc(96px + var(--sab))}body.mob #tRel{bottom:calc(30px + var(--sab));width:46px;height:46px}
+ body.mob #tNext{bottom:calc(158px + var(--sab));width:46px;height:46px}body.mob #tScope{right:calc(170px + var(--sar));bottom:calc(100px + var(--sab));width:50px;height:50px}
+ body.mob #tUse{bottom:calc(132px + var(--sab))}body.mob #tNade{right:calc(172px + var(--sar));bottom:calc(30px + var(--sab))}body.mob #tC4{right:calc(226px + var(--sar));bottom:calc(30px + var(--sab))}
+ body.mob #tDuck{width:56px;height:56px}body.mob #bl{left:calc(82px + var(--sal))}
+ body.mob #tBuy,body.mob #tMenu,body.mob #tTab,body.mob #tFs{width:40px;height:40px}body.mob #tMenu{right:calc(60px + var(--sar))}body.mob #tTab{right:calc(106px + var(--sar))}body.mob #tFs{right:calc(152px + var(--sar))}}

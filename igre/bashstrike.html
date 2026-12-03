@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0d12'/%3E%3Cpath d='M14 40h30l6-6H34l-4-8h-8l2 8H14z' fill='%237cff01'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/bs.css?v=20261203b">
+<link rel="stylesheet" href="css/bs.css?v=20261204a">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -29,7 +29,7 @@
     <div class="news"><i>🎯</i><div><b>BASH-STRIKE je stigao!</b><small>Taktička 5v5 pucačina: Teroristi (Pustinjski Škorpioni) protiv Specijalne jedinice SOKO.</small></div></div>
     <div class="news"><i>🗺️</i><div><b>3 originalne mape</b><small>Dina (pustinjski grad), Vinograd (talijansko selo) i Čaršija (bliskoistočna čaršija).</small></div></div>
     <div class="news"><i>📦</i><div><b>Kutije i skinovi</b><small>Pobijedi meč i možda dobiješ ključ. Nož je izuzetno rijedak – oko 0,5%!</small></div></div>
-    <div class="news"><i>📱</i><div><b>Radi i na mobitelu</b><small>Joystick lijevo, nišan prevlačenjem desno, dugmad za sve akcije.</small></div></div>
+    <div class="news"><i>📱</i><div><b>Radi i na mobitelu</b><small>Povuci prstom lijevo za kretanje, prevlači desno za nišan, veliko dugme puca. Scope, bombe i C4 se pojave kad ih imaš.</small></div></div>
    </div>
    <div class="card" id="help"><h3>Kontrole</h3><kbd>WASD</kbd> kretanje · <kbd>Space</kbd> skok · <kbd>Ctrl</kbd>/<kbd>C</kbd> čučanj · <kbd>Shift</kbd> hodanje · <kbd>Miš</kbd> nišan/pucanje · <kbd>Desni klik</kbd> scope · <kbd>R</kbd> reload · <kbd>E</kbd> defuse/pokupi · <kbd>G</kbd> baci oružje · <kbd>B</kbd> kupovina · <kbd>Tab</kbd> rezultat · <kbd>1-5</kbd> oružja · <kbd>Q</kbd> zadnje oružje · <kbd>Z X V</kbd> radio · <kbd>F3</kbd> auto buy · <kbd>F4</kbd> re-buy · <kbd>Del</kbd> povrat · <kbd>F11</kbd> cijeli ekran<br><small style="color:var(--mut)">Pucanje kao u CS2: svako automatsko oružje ima fiksan spray pattern (AK ide gore pa lijevo-desno). Kontroliši ga povlačenjem miša suprotno; tapanje i kratki rafali su najprecizniji. U cijelom ekranu Ctrl+W/Ctrl+T ne mogu zatvoriti igru.</small></div>
   </div>
@@ -83,11 +83,12 @@
 
 <!-- ============ MOBILNE KONTROLE ============ -->
 <div id="touch"><div id="joy"><i></i></div>
- <button class="tb" id="tFire" data-k="atk"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6" stroke="#fff" stroke-width="2"/></svg></button>
- <button class="tb" id="tFire2" data-k="atk"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="none" stroke="#fff" stroke-width="2"/></svg></button>
- <button class="tb" id="tJump" data-k="jump">SKOK</button><button class="tb" id="tDuck" data-k="duck">ČUČNI</button><button class="tb" id="tRel" data-k="rl">RELOAD</button>
- <button class="tb" id="tScope" data-k="atk2">SCOPE</button><button class="tb" id="tUse" data-k="use">E<br>C4</button><button class="tb" id="tNext" data-k="next">⇄</button><button class="tb" id="tNade" data-k="nade">💣</button>
- <button class="tb" id="tBuy" data-k="buy">$</button><button class="tb" id="tTab" data-k="tab">☰</button><button class="tb" id="tMenu" data-k="menu">II</button><button class="tb fsb" id="tFs" data-k="fs">⛶</button>
+ <button class="tb" id="tFire" data-k="atk" aria-label="Pucaj"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="1.6" fill="#fff"/></svg></button>
+ <button class="tb" id="tScope" data-k="atk2" aria-label="Scope"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 4v16M4 12h16" stroke="#fff" stroke-width="1.2"/></svg></button>
+ <button class="tb" id="tJump" data-k="jump">SKOK</button><button class="tb" id="tRel" data-k="rl">R</button><button class="tb" id="tNext" data-k="next">⇄</button>
+ <button class="tb" id="tNade" data-k="nade">💣</button><button class="tb" id="tC4" data-k="c4">C4</button><button class="tb" id="tUse" data-k="use">E</button>
+ <button class="tb" id="tDuck" data-k="duck">ČUČNI</button>
+ <button class="tb" id="tBuy" data-k="buy">B</button><button class="tb" id="tMenu" data-k="menu">II</button><button class="tb" id="tTab" data-k="tab">☰</button><button class="tb fsb" id="tFs">⛶</button>
 </div>
 
 <!-- ============ BUY MENU ============ -->
@@ -118,6 +119,6 @@
 <script src="bs-inv.js?v=20261130a"></script>
 <script src="bs-audio.js?v=20261130a"></script>
 <script type="importmap">{"imports":{"three":"../assets/vendor/three-0.160.0.module.min.js"}}</script>
-<script type="module" src="bs-main.js?v=20261203b"></script>
+<script type="module" src="bs-main.js?v=20261204a"></script>
 </body>
 </html>
