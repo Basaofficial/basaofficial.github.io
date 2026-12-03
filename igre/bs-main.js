@@ -1,5 +1,5 @@
 // BASH-STRIKE – glavni modul: meniji, mreža (host/klijent), kontrole, HUD, buy meni, inventar
-import {BSRender,BSPreview,loadAssets} from './bs-render.js?v=20261203a';
+import {BSRender,BSPreview,loadAssets} from './bs-render.js?v=20261203b';
 const D=window.BS_DATA,MP=window.BS_MAPS,SIM=window.BS_SIM,BI=window.BS_INV,INV=BI.INV,AU=window.BS_AUDIO;
 const {W,RULES:RL}=D,{pmove,pEye}=MP;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
