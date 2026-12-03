@@ -111,14 +111,14 @@ function skOnView(v){
  if(skBgKey(v.bg)!==SK.bg){SK.bg=skBgKey(v.bg);skApplyBg();skRedraw();skTools()}
  skRender();
 }
-function skApplyBg(){$('#sSketch').style.setProperty('--skbg',skBgC());$('#skCw').classList.toggle('dark',SK.bg==='dark')}
+function skApplyBg(){$('#sSketch').style.setProperty('--skbg',skBgC());$('#sSketch').classList.toggle('dk',SK.bg==='dark');$('#skCw').classList.toggle('dark',SK.bg==='dark')}
 function skRender(){
  const v=App.skv;if(!v)return;const me=App.me.id,dr=v.drawer===me;
  const dp=App.lobby&&App.lobby.players[v.drawer]||{};
  $('#skRound').innerHTML=v.phase==='over'?'<span class="pill">KRAJ IGRE</span>':`<span class="pill">RUNDA ${v.round}/${v.rounds}</span>${v.phase==='draw'&&v.cat?`<span class="cat">${esc(v.cat)}</span>`:''}`;
  $('#skDr').innerHTML=v.phase==='over'?'🏆 Rezultati':dr?`<span class="a">✏️</span>Ti crtaš${v.phase==='choose'?' <em>· izaberi riječ</em>':''}`:`<span class="a">${esc(dp.av||'✏️')}</span>${esc(pName(v.drawer))} <em>${v.phase==='choose'?'bira riječ…':'crta'}</em>`;
  skWordRender();
- $('#skCw').classList.toggle('me',dr&&v.phase==='draw');
+ $('#skCw').classList.toggle('me',dr&&v.phase==='draw');$('#sSketch').classList.toggle('drw',dr&&v.phase==='draw');
  const tOn=dr&&v.phase==='draw',tEl=$('#skTools');if(tEl.classList.contains('on')!==tOn){tEl.classList.toggle('on',tOn);$('#sSketch').classList.toggle('tools',tOn);requestAnimationFrame(skLayout)}
  const ov=$('#skOv');let h='';
  if(v.phase==='choose'){
@@ -181,7 +181,13 @@ function skWin(v){
  $('#wRank').innerHTML=rk.map((r,i)=>{const p=App.lobby.players[r.id]||{};return `<div class="rk"><span class="pn">${['🥇','🥈','🥉'][i]||i+1+'.'}</span><span style="font-size:20px">${esc(p.av||'')}</span><b>${esc(p.nick||'?')}${r.id===me?' (ti)':''}</b><small style="color:var(--g);font-weight:800">${r.s} bod.</small></div>`}).join('');
  winButtons();ovl('win',true);sfx.win();confetti();
 }
-function skResetUI(){clearInterval(SK.timerI);SK.timerI=0;SK.strokes=[];SK.cur=null;SK.pid=null;App.skv=null;$('#skOv').classList.remove('on')}
+// poruke: pojave se na sredini ekrana i nestanu (npr. "Meli je pogodio/la!")
+function skFeed(){const el=$('#skChat');if(!el)return;const seen=SK.seen||(SK.seen=new Set());const first=!SK.feedInit;SK.feedInit=1;const me=App.me.id;
+ for(const m of App.chat){if(!m||m.sys==='priv'||seen.has(m.id))continue;seen.add(m.id);if(first)continue;
+  const d=document.createElement('div');d.className='skt'+(m.sys?' sys '+m.sys:'')+(m.from===me?' me':'')+(m.sys&&/pogodi/i.test(m.text||'')?' hit':'');
+  d.innerHTML=m.sys?esc(m.text):`<span class="fa">${esc(m.av||'')}</span><b>${esc(m.nick||'')}</b> ${esc(m.text)}`;
+  el.appendChild(d);while(el.children.length>4)el.firstChild.remove();setTimeout(()=>d.classList.add('out'),m.sys?3600:3000);setTimeout(()=>d.remove(),m.sys?4100:3500)}}
+function skResetUI(){$('#skChat').innerHTML='';SK.feedInit=0;clearInterval(SK.timerI);SK.timerI=0;SK.strokes=[];SK.cur=null;SK.pid=null;App.skv=null;$('#skOv').classList.remove('on')}
 // ---------- canvas ----------
 function skResize(){const r=cv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(2,window.devicePixelRatio||1);
  const W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}skRedraw()}
@@ -196,7 +202,7 @@ function skLayout(){
  SK.lastH=window.innerHeight;
  const W=scr.clientWidth||innerWidth,H=scr.clientHeight||innerHeight,port=H>W*1.05;scr.classList.toggle('port',port);
  let cw,ch,cx0,cy0;
- if(!port){ch=Math.min(H,W/SK_AR);cw=ch*SK_AR;cx0=(W-cw)/2;cy0=(H-ch)/2}
+ if(!port){const tl=scr.classList.contains('tools')?($('#skTools').getBoundingClientRect().right||0):0;const AW=W-tl;ch=Math.min(H,AW/SK_AR);cw=ch*SK_AR;cx0=tl+(AW-cw)/2;cy0=(H-ch)/2}
  else{const tb=scr.querySelector('.sk-top').getBoundingClientRect().bottom+6;cw=W;ch=cw/SK_AR;cx0=0;cy0=tb}
  scr.style.setProperty('--cw',Math.floor(cw)+'px');scr.style.setProperty('--ch',Math.floor(ch)+'px');
  scr.style.setProperty('--cx',Math.floor(cx0)+'px');scr.style.setProperty('--cy',Math.floor(cy0)+'px');

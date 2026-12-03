@@ -114,3 +114,48 @@
 #sSketch.port.tools .skchat{bottom:calc(var(--sb) + 190px + var(--kb,0px))}
 #sSketch.port .sk-bot{width:calc(100% - 2*var(--sl));min-width:0}
 #sPM{position:fixed;inset:0;z-index:900;background:#07070c;display:none}#sPM.on{display:block}#sPM iframe{width:100%;height:100%;border:0;display:block}
+/* ---------- SKETCH v3.3: telefon – alati uz lijevu ivicu, riječ gore na sredini, poruke na sredini nestaju, unos skroz dole ---------- */
+/* alati: duga traka uz lijevu ivicu ekrana (vodoravno) */
+#sSketch:not(.port) .sktools{--u:clamp(18px,calc((100dvh - 100px) / 13),30px);left:0;top:calc(var(--st) + 48px);bottom:var(--sb);transform:none;max-height:none;justify-content:center;
+ padding:6px 6px 6px calc(6px + env(safe-area-inset-left));border-radius:0 16px 16px 0;border-left:0;gap:5px}
+#sSketch:not(.port) .sktools .cols{grid-template-columns:repeat(2,var(--u));gap:4px}
+#sSketch:not(.port) .sktools .tbs{grid-template-columns:repeat(2,var(--u));gap:4px}
+#sSketch:not(.port) .sktools .col{width:var(--u);height:var(--u)}
+#sSketch:not(.port) .sktools .tb{width:var(--u);height:var(--u);border-radius:8px;font-size:calc(var(--u) * .5)}
+#sSketch:not(.port) .sktools .tb.warn{font-size:7px}
+#sSketch:not(.port) .sktools .dot{max-width:calc(var(--u) - 8px);max-height:calc(var(--u) - 8px)}
+/* riječ: samo slova, gore na sredini */
+#sSketch .skw{position:absolute;z-index:19;left:50%;top:calc(var(--st) + 46px);transform:translateX(-50%);max-width:min(70vw,620px);background:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:2px 6px;gap:2px 2px;pointer-events:auto;
+ --fg:#15171a;--fg2:rgba(21,23,26,.35);color:var(--fg)}
+#sSketch.dk .skw{--fg:#fff;--fg2:rgba(255,255,255,.4)}
+#sSketch .skw .lt{--s:clamp(16px,2.6vw,24px);width:calc(var(--s) * .9);height:calc(var(--s) * 1.15);background:none;border:0;border-bottom:2.5px solid var(--fg2);border-radius:0;color:var(--fg);font-size:calc(var(--s) * .85);margin:0 1px}
+#sSketch .skw .lt.ty{background:none;border-color:var(--fg)}
+#sSketch .skw .lt.rv{background:none;color:#1fa83a;border-color:#1fa83a}
+#sSketch .skw .lt.ok{background:none;color:var(--fg);border-color:transparent}
+#sSketch.dk .skw .lt.rv{color:var(--g);border-color:var(--g)}
+#sSketch .skw.near .lt.ty{border-color:#ffb020}
+#sSketch .skw.full .lt.ty{border-color:#1fa83a;background:none}
+#sSketch .skw .gp{width:12px}
+#sSketch .skw .ln{display:none}
+#sSketch .skw.plain{color:var(--fg);font-size:13px;background:rgba(12,12,14,.5);color:#fff;padding:5px 12px;border-radius:12px}
+/* poruke: na sredini, kratko pa nestanu */
+.sktoast{position:absolute;z-index:18;left:50%;top:28%;transform:translateX(-50%);width:min(80vw,460px);display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+.skt{max-width:100%;padding:6px 14px;border-radius:14px;background:rgba(12,12,14,.66);color:#fff;font-size:14px;font-weight:600;text-align:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+ animation:sktin .25s ease;transition:opacity .45s,transform .45s;overflow:hidden;text-overflow:ellipsis}
+.skt .fa{margin-right:4px}.skt b{color:var(--g);margin-right:2px}
+.skt.sys{color:#e8e8e8}
+.skt.hit{background:rgba(31,168,58,.9);color:#fff;font-size:17px;font-weight:900;padding:8px 18px}
+.skt.out{opacity:0;transform:translateY(-10px)}
+@keyframes sktin{from{opacity:0;transform:translateY(10px) scale(.95)}}
+/* unos: skroz dole na sredini, crtač ga ne vidi */
+#sSketch .sk-bot{width:min(520px,58vw);bottom:calc(var(--sb) + var(--kb,0px))}
+#sSketch.drw .sk-bot{display:none}
+/* uspravno */
+#sSketch.port .skw{top:calc(var(--cy) + 4px);max-width:94vw}
+#sSketch.port .sktoast{top:calc(var(--cy) + var(--ch) + 14px)}
+#sSketch.port .sk-bot{width:calc(100% - 2*var(--sl))}
+#sSketch.port.drw .sktools{bottom:calc(var(--sb) + 8px)}
+#sSketch.port .skw .lt{--s:clamp(12px,4.4vw,22px);margin:0}
+#sSketch.port .skw .gp{width:8px}
+#sSketch.port .sktoast{top:calc(var(--cy) + var(--ch) + 56px)}
+#sSketch .skw{left:0;right:0;margin:0 auto;width:fit-content;transform:none}
