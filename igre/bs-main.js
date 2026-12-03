@@ -1,5 +1,5 @@
 // BASH-STRIKE – glavni modul: meniji, mreža (host/klijent), kontrole, HUD, buy meni, inventar
-import {BSRender,BSPreview,loadAssets} from './bs-render.js';
+import {BSRender,BSPreview,loadAssets} from './bs-render.js?v=20261203a';
 const D=window.BS_DATA,MP=window.BS_MAPS,SIM=window.BS_SIM,BI=window.BS_INV,INV=BI.INV,AU=window.BS_AUDIO;
 const {W,RULES:RL}=D,{pmove,pEye}=MP;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -28,7 +28,7 @@ function putIcon(cv,w,opt){const c=cv.getContext('2d');c.clearRect(0,0,cv.width,
 function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 
 // ======================= SESIJA =======================
-let S=null;
+let S=null;window.__BS={get S(){return S},R};
 const TOP=c=>NET.prefix+'bs/'+c,LIST=()=>NET.prefix+'bs/list';
 function newMe(){return {x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,duck:0,onGround:true,alive:false,inv:{1:null,2:null,3:{w:'knife',sk:0},4:[],5:false,6:false},cur:3,nsel:0,prev:2,ws:SIM.newWS(),sp:-1,side:'T',team:0,hp:100,ar:0,money:0,jh:0,flash:0}}
 function startSession(o){
@@ -84,7 +84,7 @@ function migrate(){if(!S||S.isHost||!S.info)return;const oldH=S.hostId;
 function demote(h){if(!S||!S.isHost)return;S.isHost=false;S.game=null;S.hostId=h;if(NETOK)BUS.unsub(TOP(S.code)+'/c',S.fnC);S.lastHost=perf();toast('Spojeno na postojećeg domaćina')}
 // ---------- snapshot / info ----------
 function onSnap(s){const now=perf();const sample=s.t-now;if(S.off==null)S.off=sample;else if(sample>S.off)S.off=S.off*.7+sample*.3;else S.off=S.off*.995+sample*.005;
- if(S.lastArr){const iv=now-S.lastArr;S.iat=S.iat==null?iv:S.iat*.9+iv*.1;S.jit=S.jit==null?0:S.jit*.9+Math.abs(iv-S.iat)*.1;S.idelay=clamp(S.iat*1.15+S.jit*2.5+.012,.04,.16)}S.lastArr=now;
+ if(S.lastArr){const iv=now-S.lastArr;S.iat=S.iat==null?iv:S.iat*.9+iv*.1;S.jit=S.jit==null?0:S.jit*.9+Math.abs(iv-S.iat)*.1;S.idelay=clamp(S.iat*1.3+S.jit*3+.02,.06,.26)}S.lastArr=now;
  S.snaps.push(s);if(S.snaps.length>40)S.snaps.shift();S.mode=s.md;
  for(const e of s.ev||[]){if(S.seen.has(e.id))continue;S.seen.add(e.id);onEvent(e)}if(S.seen.size>3000)S.seen=new Set([...S.seen].slice(-1500));
  const mine=s.p.find(q=>q[0]===S.myIdx);if(mine)ownFromSnap(mine[1]/100,mine[2]/100,mine[3]/100,mine[4]/1000,mine[7],mine[8],mine[10],mine[11]/10)}
@@ -232,7 +232,7 @@ function readInput(){const me=S.me;let fw=0,sd=0;if(K.KeyW||K.ArrowUp)fw+=1;if(K
 let last=perf(),fpsA=60,fpsT=0,fpsN=0,lowFps=0;
 function frame(){requestAnimationFrame(frame);const now=perf();let dt=Math.min(.1,now-last);last=now;
  fpsN++;fpsT+=dt;if(fpsT>=1){fpsA=fpsN/fpsT;fpsN=0;fpsT=0;if(SET.fps)$('#fps').textContent=Math.round(fpsA)+' fps';else $('#fps').textContent='';
-  if(SET.q==='auto'&&S&&fpsA<40){if(++lowFps>=4){lowFps=0;const q=R.q==='high'?'med':R.q==='med'?'low':null;if(q){R.setQuality(q);toast('Grafika automatski smanjena ('+q+')')}}}else lowFps=0}
+  if(SET.q==='auto'&&S&&fpsA<40){if(++lowFps>=4){lowFps=0;const q=R.q==='high'?'med':R.q==='med'?'low':null;if(q){R.setQuality(q);toast('Grafika automatski smanjena ('+q+')')}else if(!R.minPR){R.minPR=1;R.r.setPixelRatio(1);R.resize()}}}else lowFps=0}
  if(!S){menuFrame(dt);return}
  const c0=performance.now();try{gameFrame(dt,now)}catch(err){console.error(err);if(!frame._e){frame._e=1;toast('⚠️ '+err.message,6000)}}cpuMs=cpuMs*.95+(performance.now()-c0)*.05}
 let cpuMs=0;
@@ -324,6 +324,12 @@ function buildEnts(dt){const out=[];const info=S.info;const pl=info?info.pl:[];c
     out.push({idx:q[0],side:ip?ip.sd:'T',ag:ip?ip.ag:0,alive:!!(q[7]&1),x:L(1,100),y:L(2,100),z:L(3,100),yaw:p0[4]/1000+dy*f,pitch:L(5,1000),duck:L(6,100),vx:q[12]/10,vz:q[13]/10,og:!!(q[7]&2),w,sk,name:ip?ip.n:'?',plant:!!(q[7]&8),defuse:!!(q[7]&16)})}}}
  // moj lik: koristi lokalnu poziciju
  const mi=out.find(e=>e.idx===S.myIdx);const me=S.me;if(mi&&me.alive){mi.x=me.x;mi.y=me.y;mi.z=me.z;mi.yaw=me.yaw;mi.pitch=me.pitch;mi.duck=me.duck}
+ // glatko kretanje drugih igrača: predviđanje brzinom + meko privlačenje stvarnoj poziciji (nema trzanja kad paketi kasne ili stignu zajedno)
+ S.vis=S.vis||new Map();const kp=1-Math.exp(-dt*12),ky=1-Math.exp(-dt*16),ka=1-Math.exp(-dt*22);
+ for(const e of out){if(e.idx===S.myIdx)continue;let v=S.vis.get(e.idx);
+  if(!v||!e.alive||!v.alive||Math.hypot(e.x-v.x,e.z-v.z)>3||Math.abs(e.y-v.y)>2.2){v={x:e.x,y:e.y,z:e.z,yaw:e.yaw,alive:e.alive};S.vis.set(e.idx,v)}
+  else{v.x+=(e.vx||0)*dt;v.z+=(e.vz||0)*dt;v.x+=(e.x-v.x)*kp;v.z+=(e.z-v.z)*kp;v.y+=(e.y-v.y)*ky;let dy=e.yaw-v.yaw;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;v.yaw+=dy*ka}
+  v.alive=e.alive;e.x=v.x;e.y=v.y;e.z=v.z;e.yaw=v.yaw}
  // trzaj tuđeg oružja
  for(const e of out){const old=S.ents.find(q=>q.idx===e.idx);e.kick=old&&old.kick?Math.max(0,old.kick-dt*8):0}
  S.ents=out}

@@ -98,7 +98,7 @@ function skOnMsg(d){if(d.t==='sk'){if(d.s)skOnView(d.s)}else if(d.t==='sk_stroke
 function skOnView(v){
  const prev=App.skv;v._recv=Date.now();App.skv=v;
  if(!onScreen('sSketch')){hideWin();showScreen('sSketch');requestAnimationFrame(skLayout);renderChat();
-  if(innerHeight>innerWidth&&innerWidth<560&&!SK.rotTip){SK.rotTip=1;setTimeout(()=>toast('🔄 Okreni telefon vodoravno za veće platno',3200),900)}}
+  if(SK_IOS&&!SK_STANDALONE&&!SK.iosTip){SK.iosTip=1;setTimeout(()=>toast('📱 iPhone: Podijeli ⬆️ → „Dodaj na početni ekran” = crtanje preko cijelog ekrana',4200),1200)}}
  if(!SK.timerI)SK.timerI=setInterval(skTimer,250);
  const me=App.me.id,ph=!prev||prev.phase!==v.phase||prev.drawer!==v.drawer;
  if(ph){
@@ -111,7 +111,7 @@ function skOnView(v){
  if(skBgKey(v.bg)!==SK.bg){SK.bg=skBgKey(v.bg);skApplyBg();skRedraw();skTools()}
  skRender();
 }
-function skApplyBg(){cv.style.background=skBgC();$('#skCw').classList.toggle('dark',SK.bg==='dark')}
+function skApplyBg(){$('#sSketch').style.setProperty('--skbg',skBgC());$('#skCw').classList.toggle('dark',SK.bg==='dark')}
 function skRender(){
  const v=App.skv;if(!v)return;const me=App.me.id,dr=v.drawer===me;
  const dp=App.lobby&&App.lobby.players[v.drawer]||{};
@@ -119,7 +119,7 @@ function skRender(){
  $('#skDr').innerHTML=v.phase==='over'?'🏆 Rezultati':dr?`<span class="a">✏️</span>Ti crtaš${v.phase==='choose'?' <em>· izaberi riječ</em>':''}`:`<span class="a">${esc(dp.av||'✏️')}</span>${esc(pName(v.drawer))} <em>${v.phase==='choose'?'bira riječ…':'crta'}</em>`;
  skWordRender();
  $('#skCw').classList.toggle('me',dr&&v.phase==='draw');
- const tOn=dr&&v.phase==='draw',tEl=$('#skTools');if(tEl.classList.contains('on')!==tOn){tEl.classList.toggle('on',tOn);requestAnimationFrame(skLayout)}
+ const tOn=dr&&v.phase==='draw',tEl=$('#skTools');if(tEl.classList.contains('on')!==tOn){tEl.classList.toggle('on',tOn);$('#sSketch').classList.toggle('tools',tOn);requestAnimationFrame(skLayout)}
  const ov=$('#skOv');let h='';
  if(v.phase==='choose'){
   if(dr&&v.choices)h=`<h3>Tvoj red! Šta ćeš crtati?</h3><div class="skpick">${v.choices.map((c,i)=>`<button type="button" data-pick="${i}">${esc(c)}<small>${esc((WORD_CATS[SK_CAT_OF[c]]||'').split(' ')[0])}</small></button>`).join('')}</div><p class="muted" id="skCnt"></p>`;
@@ -133,7 +133,7 @@ function skRender(){
  const rank=v.order.slice().sort((a,b)=>(v.scores[b]||0)-(v.scores[a]||0));
  $('#skPl').innerHTML=v.order.map(id=>{const p=App.lobby&&App.lobby.players[id];if(!p)return '';const ok=v.guessed&&v.guessed[id],r=rank.indexOf(id)+1;
   return `<div class="skp${id===v.drawer?' dr':''}${ok?' ok':''}${p.online?'':' offp'}" data-pid="${esc(id)}" style="${p.online?'':'opacity:.4'}"><span class="a">${esc(p.av)}</span><div><b>${esc(p.nick)}${id===me?' (ti)':''}</b><small>${v.scores[id]||0}</small></div>${id===v.drawer?'<span class="st">✏️</span>':ok?'<span class="st">✅</span>':''}${v.scores[id]?`<span class="rk">#${r}</span>`:''}</div>`}).join('');
- const inp=$('#skIn');inp.placeholder=dr&&v.phase==='draw'?'Ti crtaš – piši u chat 💬':v.guessed&&v.guessed[me]?'Pogodio/la si! 🎉 Piši u chat…':v.phase==='draw'?'Upiši riječ…':'Chat…';
+ const inp=$('#skIn');inp.placeholder=dr&&v.phase==='draw'?'Ti crtaš – chat 💬':v.guessed&&v.guessed[me]?'Pogodio/la si! 🎉 Chat…':v.phase==='draw'?'Upiši riječ – šalje se sama ✍️':'Chat…';
 }
 // riječ u poljima: pogađač vidi kako mu se slova upisuju u polja dok kuca (to je ujedno i chat)
 function skWordRender(){
@@ -150,9 +150,19 @@ function skWordRender(){
   else if(ch)html+=`<span class="lt rv">${esc(ch)}</span>`;
   else html+='<span class="lt"></span>'});
  const n=pat.filter(c=>c!==' ').length;
- html+=`<span class="ln">${known?(dr&&v.phase==='draw'?'tvoja riječ – nacrtaj je':'riječ'):typed.length?`${typed.length}/${n} slova · Enter za slanje`:`${n} slova`}</span>`;
- w.className='skw'+(typed.length>n?' near':'');w.innerHTML=html}
-$('#skIn').addEventListener('input',skWordRender);
+ html+=`<span class="ln">${known?(dr&&v.phase==='draw'?'tvoja riječ – nacrtaj je':'riječ'):typed.length?`${typed.length}/${n} slova`:`${n} slova · dodirni i piši`}</span>`;
+ const keep=w.classList.contains('bad')?' bad':w.classList.contains('win')?' win':'';
+ w.className='skw'+(typed.length>n?' near':typed.length===n&&n?' full':'')+keep;w.innerHTML=html}
+// popunjavanje riječi: kad su sva polja puna, pokušaj se šalje sam (preko istog chata kao i prije)
+function skAuto(){const v=App.skv;if(!v||v.phase!=='draw')return;const me=App.me.id;if(v.drawer===me||(v.guessed&&v.guessed[me]))return;
+ const inp=$('#skIn'),raw=inp.value,letters=[...raw.replace(/[^\p{L}\p{N}]/gu,'')],n=v.len|0;if(!n||letters.length!==n)return;
+ const pat=v.pat&&v.pat.length?v.pat:null,wsp=pat?pat.filter(c=>c===' ').length:0,sp=(raw.trim().match(/\s+/g)||[]).length;if(sp>wsp)return; // rečenica = obični chat
+ let k=0,out='';if(pat)pat.forEach(ch=>{out+=ch===' '?' ':(letters[k++]||'')});else out=letters.join('');
+ const bar=inp.closest('.cbar');chatSend(bar,out);inp.value='';skWordRender();sfx.click();
+ const at=SK.tryAt=Date.now();setTimeout(()=>{const vv=App.skv;if(SK.tryAt!==at||!vv||vv.phase!=='draw'||(vv.guessed&&vv.guessed[App.me.id]))return;
+  const w=$('#skWord');w.classList.remove('bad');void w.offsetWidth;w.classList.add('bad');vib(60);setTimeout(()=>w.classList.remove('bad'),450)},1100)}
+$('#skIn').addEventListener('input',()=>{skWordRender();skAuto()});
+$('#skWord').addEventListener('click',()=>{const i=$('#skIn');i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(_){}});
 ['click','keydown'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target&&e.target.closest&&e.target.closest('.sk-in'))setTimeout(skWordRender,0)}));
 function skTimer(){
  const v=App.skv;if(!v||!onScreen('sSketch'))return;const el=$('#skTime');
@@ -163,7 +173,7 @@ function skTimer(){
  const c=$('#skCnt');if(c)c.textContent=`Automatski izbor za ${sec}s`;
  if(v.phase==='draw'&&sec<=5&&sec>0&&sec!==SK.lastSec)sfx.tick();SK.lastSec=sec;
 }
-function skOk(id){if(id===App.me.id){sfx.ok();vib([40,30,80])}else tone(880,.12,'triangle',.08)}
+function skOk(id){if(id===App.me.id){sfx.ok();vib([40,30,80]);SK.tryAt=0;const w=$('#skWord');w.classList.add('win');setTimeout(()=>w.classList.remove('win'),600);$('#skIn').blur()}else tone(880,.12,'triangle',.08)}
 function skWin(v){
  if(!App.skv||App.skv.phase!=='over')return;const me=App.me.id;
  const rk=v.order.map(id=>({id,s:v.scores[id]||0})).sort((a,b)=>b.s-a.s);const w=rk[0];
@@ -176,24 +186,23 @@ function skResetUI(){clearInterval(SK.timerI);SK.timerI=0;SK.strokes=[];SK.cur=n
 function skResize(){const r=cv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(2,window.devicePixelRatio||1);
  const W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}skRedraw()}
 // ---------- preko cijelog ekrana ----------
-// platno je vodoravno 4:3 i raste koliko ima mjesta. Uspravno: platno gore, chat i riječ dole. Vodoravno: platno lijevo, sve ostalo desno.
+// platno je uvijek 2:1 (isti crtež na svakom uređaju) i raste do ivica ekrana. Vodoravno: cijeli ekran. Uspravno: platno gore, chat ispod.
+const SK_AR=2;
+const SK_IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const SK_STANDALONE=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
 function skLayout(){
  const scr=$('#sSketch');if(!scr||!onScreen('sSketch'))return;
  const inp=$('#skIn');if(document.activeElement===inp&&SK.lastH&&window.innerHeight<SK.lastH)return skResize(); // otvorena tastatura – ne smanjuj crtež
  SK.lastH=window.innerHeight;
- const cs=getComputedStyle(scr),padV=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom),padH=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight);
- const tools=$('#skTools'),tOn=tools.classList.contains('on'),H=window.innerHeight,W=window.innerWidth;
- const land=matchMedia('(orientation:landscape) and (min-width:560px)').matches;
- let cw;
- if(land){
-  const side=Math.max(220,Math.min(420,W*.3)),tw=tOn?tools.offsetWidth+8:0;
-  cw=Math.min(W-padH-side-12-tw,(H-padV)*4/3);
- }else{
-  const top=scr.querySelector('.sk-top').offsetHeight,th=tOn?tools.offsetHeight+8:0,minSide=200;
-  cw=Math.min(W-padH,(H-padV-top-th-minSide-16)*4/3);
- }
- scr.style.setProperty('--cw',Math.floor(Math.max(220,cw))+'px');
+ const W=scr.clientWidth||innerWidth,H=scr.clientHeight||innerHeight,port=H>W*1.05;scr.classList.toggle('port',port);
+ let cw,ch,cx0,cy0;
+ if(!port){ch=Math.min(H,W/SK_AR);cw=ch*SK_AR;cx0=(W-cw)/2;cy0=(H-ch)/2}
+ else{const tb=scr.querySelector('.sk-top').getBoundingClientRect().bottom+6;cw=W;ch=cw/SK_AR;cx0=0;cy0=tb}
+ scr.style.setProperty('--cw',Math.floor(cw)+'px');scr.style.setProperty('--ch',Math.floor(ch)+'px');
+ scr.style.setProperty('--cx',Math.floor(cx0)+'px');scr.style.setProperty('--cy',Math.floor(cy0)+'px');
  skResize()}
+// tastatura (iPhone/Android): podigni polja i unos iznad nje
+if(window.visualViewport){const vv=window.visualViewport,kb=()=>{const k=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop));$('#sSketch').style.setProperty('--kb',(k>60?k:0)+'px')};vv.addEventListener('resize',kb);vv.addEventListener('scroll',kb)}
 window.addEventListener('resize',()=>{if(onScreen('sSketch'))skLayout()});
 window.addEventListener('orientationchange',()=>setTimeout(skLayout,250));
 $('#skIn').addEventListener('blur',()=>setTimeout(skLayout,300));
