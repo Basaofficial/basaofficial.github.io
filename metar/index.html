@@ -73,6 +73,10 @@ h2{font-size:15px;margin:0 0 8px}
 #modal input{width:100%;padding:10px;font-size:17px;border:1px solid var(--line);border-radius:10px;margin:8px 0}
 .nudge{display:grid;grid-template-columns:repeat(3,48px);gap:6px}
 .nudge button{height:44px;font-size:20px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.scl{display:flex;align-items:center;gap:8px}.scl b{font-size:22px}.scl input{font-size:22px!important;font-weight:700;max-width:140px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 11px;font-weight:600;font-size:14px}.chips button.on{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
+.res{margin-top:10px;background:var(--acc2);border-radius:12px;padding:10px 12px;min-height:20px}.res:empty{display:none}.res span{display:block;font-size:12px;color:var(--mut)}.res b{display:block;font-size:30px;color:var(--acc);line-height:1.15}.res small{font-size:14px;color:var(--ink)}
+.qt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.qt div{background:var(--bg);border-radius:10px;padding:6px 8px;font-size:13px}.qt div b{display:block;font-size:15px}
 </style>
 </head>
 <body>
@@ -80,10 +84,10 @@ h2{font-size:15px;margin:0 0 8px}
   <a href="../" style="color:#9aa3a8;text-decoration:none;font-size:13px;margin-right:4px" aria-label="bashlab">←</a><h1>#Bash Metar</h1>
   <label>Mjerilo</label>
   <select id="scale">
-    <option value="20">1:20</option><option value="25">1:25</option><option value="50">1:50</option><option value="100">1:100</option><option value="200">1:200</option>
+    <option value="20">1:20</option><option value="25">1:25</option><option value="50">1:50</option><option value="100">1:100</option><option value="200">1:200</option><option value="custom">Drugo…</option>
   </select>
 </header>
-<div class="tabs" id="tabs"><button data-t="room">Prostorija</button><button data-t="flat">Stan</button><button data-t="mat">Materijal</button><button data-t="conv">Pretvarač</button></div>
+<div class="tabs" id="tabs"><button data-t="room">Prostorija</button><button data-t="flat">Stan</button><button data-t="mat">Materijal</button><button data-t="conv">📐 Mjerilo</button></div>
 
 <main>
 <!-- ================= PROSTORIJA ================= -->
@@ -237,11 +241,18 @@ h2{font-size:15px;margin:0 0 8px}
 
 <!-- ================= PRETVARAČ ================= -->
 <section id="t-conv" class="hide">
-  <div class="card f">
-    <h2>Dužina</h2>
-    <label>Izmjereno ravnalom na planu (cm)</label><input id="cPlan" inputmode="decimal" placeholder="npr. 8,4">
-    <label>U stvarnosti (m)</label><input id="cReal" inputmode="decimal" placeholder="npr. 4,20">
+  <div class="card f" id="pcalc">
+    <h2>📐 Plan → stvarnost</h2>
+    <label>Mjerilo plana (piše na planu, npr. M 1:50)</label>
+    <div class="scl"><b>1 :</b><input id="cScale" inputmode="decimal" placeholder="50"></div>
+    <div class="chips" id="cChips"></div>
+    <label>Izmjereno metrom na planu</label>
+    <div class="lenin"><input id="cPlan" inputmode="decimal" placeholder="npr. 0,5"><div class="unit" id="cUnit"><button data-u="mm">mm</button><button data-u="cm">cm</button></div></div>
+    <div class="res" id="cRes"></div>
     <p class="note" id="cRule"></p>
+    <label>Obrnuto: u stvarnosti (m) → koliko na planu</label><input id="cReal" inputmode="decimal" placeholder="npr. 4,20">
+    <div class="note" id="cBack"></div>
+    <div class="qt" id="cTable"></div>
   </div>
   <div class="card f">
     <h2>Površina</h2>
@@ -581,7 +592,7 @@ function matPanel(){
 }
 
 function render(){
-  $('scale').value=S.scale;
+  syncSel();
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
   ['room','flat','mat','conv'].forEach(t=>$('t-'+t).classList.toggle('hide',t!==S.tab));
   document.querySelectorAll('#unit button').forEach(b=>b.classList.toggle('on',b.dataset.u===S.unit));
@@ -608,7 +619,7 @@ $('len').addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()});
 $('unit').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.unit=b.dataset.u;render()});
 $('undo').onclick=()=>{const r=room();r.segs.pop();r.open=r.open.filter(o=>o.s<r.segs.length);render()};
 $('clear').onclick=()=>ask('Očistiti oblik? Upiši DA','',v=>{if(v.toUpperCase()==='DA'){Object.assign(room(),{segs:[],diag:{},useDiag:false,open:[],el:[]});render()}});
-$('scale').onchange=()=>{S.scale=+$('scale').value;render();conv('p')};
+$('scale').onchange=()=>{const v=$('scale').value;if(v==='custom'){ask('Mjerilo plana – upiši broj iza 1: (npr. 75)',String(S.scale),x=>{const k=num(x);if(k>0)setScale(k);else render()});return}S.scale=+v;save();render();conv('p')};
 $('hIn').onchange=()=>{const v=num($('hIn').value);if(v>0)room().h=v;render()};
 $('tIn').onchange=()=>{const v=num($('tIn').value);room().t=v>=0?v:0;render()};
 $('addRoom').onclick=()=>ask('Naziv prostorije','Prostorija '+(S.rooms.length+1),v=>{
@@ -688,17 +699,31 @@ $('mOk').onclick=()=>{$('modal').style.display='none';mCb&&mCb($('mIn').value.tr
 $('mIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('mOk').click()});
 
 /* ================= PRETVARAČ ================= */
+// lijepo ispiši dužinu iz metara
+function syncSel(){const sel=$('scale');let o=sel.querySelector('option[data-x]');if(![20,25,50,100,200].includes(S.scale)){if(!o){o=document.createElement('option');o.dataset.x=1;sel.insertBefore(o,sel.lastElementChild)}o.value=String(S.scale);o.textContent='1:'+String(S.scale).replace('.',',')}else if(o)o.remove();sel.value=String(S.scale)}
+function realTxt(m){if(!(m>=0))return '';if(m<0.01)return f(m*1000,1)+' mm';if(m<1)return f(m*100,m<0.1?2:1)+' cm';return f(m,m<10?3:2)+' m'}
+function setScale(k){k=Math.round(num(k)*1000)/1000;if(!(k>0))return;S.scale=k;save&&save();render();conv('p')}
 function conv(src){
-  const k=S.scale;
-  $('cRule').textContent=`1:${k} → 1 cm na planu = ${f(k/100,2)} m u stvarnosti · 1 m u stvarnosti = ${f(100/k,1)} cm na planu`;
-  if(src==='p'){const v=num($('cPlan').value);$('cReal').value=v>=0?f(v*k/100,3):''}
-  if(src==='r'){const v=num($('cReal').value);$('cPlan').value=v>=0?f(v*100/k,2):''}
+  const k=S.scale,pu=S.pu||'cm',d=pu==='mm'?1000:100; // d: koliko jedinica plana u metru
+  if(document.activeElement!==$('cScale'))$('cScale').value=String(k).replace('.',',');
+  document.querySelectorAll('#cChips button').forEach(b=>b.classList.toggle('on',+b.dataset.k===k));
+  document.querySelectorAll('#cUnit button').forEach(b=>b.classList.toggle('on',b.dataset.u===pu));
+  $('cRule').textContent=`1:${String(k).replace('.',',')} → 1 mm na planu = ${realTxt(k/1000)} · 1 cm na planu = ${realTxt(k/100)} · 1 m u stvarnosti = ${f(1000/k,1)} mm na planu`;
+  const v=num($('cPlan').value);
+  $('cRes').innerHTML=v>=0?`<span>${f(v,v<1?2:1).replace(/,?0+$/,'')} ${pu} na planu 1:${String(k).replace('.',',')} je u stvarnosti</span><b>${realTxt(v*k/d)}</b><small>= ${f(v*k/d,3)} m · ${f(v*k/d*100,1)} cm</small>`:'';
+  if(src==='r'){const r=num($('cReal').value);$('cBack').textContent=r>=0?`${f(r,2)} m u stvarnosti = ${f(r*100/k,2)} cm (${f(r*1000/k,1)} mm) na planu`:''}
+  $('cTable').innerHTML=[[1,'mm'],[5,'mm'],[1,'cm'],[2,'cm'],[5,'cm'],[10,'cm']].map(([a,u])=>`<div>${a} ${u} na planu<b>${realTxt(a*k/(u==='mm'?1000:100))}</b></div>`).join('');
   if(src==='ap'){const v=num($('aPlan').value);$('aReal').value=v>=0?f(v*k*k/1e4,3):''}
   if(src==='ar'){const v=num($('aReal').value);$('aPlan').value=v>=0?f(v*1e4/(k*k),2):''}
   const a=num($('rA').value),b=num($('rB').value);
   $('rOut').innerHTML=(a>0&&b>0)?`<div class="stat big"><span>Kvadratura</span><b>${f(a*b)} m²</b></div><div class="stat"><span>Opseg</span><b>${f(2*(a+b))} m</b></div><div class="stat"><span>Na planu 1:${k}</span><b>${f(a*100/k,1)} × ${f(b*100/k,1)} cm</b></div>`:'';
 }
 $('cPlan').oninput=()=>conv('p');$('cReal').oninput=()=>conv('r');
+$('cScale').oninput=()=>{const k=num($('cScale').value);if(k>0){S.scale=Math.round(k*1000)/1000;save();syncSel();conv('p');conv('r')}};
+$('cScale').onblur=()=>render();
+$('cChips').innerHTML=[10,20,25,50,75,100,200,500].map(k=>`<button data-k="${k}">1:${k}</button>`).join('');
+$('cChips').onclick=e=>{const b=e.target.closest('button');if(b){setScale(b.dataset.k);conv('r')}};
+$('cUnit').onclick=e=>{const b=e.target.closest('button');if(b){S.pu=b.dataset.u;save();conv('p')}};
 $('aPlan').oninput=()=>conv('ap');$('aReal').oninput=()=>conv('ar');
 $('rA').oninput=$('rB').oninput=()=>conv('x');
 
