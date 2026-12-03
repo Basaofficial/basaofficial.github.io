@@ -178,6 +178,31 @@ window.PROJECTS = [
   }
 },
 {
+  id: "aktivnost", name: "Aktivnost Widget", tags: ["exe"], status: "live", isNew: true,
+  group: "apps", cat: "tools", icon: "battery", c: ["#3ddc84", "#1b1d24"],
+  exe: "tools/aktivnost-widget/AktivnostWidget-Setup.exe",
+  code: "https://github.com/Basaofficial/basaofficial.github.io/tree/main/tools/aktivnost-widget",
+  shots: ["aktivnost-1"], wide: true,
+  platform: "Windows 10/11", version: "2.0.0",
+  t: {
+    bs: { sub: "Aktivnost i baterija iznad sata",
+          short: "Mali widget iznad sata: koliko si danas za računarom i koliko troši baterija.",
+          long: "Malena kartica stoji odmah iznad sata na Windows 11. Pokazuje koliko si danas stvarno aktivan za računarom (računa se samo kad koristiš miš ili tastaturu), mini grafik po satima, procenat baterije, potrošnju u vatima i koliko još baterija traje.",
+          more: "Prikaz se osvježava svakih 5 minuta ili klikom na widget, a kad pređeš mišem preko njega vidiš i koliko si bez pauze i koji program najviše troši. Napisan je kao mali native program, pa troši jako malo memorije i radi u Efficiency mode. Sam se sakrije kad igraš igricu ili gledaš video preko cijelog ekrana. Instalacija ne traži admin prava.",
+          feats: ["Vrijeme aktivnosti danas", "Mini grafik aktivnosti po satima", "Baterija: procenat, vati i preostalo vrijeme", "Koji program najviše troši", "Osvježavanje svakih 5 min ili klikom", "Svijetla i tamna tema kao taskbar", "Sakrije se kod igara i videa preko cijelog ekrana", "Pokreće se sa Windowsom"] },
+    de: { sub: "Aktivität und Akku über der Uhr",
+          short: "Kleines Widget über der Uhr: wie lange du heute am PC warst und wie viel der Akku verbraucht.",
+          long: "Eine kleine Karte direkt über der Uhr in Windows 11. Sie zeigt, wie lange du heute wirklich am PC aktiv warst (gezählt wird nur, wenn du Maus oder Tastatur benutzt), ein Mini-Diagramm pro Stunde, den Akkustand, den Verbrauch in Watt und die Restlaufzeit.",
+          more: "Die Anzeige aktualisiert sich alle 5 Minuten oder per Klick, und beim Darüberfahren siehst du auch, wie lange du ohne Pause warst und welches Programm am meisten verbraucht. Als kleines natives Programm braucht es sehr wenig Speicher und läuft im Effizienzmodus. Bei Spielen oder Videos im Vollbild blendet es sich aus. Die Installation braucht keine Adminrechte.",
+          feats: ["Aktive Zeit heute", "Mini-Diagramm pro Stunde", "Akku: Prozent, Watt und Restlaufzeit", "Welches Programm am meisten verbraucht", "Aktualisierung alle 5 Min. oder per Klick", "Helles und dunkles Design wie die Taskleiste", "Blendet sich bei Vollbild aus", "Startet mit Windows"] },
+    en: { sub: "Activity and battery above the clock",
+          short: "A tiny widget above the clock: how long you've been at the PC today and how much the battery is using.",
+          long: "A small card sits right above the clock on Windows 11. It shows how long you've actually been active at the PC today (only time you use the mouse or keyboard counts), a mini chart by hour, battery level, power draw in watts and how long the battery will last.",
+          more: "The display refreshes every 5 minutes or when you click it, and hovering shows how long you've gone without a break and which program uses the most. It's a small native program, so it uses very little memory and runs in Efficiency mode. It hides itself when a game or video is full screen. Installing needs no admin rights.",
+          feats: ["Active time today", "Mini chart by hour", "Battery: percent, watts and time left", "Which program uses the most", "Refresh every 5 min or on click", "Light and dark theme like the taskbar", "Hides during full-screen games and video", "Starts with Windows"] }
+  }
+},
+{
   id: "spoj", name: "Bash Spoj", tags: ["web"], status: "live", isNew: true,
   group: "apps", cat: "prod", icon: "bolt", c: ["#7cff01", "#a25cff"],
   web: "spoj/",
