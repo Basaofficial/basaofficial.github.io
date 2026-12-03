@@ -1,6 +1,6 @@
 // #Bash igre v3 – game platforma: hub, ikonice, teme, changelog
 'use strict';
-const HUB_VER='v3.1';
+const HUB_VER='v3.2';
 
 // ================= IKONICE (redizajnirane, SVG) =================
 const GI={
@@ -29,6 +29,10 @@ const GORDER=['bs','p3','ludo','sketch','uno','remi','pm'];
 
 // ================= CHANGELOG =================
 const CHANGELOG=[
+ {v:'v3.2',d:'2026-12-03',t:'RAČUNAR',l:[
+  'Početna prilagođena za računar i laptop: bočni meni lijevo, profil i „Nova soba” lijevo, sve igre desno u većim karticama',
+  'Chat na računaru: kanal i otvorene sobe jedno pored drugog',
+  'Na telefonu sve ostaje isto']},
  {v:'v3.1',d:'2026-12-03',t:'JEDNOSTAVNIJE',l:[
   'Početna pojednostavljena za telefon: tabovi Igre, Chat i Novo umjesto jedne duge stranice',
   'Crtaj & pogađaj: platno preko cijelog ekrana (vodoravno), providan chat, polja za riječ dole na sredini',
