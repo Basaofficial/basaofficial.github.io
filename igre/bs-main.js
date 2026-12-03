@@ -7,7 +7,7 @@ const QS=new URLSearchParams(location.search),EMB=window.parent!==window;
 const MOB=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 if(MOB)document.body.classList.add('mob');
 const LSget=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},LSset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const SET=Object.assign({sens:1.2,tsens:1,fov:74,vol:.7,q:'auto',xc:'#7cff01',fps:0,nick:'',map:'dina',diff:1,team:'auto',size:5},LSget('bs_set',{}));
+const SET=Object.assign({sens:1.2,tsens:1,fov:74,vol:.7,q:'auto',xc:'#7cff01',fps:0,fs:1,nick:'',map:'dina',diff:1,team:'auto',size:5},LSget('bs_set',{}));
 const saveSet=()=>LSset('bs_set',SET);
 const qual=()=>SET.q==='auto'?(MOB?'low':'high'):SET.q;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -37,6 +37,7 @@ function startSession(o){
   me:newMe(),myIdx:0,pending:[],lastSend:0,seen:new Set(),acc:0,lastSnapB:0,lastInfoB:0,lastBeacon:0,helloT:0,startT:perf(),feed:[],rlog:[],dead:0,specIdx:0,spot:{},lastSpot:0,
   buyOpen:false,sbOpen:false,mode:'warmup',over:null,dropDone:{},planting:0,shake:0,lastStep:0,stepDist:0,deathT:0,loadedMap:null,ents:[],prevEnts:new Map(),hud:0,lastC4Beep:0,inspect:0};
  $('#menu').classList.add('hide');$('#hud').classList.add('on');if(MOB)$('#touch').classList.add('on');
+ if(SET.fs&&FSOK&&!FSEL())goFull();else kbLock();
  $('#feed').innerHTML='';$('#rlog').innerHTML='';
  if(S.isHost){const g=new SIM.Game({map:o.map||SET.map,diff:S.diff,hostId:myId,size:o.size||SET.size||5});S.game=g;S.map=g.mapId;
   const pref=S.teamPref==='T'||S.teamPref==='CT'?g.teamOfSide(S.teamPref):-1;const p=g.join({id:myId,n:nick(),ag:agPair(),skins:INV.skinsMap(),team:pref});g.balance();S.myIdx=p.idx;
@@ -51,7 +52,7 @@ function loadMap(id){if(!S||S.loadedMap===id)return;S.loadedMap=id;S.M=MP.build(
 function leaveSession(silent){if(!S)return;const s=S;
  if(NETOK&&BUS.links){try{if(s.isHost)BUS.pub(TOP(s.code)+'/h',{k:'hbye',h:myId});else BUS.pub(TOP(s.code)+'/c',{k:'bye',id:myId})}catch(e){}
   try{BUS.unsub(TOP(s.code)+'/h',s.fnH);if(s.isHost||s.fnCsub)BUS.unsub(TOP(s.code)+'/c',s.fnC)}catch(e){}}
- S=null;document.exitPointerLock&&document.exitPointerLock();
+ S=null;document.exitPointerLock&&document.exitPointerLock();kbUnlock();
  ['#hud','#touch'].forEach(q=>$(q).classList.remove('on'));['#buy','#sb'].forEach(q=>$(q).classList.remove('on'));$$('.ovl').forEach(o=>o.classList.remove('on'));$('#scope').classList.remove('on');$('#flash').style.opacity=0;
  if(EMB&&QS.get('room')){try{parent.postMessage({pm:'exit'},'*')}catch(e){}return}
  showMenu()}
@@ -168,13 +169,31 @@ function matchOver(e){const me=S.me;const info=S.info;const mp=info&&info.pl.fin
  $('#end').classList.add('on');document.exitPointerLock&&document.exitPointerLock();S.over={t:perf()};AU.win(won)}
 function it0rar(l){return l.some(i=>i.t==='key')?3:1}
 
+// ======================= CIJELI EKRAN + zaštita od Ctrl prečica =======================
+// U fullscreenu Keyboard Lock (Chrome/Edge) šalje igri i Ctrl+W, Ctrl+T, Ctrl+N, Esc… pa čučanj+kretanje ne zatvara tab.
+const FSEL=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const FSOK=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
+async function kbLock(){try{if(S&&FSEL()&&navigator.keyboard&&navigator.keyboard.lock)await navigator.keyboard.lock()}catch(e){}}
+function kbUnlock(){try{navigator.keyboard&&navigator.keyboard.unlock&&navigator.keyboard.unlock()}catch(e){}}
+async function goFull(){const el=document.documentElement;if(S)S.fsT=perf();
+ try{if(!FSEL()){const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):el.webkitRequestFullscreen();if(r&&r.then)await r}}catch(e){}
+ await kbLock();
+ try{if(MOB&&screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}
+ if(S&&!locked()&&!anyOverlay())lockPointer();fsBtns()}
+function exitFull(){kbUnlock();try{const f=document.exitFullscreen||document.webkitExitFullscreen;if(FSEL()&&f)f.call(document)}catch(e){}}
+function toggleFull(){AU.resume();if(FSEL())exitFull();else goFull()}
+function fsBtns(){const on=!!FSEL();$$('.fsb').forEach(b=>{b.classList.toggle('on',on);if(b.dataset.lbl)b.textContent=on?'⛶ Izađi iz cijelog ekrana':'⛶ Cijeli ekran'})}
+document.addEventListener('fullscreenchange',()=>{if(S)S.fsT=perf();if(FSEL())kbLock();else kbUnlock();fsBtns()});document.addEventListener('webkitfullscreenchange',fsBtns);
+// slučajno zatvaranje taba usred meča (Ctrl+W bez fullscreena) – browser pita za potvrdu
+addEventListener('beforeunload',e=>{if(S&&!S.over){e.preventDefault();e.returnValue='';return ''}});
+
 // ======================= KONTROLE =======================
 const K={};let mouseAtk=0,mouseAtk2=0;const inp={fw:0,sd:0,jump:0,duck:0,walk:0,atk:0,atk2:0,use:0};const press={};
 const touch={fw:0,sd:0,atk:0,atk2:0,jump:0,duck:0,use:0,duckT:0};
 function locked(){return document.pointerLockElement===$('#c')}
 function lockPointer(){if(MOB||!S)return;try{const r=$('#c').requestPointerLock({unadjustedMovement:true});if(r&&r.catch)r.catch(()=>{try{$('#c').requestPointerLock()}catch(e){}})}catch(e){try{$('#c').requestPointerLock()}catch(_){}}}
 function anyOverlay(){return S&&(S.buyOpen||$('#pause').classList.contains('on')||$('#pset').classList.contains('on')||$('#pmap').classList.contains('on')||$('#end').classList.contains('on'))}
-document.addEventListener('pointerlockchange',()=>{if(!S)return;if(!locked()&&!anyOverlay()&&!MOB){openPause()}});
+document.addEventListener('pointerlockchange',()=>{if(!S)return;if(!locked()&&!anyOverlay()&&!MOB){if(S.fsT&&perf()-S.fsT<1.2){setTimeout(()=>{if(S&&!locked()&&!anyOverlay())lockPointer()},50);return}openPause()}});
 $('#c').addEventListener('mousedown',e=>{AU.resume();if(!S)return;if(!locked()&&!MOB){if(!anyOverlay())lockPointer();return}if(e.button===0)mouseAtk=1;if(e.button===2)mouseAtk2=1;e.preventDefault()});
 addEventListener('mouseup',e=>{if(e.button===0)mouseAtk=0;if(e.button===2)mouseAtk2=0});
 addEventListener('contextmenu',e=>{if(S)e.preventDefault()});
@@ -184,9 +203,15 @@ function look(dx,dy,k){const me=S.me;const z=zoomFov()/SET.fov;me.yaw-=dx*k*z;me
 function cycleWeapon(d){const me=S.me;if(!me.alive)return;const order=[1,2,3,6,4,5].filter(s=>SIM.hasSlot(me,s));let i=order.indexOf(me.cur);if(i<0)i=0;const n=order[(i+d+order.length)%order.length];if(n)selectLocal(n)}
 addEventListener('keydown',e=>{const c=e.code;if(e.target&&e.target.tagName==='INPUT')return;
  if(!S)return;AU.resume();
- if(['Tab','F3','F4','Space'].includes(c)||(c.startsWith('Digit')&&!e.ctrlKey)||c==='Delete')e.preventDefault();
+ // Ctrl/Alt/Cmd + bilo šta u igri: bez browser prečica (Ctrl+S, Ctrl+D, Ctrl+A, Ctrl+F, Ctrl+P, Alt meni…)
+ if(e.ctrlKey||e.metaKey||e.altKey||c==='AltLeft'||c==='AltRight'){if(!['F5','F11','F12'].includes(c))e.preventDefault()}
+ if(['Tab','F3','F4','Space','Slash','Quote','Backspace'].includes(c)||c.startsWith('Digit')||c==='Delete')e.preventDefault();
+ if(c==='F11'){e.preventDefault();toggleFull();return}
  if(K[c])return;K[c]=1;
- if(c==='Escape'){if(S.buyOpen){toggleBuy(false);return}}
+ if(c==='Escape'){if(S.buyOpen){toggleBuy(false);return}
+  // s Keyboard Lockom Esc dolazi igri – ponašaj se kao CS2: Esc = pauza / nastavi
+  if(navigator.keyboard&&FSEL()){e.preventDefault();if($('#pause').classList.contains('on')){if(perf()-(S.pauseT||0)<.35)return;$('#pause').classList.remove('on');lockPointer()}else if(!anyOverlay()){document.exitPointerLock&&document.exitPointerLock();if(MOB)openPause()}return}
+  if(MOB&&!anyOverlay()){openPause();return}}
  if(c==='KeyB'){toggleBuy();return}
  if(c==='Tab'){S.sbOpen=true;$('#sb').classList.add('on');renderSB();return}
  if(S.buyOpen&&c.startsWith('Digit')){buyKey(+c.slice(5));return}
@@ -336,7 +361,7 @@ function buildEnts(dt){const out=[];const info=S.info;const pl=info?info.pl:[];c
 function zoomFov(){const me=S.me;if(!me.alive)return SET.fov;const wd=W[SIM.curW(me)];if(wd&&wd.scope&&me.ws.zoom>0)return SET.fov*wd.scope[me.ws.zoom-1]/90;return SET.fov}
 function camera(dt,now){const me=S.me;let c;
  S.shake=Math.max(0,S.shake-dt*1.8);const sh=S.shake*S.shake;const jx=(Math.random()-.5)*sh*.25,jy=(Math.random()-.5)*sh*.25;
- if(me.alive){S.spec=0;S.specIdx=0;c={x:me.x,y:pEye(me),z:me.z,yaw:me.yaw+me.ws.py*.5+jx,pitch:me.pitch+me.ws.pp*.5+jy,fov:zoomFov()};return c}
+ if(me.alive){S.spec=0;S.specIdx=0;c={x:me.x,y:pEye(me),z:me.z,yaw:me.yaw+me.ws.py*.45+jx,pitch:me.pitch+me.ws.pp*.45+jy,fov:zoomFov()};return c}
  // mrtav
  const alive=S.ents.filter(e=>e.alive&&e.idx!==S.myIdx);const mates=alive.filter(e=>e.side===me.side);const pool=mates.length?mates:alive;
  if(now-S.deathT<2.2&&S.deathT){const a=now*.3;const cx=me.x,cz=me.z;S.spec=1;return {x:cx+Math.sin(a)*3,y:me.y+2.6,z:cz+Math.cos(a)*3,yaw:Math.atan2(Math.sin(a),Math.cos(a)),pitch:-.55,fov:SET.fov}}
@@ -452,7 +477,8 @@ function renderSB(){const info=S&&S.info;if(!info)return;const sb=$('#sb');const
  const halves=(info.halves||[]).map((h,i)=>`${i+1}. pol.: ${h[0]}:${h[1]}`).join(' · ');
  sb.innerHTML=`<div id="sbTop"><b>${esc(MP.MAPS[info.map].full)} · ${esc(MP.MAPS[info.map].n)}</b><small>Soba #${esc(S.code)} · Runda ${info.round||'-'} · ${info.mode==='warmup'?'Zagrijavanje':''+(({1:'1v1',2:'2v2 Wingman',5:'5v5'})[info.size||5])+' – prvi do '+(info.wr||13)}${halves?' · '+halves:''}</small></div>${tbl('CT')}${tbl('T')}`}
 // ======================= PAUZA =======================
-function openPause(){if(!S)return;$('#pCode').innerHTML=`Soba <b style="color:var(--g)">#${esc(S.code)}</b> · ${S.isHost?'ti si domaćin 👑':'domaćin: '+esc(((S.info&&S.info.pl.find(p=>p.id===S.hostId))||{}).n||'?')}`;$$('#pause .host').forEach(b=>b.style.display=S.isHost?'':'none');$('#pause').classList.add('on')}
+function openPause(){if(!S)return;S.pauseT=perf();$('#pCode').innerHTML=`Soba <b style="color:var(--g)">#${esc(S.code)}</b> · ${S.isHost?'ti si domaćin 👑':'domaćin: '+esc(((S.info&&S.info.pl.find(p=>p.id===S.hostId))||{}).n||'?')}`;$$('#pause .host').forEach(b=>b.style.display=S.isHost?'':'none');$('#pause').classList.add('on')}
+$$('.fsb').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();toggleFull()}));if(!FSOK)$$('.fsb').forEach(b=>b.style.display='none');fsBtns();
 $('#pRes').onclick=()=>{$('#pause').classList.remove('on');lockPointer()};
 $('#pLeave').onclick=()=>{$('#pause').classList.remove('on');leaveSession()};
 $('#pTeam').onclick=()=>{act({k:'team'});$('#pause').classList.remove('on');lockPointer()};
@@ -479,7 +505,7 @@ function seg(root,sel,key,conv,cb){const el=root.querySelector?root.querySelecto
 seg(document,'#diffSeg','diff',v=>+v);seg(document,'#sizeSeg','size',v=>+v,()=>seg(document,'#sizeSeg2','size',v=>+v));seg(document,'#sizeSeg2','size',v=>+v,()=>seg(document,'#sizeSeg','size',v=>+v));seg(document,'#teamSeg','team');
 function bindSettings(root){const rng=(id,key,fmt,cb)=>{const i=root.querySelector('#'+id);if(!i)return;i.value=SET[key];const lab=root.querySelector('#v'+id.slice(1));const up=()=>{if(lab)lab.textContent=fmt(SET[key])};up();i.oninput=()=>{SET[key]=+i.value;up();saveSet();if(cb)cb()}};
  rng('sSens','sens',v=>v.toFixed(2));rng('sTSens','tsens',v=>v.toFixed(2));rng('sFov','fov',v=>v+'°');rng('sVol','vol',v=>Math.round(v*100)+'%',()=>AU.setVol(SET.vol));
- seg(root,'#qSeg','q',null,()=>R.setQuality(qual()));seg(root,'#xcSeg','xc');seg(root,'#fpsSeg','fps',v=>+v)}
+ seg(root,'#qSeg','q',null,()=>R.setQuality(qual()));seg(root,'#xcSeg','xc');seg(root,'#fpsSeg','fps',v=>+v);seg(root,'#fsSeg','fs',v=>+v)}
 function mapPicker(el,cb,sel){el.innerHTML='';for(const id in MP.MAPS){const m=MP.MAPS[id];const b=document.createElement('button');b.className='mapc'+(id===sel?' on':'');const cvs=mkCanvas(240,240);drawRadarBase(MP.build(m),cvs);const c=cvs.getContext('2d');c.globalCompositeOperation='destination-over';c.fillStyle=m.theme.wall[1];c.fillRect(0,0,240,240);
   b.appendChild(cvs);b.insertAdjacentHTML('beforeend',`<b>${esc(m.n)}</b><small>${esc(m.desc)}</small>`);b.onclick=()=>{el.querySelectorAll('.mapc').forEach(x=>x.classList.remove('on'));b.classList.add('on');AU.click();cb(id)};el.appendChild(b)}}
 // lista soba

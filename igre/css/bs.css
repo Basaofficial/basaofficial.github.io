@@ -150,3 +150,14 @@ body.mob #buySide{display:none}body.mob #buyCols{grid-template-columns:repeat(5,
 #load{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .5s}#load b{font-size:34px;letter-spacing:.08em}#load b span{color:var(--g)}
 #load .bar{width:220px;height:4px;background:#222;border-radius:2px;overflow:hidden}#load .bar i{display:block;height:100%;width:30%;background:var(--g);animation:ld 1s infinite alternate}@keyframes ld{to{width:100%}}
 #help{font-size:12.5px;color:#cfd6e0}#help kbd{background:#222a36;border-radius:3px;padding:1px 5px;font-family:inherit;font-size:11.5px}
+/* --- mobitel: raspored bez preklapanja, cijeli ekran, okreni telefon --- */
+body.mob{-webkit-touch-callout:none;overscroll-behavior:none}
+#tFs{right:calc(114px + var(--sar));top:calc(10px + var(--sat));width:44px;height:44px;font-size:20px}
+body.mob #tBuy{left:calc(150px + var(--sal));top:calc(64px + var(--sat))}
+body.mob #tFire2{left:calc(150px + var(--sal));top:calc(50% - 20px)}
+#rot{position:fixed;inset:0;z-index:90;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b0d12;color:#e8ecf2;font-weight:800;letter-spacing:.06em;text-align:center;padding:24px}
+#rot i{font-style:normal;font-size:64px;animation:rotp 1.6s ease-in-out infinite}#rot small{color:var(--mut);font-weight:500;letter-spacing:0}
+@keyframes rotp{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait){body.mob #hud.on~#rot{display:flex}}
+@media (max-height:500px){#nav{flex-wrap:nowrap;overflow-x:auto;padding-top:calc(6px + var(--sat));padding-bottom:6px;touch-action:pan-x;scrollbar-width:none}#nav::-webkit-scrollbar{display:none}#nav .nb{white-space:nowrap;padding:6px 9px;font-size:11.5px}#logo{font-size:18px;white-space:nowrap}#nav .sp{display:none}}
+@media (max-height:380px){body.mob .tb{width:50px;height:50px;font-size:10px}body.mob #tFire{width:74px;height:74px;bottom:calc(108px + var(--sab))}body.mob #tJump{bottom:calc(110px + var(--sab))}body.mob #tDuck{bottom:calc(44px + var(--sab))}body.mob #tNext{bottom:calc(172px + var(--sab))}body.mob #tBuy,body.mob #tTab,body.mob #tMenu,body.mob #tFs{width:40px;height:40px}body.mob #radar{width:108px}body.mob #radar canvas{width:108px;height:108px}body.mob #tBuy,body.mob #tFire2{left:calc(132px + var(--sal))}}

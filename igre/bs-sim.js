@@ -12,8 +12,38 @@ function angDiff(a,b){let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 
 // ---------- oružje: trzaj i nepreciznost (zajedničko za klijenta i hosta) ----------
-function recoilAng(w,ri){const wd=W[w];if(!wd||!wd.rec)return [0,0];const v=wd.rec[0],h=wd.rec[1];const sg=(hashStr(w)&1)?1:-1;
+// CS2-stil: svako automatsko oružje ima FIKSAN spray pattern (isti svaki put). Tačke: [metak, desno°, gore°], između se interpolira.
+// Metak ide na pattern + mala nasumična nepreciznost; kamera (view punch) prati 45% trzaja kao u CS2 (view_recoil_tracking 0.45).
+const SPRAY={
+ ak47:[[0,0,0],[1,.05,.55],[2,-.05,1.4],[3,.1,2.45],[4,.3,3.7],[5,.4,5],[6,.35,6.2],[7,.5,7.15],[8,.65,7.9],[9,.35,8.4],[10,-.7,8.7],[11,-1.8,8.8],[12,-2.75,8.95],[13,-3.25,9.1],[14,-3.1,9.25],[15,-2.15,9.3],[16,-.6,9.25],[17,1,9.25],[18,2.3,9.3],[19,3.35,9.4],[20,3.85,9.55],[21,3.6,9.65],[22,2.9,9.65],[23,1.9,9.6],[24,1.1,9.6],[25,.7,9.7],[26,1.1,9.8],[27,1.8,9.85],[28,1.45,9.9],[29,.6,9.95]],
+ m4a4:[[0,0,0],[1,0,.5],[3,.1,1.85],[6,.35,4.5],[9,.7,6.6],[11,1.6,7.1],[14,2.9,7.5],[16,1.8,7.75],[18,-.45,7.85],[21,-2.45,8],[23,-2.65,8.1],[25,-1.35,8.2],[27,.2,8.3],[29,1,8.4]],
+ m4a1s:[[0,0,0],[1,0,.4],[3,0,1.45],[6,.1,3.6],[9,-.2,5.3],[11,-1,5.85],[14,-1.75,6.3],[16,-.65,6.5],[19,.65,6.7]],
+ galil:[[0,0,0],[1,0,.5],[3,.1,1.7],[6,-.2,4.2],[9,.2,6.2],[11,1.55,6.75],[14,2.55,7.2],[16,1.2,7.4],[19,-1.35,7.6],[22,-2.45,7.75],[25,-.65,7.85],[28,1.35,7.95],[31,.45,8.05],[34,-.9,8.2]],
+ famas:[[0,0,0],[1,0,.45],[3,0,1.55],[6,.2,4],[9,.55,5.5],[11,-.45,6.05],[14,-1.75,6.5],[17,-.65,6.7],[20,1,6.95],[24,.2,7.05]],
+ sg553:[[0,0,0],[1,-.05,.55],[3,-.2,1.75],[6,-.65,4.4],[9,-1.2,6.5],[11,-.2,6.95],[14,1.75,7.25],[17,2.65,7.5],[20,.9,7.7],[23,-1.3,7.8],[26,-.65,7.9],[29,.9,8]],
+ aug:[[0,0,0],[1,.05,.5],[3,.2,1.65],[6,.55,4.2],[9,1,6.15],[11,.45,6.6],[14,-1.3,7.05],[17,-2.2,7.25],[20,-.65,7.5],[23,1.3,7.6],[26,.9,7.7],[29,-.45,7.8]],
+ mac10:[[0,0,0],[1,0,.4],[3,.1,1.3],[6,.45,3.3],[9,.9,4.6],[12,-.2,5.3],[15,-1.75,5.7],[18,-2.85,5.95],[21,-1.55,6.15],[24,.65,6.4],[27,1.75,6.5],[29,.9,6.6]],
+ mp9:[[0,0,0],[1,0,.35],[3,0,1.2],[6,.2,3],[9,.65,4.2],[12,1.75,4.85],[15,2.4,5.3],[18,1.1,5.5],[21,-.9,5.7],[24,-1.75,5.85],[27,-.45,5.95],[29,.65,6.05]],
+ mp5sd:[[0,0,0],[1,0,.35],[3,0,1.1],[6,-.2,2.75],[9,-.55,3.85],[12,-1.55,4.4],[15,-.65,4.75],[18,1,5.05],[21,1.55,5.3],[24,.35,5.4],[27,-.9,5.5],[29,-.35,5.6]],
+ ump45:[[0,0,0],[1,0,.45],[3,.1,1.45],[6,.35,3.5],[9,.1,5.05],[12,-1.3,5.7],[15,-2,6.15],[18,-.45,6.4],[21,1.3,6.6],[24,.65,6.7]],
+ p90:[[0,0,0],[1,0,.3],[4,0,1.3],[8,.35,3.1],[12,.9,4.2],[16,1.75,4.75],[20,.65,5.05],[24,-1.1,5.3],[28,-2,5.5],[32,-.65,5.6],[36,1.1,5.7],[40,1.75,5.85],[44,.35,5.95],[49,-1.1,6.05]],
+};
+const _spr={};
+function sprayTable(w){if(_spr[w])return _spr[w];const k=SPRAY[w];if(!k)return null;const n=k[k.length-1][0]+1,t=new Float32Array(n*2);
+ for(let j=0;j<k.length-1;j++){const a=k[j],b=k[j+1];for(let i=a[0];i<=b[0];i++){const f=(i-a[0])/(b[0]-a[0]||1);t[i*2]=a[1]+(b[1]-a[1])*f;t[i*2+1]=a[2]+(b[2]-a[2])*f}}
+ return _spr[w]=t}
+function sprayAt(w,ri){const t=sprayTable(w);if(!t)return null;const n=t.length/2;ri=Math.max(0,ri);
+ const sample=i=>{if(i<n)return [t[i*2],t[i*2+1]];const m=i-n+1;return [t[(n-1)*2]+Math.sin(m*.9)*1.2,t[(n-1)*2+1]+m*.05]};
+ const i0=Math.floor(ri),f=ri-i0,a=sample(i0);if(f<1e-3)return a;const b=sample(i0+1);return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}
+// vraća [yaw, pitch] pomak u radijanima (yaw + = lijevo)
+function recoilAng(w,ri){const wd=W[w];if(!wd||!wd.rec)return [0,0];
+ const sp=sprayAt(w,ri);if(sp)return [-sp[0]*DEG,sp[1]*DEG];
+ const v=wd.rec[0],h=wd.rec[1];
+ if(wd.cat==='pistol'){ri=Math.min(ri,12);const p=v*(Math.min(ri,5)+Math.max(0,ri-5)*.35)*.55;const y=h*Math.sin(ri*1.9)*.6*Math.min(1,ri);return [y*DEG,p*DEG]}
+ const sg=(hashStr(w)&1)?1:-1;
  const p=v*(Math.min(ri,8)+Math.max(0,ri-8)*.22);const y=ri<5?h*.15*Math.sin(ri*1.7):sg*h*Math.sin((ri-5)*.38)*2.6;return [y*DEG,p*DEG]}
+// oporavak trzaja (CS2: recoil index pada brzo čim prestaneš pucati – tapanje je precizno)
+function recoilRecover(wd,ri,dt){const r=wd.cat==='pistol'?(wd.id==='deagle'?2.6:5):wd.cat==='smg'?7:5.5;return Math.max(0,ri-dt*(r+ri*r*.5))}
 function inaccOf(p,wd){const ws=p.ws||{};const sp=Math.hypot(p.vx,p.vz),mx=(wd.spd||250)*U;
  let base;if(!p.onGround)base=wd.inacc[2];else{const st=p.duck>.5?wd.inacc[3]:wd.inacc[0];const mf=clamp((sp-mx*.34)/(mx*.66),0,1);base=st+(wd.inacc[1]-st)*mf}
  if(wd.cat==='sniper'){if(ws.zoom>0)base=wd.scopedInacc+(p.onGround?clamp(sp/mx,0,1)*wd.inacc[1]:wd.inacc[2])*.9;}
@@ -35,7 +65,7 @@ function wTick(p,inp,now,dt,out,ctx){
  let w=curW(p);if(!w){selectSlot(p,bestSlot(p),now);w=curW(p);if(!w)return}
  const wd=W[w],it=curItem(p);
  // trzaj se oporavlja
- if(!(inp.atk&&wd.auto)||now>ws.next+.12)ws.ri=Math.max(0,ws.ri-dt*(wd.auto?9:4.5));
+ if(!(inp.atk&&wd.auto)||now>ws.next+.05)ws.ri=recoilRecover(wd,ws.ri,dt);
  const [ty,tp]=recoilAng(w,ws.ri);ws.py+=(ty-ws.py)*Math.min(1,dt*14);ws.pp+=(tp-ws.pp)*Math.min(1,dt*14);
  // reload
  if(it&&wd.mag>0){
@@ -536,7 +566,7 @@ class Bot{
    if(this.aimHead==null)this.aimHead=head;
    const e=pEye(p);let [yy,pp]=angTo(q.x-p.x,ty-e,q.z-p.z);
    // kompenzacija trzaja
-   const ws=p.ws;yy-=ws.py*D_.ctrl*2;pp-=ws.pp*D_.ctrl*2;
+   const ws=p.ws;yy-=ws.py*D_.ctrl;pp-=ws.pp*D_.ctrl;
    // greška nišana opada s vremenom
    this.aimE[0]*=Math.pow(.25,dt*2);this.aimE[1]*=Math.pow(.25,dt*2);aimYaw=yy+this.aimE[0];aimPitch=pp+this.aimE[1];
    const d=Math.hypot(q.x-p.x,q.z-p.z);const wd=W[curW(p)]||W.knife;
@@ -562,5 +592,5 @@ class Bot{
   if(mvx||mvz){const sp=Math.hypot(p.vx,p.vz);if(sp<.6){this.stuck+=dt;if(this.stuck>.7)c.jump=1;if(this.stuck>2){this.stuck=0;if(this.goal)this.setPath(this.goal[0]+(rnd()-.5)*2,this.goal[1]+(rnd()-.5)*2,2)}}else this.stuck=Math.max(0,this.stuck-dt)}
   return c}
 }
-G.BS_SIM={Game,Bot,wTick,recoilAng,inaccOf,curW,curItem,maxSpd,hasSlot,selectSlot,bestSlot,newWS,dirOf,angTo,angDiff,hitTest,segSmoke,flushLater,clamp};
+G.BS_SIM={Game,Bot,wTick,recoilAng,SPRAY,sprayAt,inaccOf,curW,curItem,maxSpd,hasSlot,selectSlot,bestSlot,newWS,dirOf,angTo,angDiff,hitTest,segSmoke,flushLater,clamp};
 })(typeof window!=='undefined'?window:globalThis);
