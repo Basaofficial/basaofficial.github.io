@@ -59,6 +59,7 @@ function hostAction(id,d){
  if(String(d.t).startsWith('sk_')){if(typeof skHostAction==='function')skHostAction(id,d);return}
  if(String(d.t).startsWith('un_')){if(typeof unHostAction==='function')unHostAction(id,d);return}
  if(String(d.t).startsWith('rm_')){if(typeof rmHostAction==='function')rmHostAction(id,d);return}
+ if(String(d.t).startsWith('pz_')){if(typeof pzHostAction==='function')pzHostAction(id,d);return}
  const g=App.game;if(!g||g.phase==='over')return;if(g.seats[g.turn].owner!==id)return;
  if(d.t==='roll'&&doRoll(g,g.turn))afterChange();
  if(d.t==='move'&&doMove(g,g.turn,d.p|0))afterChange();
@@ -73,7 +74,7 @@ function hostMsg(c,d){
   const nick=String(d.nick||'Gost').slice(0,14),av=String(d.av||'🙂').slice(0,4);
   const L=LS.get('ledger',{});const rz=mergeRoses(L[id],cleanRoses(d.roses));if(rosesTotal(rz)){L[id]=rz;LS.set('ledger',L)}
   lb.players[id]=Object.assign(lb.players[id]||{},{nick,av,online:true,roses:rz});if(!known)lb.players[id].ready=false;
-  if(!known&&!App.game&&!App.sk&&!App.un&&!App.rm)autoAssign(lb);
+  if(!known&&!App.game&&!App.sk&&!App.un&&!App.rm&&!App.pz)autoAssign(lb);
   if(App.game){const g=App.game;g.seats.forEach(s=>{if(s.active&&s.owner===id){s.name=nick;s.av=av}});
    if(!g.seats.some(s=>s.active&&s.owner===id)&&g.phase!=='over'){const grp=MODES[g.mode].groups.find(gr=>gr.every(i=>g.seats[i].owner==='bot'));
     if(grp){grp.forEach(i=>{g.seats[i].owner=id;g.seats[i].name=nick;g.seats[i].av=av;lb.seatCfg[i]={owner:id,name:''}});
@@ -83,6 +84,7 @@ function hostMsg(c,d){
   if(App.sk&&typeof skOnJoin==='function')skOnJoin(id);
   if(App.un&&typeof unOnJoin==='function')unOnJoin(id);
   if(App.rm&&typeof rmOnJoin==='function')rmOnJoin(id);
+  if(App.pz&&typeof pzOnJoin==='function')pzOnJoin(id);
   bcastLobby();if(App.game)afterChange();return}
  if(!c._cid)return;
  if(d.t==='ready'){const p=App.lobby.players[c._cid];if(p){p.ready=!!d.v;if(p.ready){sfx.pop();toast(`✅ ${p.nick} je spreman/na!`)}bcastLobby()}return}
@@ -90,8 +92,8 @@ function hostMsg(c,d){
 }
 function hostClosed(c){const id=c._cid;if(!id||App.conns.get(id)!==c)return;App.conns.delete(id);
  const p=App.lobby&&App.lobby.players[id];if(p){p.online=false;p.ready=false;toast(`⚠️ ${p.nick} je izgubio/la vezu…`)}
- if(!App.game&&!App.sk&&!App.un&&!App.rm&&App.lobby&&!App.lobby.local)autoAssign(App.lobby);
- bcastLobby();if(App.game)afterChange();if(App.sk&&typeof skOnLeave==='function')skOnLeave(id);if(App.un&&typeof unOnLeave==='function')unOnLeave(id);if(App.rm&&typeof rmOnLeave==='function')rmOnLeave(id)}
+ if(!App.game&&!App.sk&&!App.un&&!App.rm&&!App.pz&&App.lobby&&!App.lobby.local)autoAssign(App.lobby);
+ bcastLobby();if(App.game)afterChange();if(App.sk&&typeof skOnLeave==='function')skOnLeave(id);if(App.un&&typeof unOnLeave==='function')unOnLeave(id);if(App.rm&&typeof rmOnLeave==='function')rmOnLeave(id);if(App.pz&&typeof pzOnLeave==='function')pzOnLeave(id)}
 function hostOpen(code){
  if(typeof Peer==='undefined'){toast('Online dio se nije učitao – provjeri internet i osvježi stranicu.',4000);return false}
  App.code=code;const pr=new Peer(PEER_PREFIX+code,{config:ICE,debug:0});App.peer=pr;
@@ -130,7 +132,7 @@ function guestMsg(d){
  if(!d||!d.t)return;
  switch(d.t){
   case 'lobby':{App.lobby=d.lb;const p=d.lb.players[App.me.id];if(p&&p.roses){const before=rosesTotal(App.me.roses);App.me.roses=mergeRoses(App.me.roses,p.roses);if(rosesTotal(App.me.roses)!==before)LS.set('me',App.me)}
-   if(!App.st&&!App.skv&&!App.unv&&!App.rmv){if(!onScreen('sLobby'))showScreen('sLobby');renderLobby()}else if(App.st)renderHUD(App.st);
+   if(!App.st&&!App.skv&&!App.unv&&!App.rmv&&!App.pzv){if(!onScreen('sLobby'))showScreen('sLobby');renderLobby()}else if(App.st)renderHUD(App.st);
    if($('#settings').classList.contains('on'))renderSettings();break}
   case 'state':if(d.st)onState(d.st);break;
   case 'back':toLobbyView();break;
@@ -144,7 +146,7 @@ function guestMsg(d){
   case 'bs':bsOpen(d);break;
   case 'full':toast('Soba je puna.',3500);leave();break;
   case 'bye':toast('Domaćin je zatvorio sobu.');leave();break;
-  default:if(String(d.t).startsWith('rm')&&typeof rmOnMsg==='function')rmOnMsg(d);else if(String(d.t).startsWith('sk')&&typeof skOnMsg==='function')skOnMsg(d);else if(String(d.t).startsWith('un')&&typeof unOnMsg==='function')unOnMsg(d);
+  default:if(String(d.t).startsWith('pz')&&typeof pzOnMsg==='function')pzOnMsg(d);else if(String(d.t).startsWith('rm')&&typeof rmOnMsg==='function')rmOnMsg(d);else if(String(d.t).startsWith('sk')&&typeof skOnMsg==='function')skOnMsg(d);else if(String(d.t).startsWith('un')&&typeof unOnMsg==='function')unOnMsg(d);
  }
 }
 function act(t,extra){
@@ -154,21 +156,22 @@ function act(t,extra){
 }
 
 // ================= LOBBY =================
-function settings(){const s=LS.get('settings',{});return {game:s.game||'ludo',mode:MODES[s.mode]?s.mode:'1v1',rules:Object.assign({},DEFAULT_RULES,s.rules||{}),sk:(()=>{const k=Object.assign({},SK_DEF,s.sk||{});if(!s.sk||(s.sk.cv|0)<3){k.cats=Object.keys(WORDS);k.cv=3}k.bg=k.bg?1:0;k.cats=(k.cats||[]).filter(c=>WORDS[c]);if(!k.cats.length)k.cats=Object.keys(WORDS);return k})(),uno:Object.assign({},UN_DEF,s.uno||{}),rm:Object.assign({},RM_DEF,s.rm||{}),bs:Object.assign({map:'dina',diff:1},s.bs||{})}}
+function settings(){const s=LS.get('settings',{});return {game:s.game||'ludo',mode:MODES[s.mode]?s.mode:'1v1',rules:Object.assign({},DEFAULT_RULES,s.rules||{}),sk:(()=>{const k=Object.assign({},SK_DEF,s.sk||{});if(!s.sk||(s.sk.cv|0)<3){k.cats=Object.keys(WORDS);k.cv=3}k.bg=k.bg?1:0;k.cats=(k.cats||[]).filter(c=>WORDS[c]);if(!k.cats.length)k.cats=Object.keys(WORDS);return k})(),uno:Object.assign({},UN_DEF,s.uno||{}),rm:Object.assign({},RM_DEF,s.rm||{}),bs:Object.assign({map:'dina',diff:1},s.bs||{}),pz:Object.assign({},typeof PZ_DEF!=='undefined'?PZ_DEF:{},s.pz||{},{img:s.pz&&s.pz.img==='p'?-1:(s.pz&&s.pz.img!=null?s.pz.img:-1)})}}
 function createRoom(local){
  if(!saveNick())return;const s=settings();
  App.role=local?'local':'host';App.leaving=false;App.game=null;App.st=null;App.shown=null;App.sk=null;App.skv=null;App.H={};App.chat=[];
  const L=LS.get('ledger',{});
- App.lobby={code:'',host:App.me.id,local,game:local?'ludo':s.game,mode:s.mode,rules:s.rules,sk:s.sk,uno:s.uno,rm:s.rm,bs:s.bs,
+ App.lobby={code:'',host:App.me.id,local,game:local?'ludo':s.game,mode:s.mode,rules:s.rules,sk:s.sk,uno:s.uno,rm:s.rm,bs:s.bs,pz:s.pz,
   players:{[App.me.id]:{nick:App.me.nick,av:App.me.av,online:true,ready:true,roses:mergeRoses(L[App.me.id],App.me.roses)}},seatCfg:[]};
  autoAssign(App.lobby);showScreen('sLobby');renderLobby();
  if(!local&&!hostOpen(rand4())){App.role=null;showScreen('sHome')}
 }
 function readyState(lb){
- let ids;if(lb.game==='sketch'||lb.game==='uno'||lb.game==='pm'||lb.game==='p3'||lb.game==='remi'||lb.game==='bs')ids=Object.keys(lb.players).filter(id=>id!==lb.host&&lb.players[id].online);
+ let ids;if(lb.game==='sketch'||lb.game==='uno'||lb.game==='pm'||lb.game==='p3'||lb.game==='remi'||lb.game==='bs'||lb.game==='puz')ids=Object.keys(lb.players).filter(id=>id!==lb.host&&lb.players[id].online);
  else{const M=MODES[lb.mode];ids=[...new Set(M.seats.map(i=>lb.seatCfg[i].owner))].filter(o=>o!=='bot'&&o!==lb.host)}
  return {guests:ids,ready:ids.filter(id=>lb.players[id]&&lb.players[id].online&&lb.players[id].ready).length}}
 function lobbySummary(lb){
+ if(lb.game==='puz'){const p=Object.assign({},PZ_DEF,lb.pz);return `🧩 Slagalica · ${p.n} dijelova · ${p.img==='p'?'📷 slika domaćina':p.img===-1?'🎲 nasumična slika':(PZ_IMGS[p.img]?PZ_IMGS[p.img].e+' '+PZ_IMGS[p.img].n:'')} · svi slažu zajedno`}
  if(lb.game==='remi'){const r=Object.assign({},RM_DEF,lb.rm);return `🂡 Remi · otvaranje ${r.open} · ${r.rounds} ${r.rounds===1?'runda':r.rounds<5?'runde':'rundi'} · ⏱ ${r.time?r.time+'s':'bez limita'}${r.bots?' · 🤖 '+r.bots+' bot'+(r.bots>1?'a':''):''}`}
  if(lb.game==='pm'){const ht=(lb.pm&&lb.pm.hostT)==='w'?'w':'f';return `🔥💧 Pido i Mico · 42 nivoa · domaćin je ${ht==='f'?'🔴 Mico':'🔵 Pido'}`}
  if(lb.game==='bs'){const b=Object.assign({},BS_DEF,lb.bs);return `🎯 BASH-STRIKE · ${b.size}v${b.size} · mapa ${BS_MAPN[b.map]||'Dina'} · botovi: ${['lako','normalno','teško'][b.diff]} · do ${2*b.size} igrača`}
@@ -202,17 +205,17 @@ function renderLobby(){
  bs.style.display=isHost?'':'none';br.style.display=isHost?'none':'';bb.style.display='none';w.style.display=isHost?'none':'';
  if(isHost){
   if(local){bs.disabled=false;bs.textContent='▶ Počni igru'}
-  else if(!rs.guests.length){bs.disabled=true;bs.textContent='⏳ Čekam igrače…';if(lb.game==='ludo'){bb.style.display='';bb.textContent='🤖 Počni odmah (botovi)'}else if(lb.game==='uno'){bb.style.display='';bb.textContent=(lb.uno&&lb.uno.bots)?'🤖 Igraj sa botovima':'🤖 Dodaj bota u ⚙️ postavkama'}else if(lb.game==='bs'){bb.style.display='';bb.textContent='🤖 Igraj sa botovima'}else if(lb.game==='remi'){bb.style.display='';bb.textContent=(lb.rm&&lb.rm.bots)?'🤖 Igraj sa botovima':'🤖 Dodaj bota u ⚙️ postavkama'}}
+  else if(!rs.guests.length){bs.disabled=true;bs.textContent='⏳ Čekam igrače…';if(lb.game==='ludo'){bb.style.display='';bb.textContent='🤖 Počni odmah (botovi)'}else if(lb.game==='uno'){bb.style.display='';bb.textContent=(lb.uno&&lb.uno.bots)?'🤖 Igraj sa botovima':'🤖 Dodaj bota u ⚙️ postavkama'}else if(lb.game==='bs'){bb.style.display='';bb.textContent='🤖 Igraj sa botovima'}else if(lb.game==='puz'){bb.style.display='';bb.textContent='🧩 Slaži sam/a (drugi mogu ući kasnije)'}else if(lb.game==='remi'){bb.style.display='';bb.textContent=(lb.rm&&lb.rm.bots)?'🤖 Igraj sa botovima':'🤖 Dodaj bota u ⚙️ postavkama'}}
   else if(rs.ready<rs.guests.length){bs.disabled=true;bs.textContent=`⏳ Spremni ${rs.ready}/${rs.guests.length}`;bb.style.display='';bb.textContent='▶ Počni svejedno'}
   else{bs.disabled=false;bs.textContent='▶ Svi su spremni – kreni!'}
  }else{
   const me=lb.players[App.me.id],mySeats=lb.game==='ludo'?M.seats.filter(i=>lb.seatCfg[i].owner===App.me.id):[1];
   if(!mySeats.length){br.style.display='none';w.innerHTML='👀 Domaćin ti još nije dao boju – možeš gledati.'}
   else{br.className=me&&me.ready?'btn ghost':'btn fill';br.textContent=me&&me.ready?'✕ Ipak nisam spreman/na':'✓ Spreman/na sam!';
-   w.innerHTML=me&&me.ready?'<span class="spin"></span> Čekamo da domaćin pokrene igru…':(lb.game==='ludo'?'Tvoja boja: '+mySeats.map(i=>COLORS[i].name).join(' + '):lb.game==='uno'?'Igra: Jedna! 🃏':lb.game==='remi'?'Igra: Remi 🂡':lb.game==='pm'?'Igra: Pido i Mico 🔥💧 – ti si '+(pmRoleOf(lb,App.me.id)==='w'?'🔵 Pido':'🔴 Mico'):lb.game==='bs'?'Igra: BASH-STRIKE 🎯 – tim dobijaš u igri':lb.game==='p3'?'Igra: Prolaz za dvoje 3D 🌀 – ti si '+(p3RoleOf(lb,App.me.id)==='a'?'🔵 Plavi':'🟠 Narandžasti'):'Igra: Crtaj & pogađaj')}
+   w.innerHTML=me&&me.ready?'<span class="spin"></span> Čekamo da domaćin pokrene igru…':(lb.game==='ludo'?'Tvoja boja: '+mySeats.map(i=>COLORS[i].name).join(' + '):lb.game==='uno'?'Igra: Jedna! 🃏':lb.game==='remi'?'Igra: Remi 🂡':lb.game==='pm'?'Igra: Pido i Mico 🔥💧 – ti si '+(pmRoleOf(lb,App.me.id)==='w'?'🔵 Pido':'🔴 Mico'):lb.game==='puz'?'Igra: Slagalica 🧩 – slažete zajedno':lb.game==='bs'?'Igra: BASH-STRIKE 🎯 – tim dobijaš u igri':lb.game==='p3'?'Igra: Prolaz za dvoje 3D 🌀 – ti si '+(p3RoleOf(lb,App.me.id)==='a'?'🔵 Plavi':'🟠 Narandžasti'):'Igra: Crtaj & pogađaj')}
  }
 }
-function lobbyChanged(){if(!App.lobby)return;LS.set('settings',{game:App.lobby.game,mode:App.lobby.mode,rules:App.lobby.rules,sk:App.lobby.sk,uno:App.lobby.uno,rm:App.lobby.rm,bs:App.lobby.bs});bcastLobby();if($('#settings').classList.contains('on'))renderSettings()}
+function lobbyChanged(){if(!App.lobby)return;LS.set('settings',{game:App.lobby.game,mode:App.lobby.mode,rules:App.lobby.rules,sk:App.lobby.sk,uno:App.lobby.uno,rm:App.lobby.rm,bs:App.lobby.bs,pz:App.lobby.pz});bcastLobby();if($('#settings').classList.contains('on'))renderSettings()}
 $('#lGames').addEventListener('click',e=>{const g=e.target.closest('.gcard');if(!g||App.role==='guest'||!App.lobby)return;
  if(App.role==='local'&&g.dataset.game!=='ludo'){toast('Ova igra se igra online – napravi sobu 🙂');return}
  App.lobby.game=g.dataset.game;Object.values(App.lobby.players).forEach(p=>{if(p!==App.lobby.players[App.lobby.host])p.ready=false});sfx.click();lobbyChanged()});
@@ -220,9 +223,10 @@ $('#lPlayers').addEventListener('click',e=>{const p=e.target.closest('[data-pid]
 // settings sheet
 function renderSettings(){
  const lb=App.lobby;if(!lb)return;const ro=App.role==='guest',dis=ro?' disabled':'';const local=App.role==='local';
- $('#setT').textContent=lb.game==='bs'?'🎯 BASH-STRIKE':lb.game==='remi'?'🂡 Remi':lb.game==='pm'?'🔥💧 Pido i Mico':lb.game==='p3'?'🌀 Prolaz za dvoje 3D':lb.game==='sketch'?'🎨 Crtaj & pogađaj':lb.game==='uno'?'🃏 Jedna!':'🎲 Ne ljuti se';
+ $('#setT').textContent=lb.game==='puz'?'🧩 Slagalica':lb.game==='bs'?'🎯 BASH-STRIKE':lb.game==='remi'?'🂡 Remi':lb.game==='pm'?'🔥💧 Pido i Mico':lb.game==='p3'?'🌀 Prolaz za dvoje 3D':lb.game==='sketch'?'🎨 Crtaj & pogađaj':lb.game==='uno'?'🃏 Jedna!':'🎲 Ne ljuti se';
  let h='';
- if(lb.game==='remi'){const r=lb.rm=Object.assign({},RM_DEF,lb.rm);
+ if(lb.game==='puz'){h+=pzSettingsHTML(lb,dis)}
+ else if(lb.game==='remi'){const r=lb.rm=Object.assign({},RM_DEF,lb.rm);
   h+=`<label class="l">🤖 Botovi</label><div class="seg" data-rmv="bots">${[0,1,2,3].map(v=>`<button${r.bots===v?' class="on"':''} data-v="${v}"${dis}>${v||'bez'}</button>`).join('')}</div>`;
   h+=`<label class="l">Otvaranje (min. bodova)</label><div class="seg" data-rmv="open">${[41,51,61,71].map(v=>`<button${r.open===v?' class="on"':''} data-v="${v}"${dis}>${v}</button>`).join('')}</div>`;
   h+=`<label class="l">Broj rundi</label><div class="seg" data-rmv="rounds">${[1,3,5,7].map(v=>`<button${r.rounds===v?' class="on"':''} data-v="${v}"${dis}>${v}</button>`).join('')}</div>`;
@@ -264,7 +268,7 @@ function renderSettings(){
   h+=`<label class="l">⏱ Vrijeme za potez</label><div class="seg" data-time="1">${[0,15,20,30,45,60].map(v=>`<button${(lb.rules.turnTime||0)===v?' class="on"':''} data-v="${v}"${dis}>${v?v+'s':'∞'}</button>`).join('')}</div>`;
  }
  if(ro)h=`<p class="muted" style="margin-top:0">Postavke mijenja domaćin.</p>`+h;
- $('#setBody').innerHTML=h;
+ $('#setBody').innerHTML=h;if(lb.game==='puz')pzThumbs();
 }
 function openSettings(){if(!App.lobby)return;renderSettings();ovl('settings',true)}
 $('#setBody').addEventListener('change',e=>{
@@ -280,9 +284,10 @@ $('#setBody').addEventListener('change',e=>{
 });
 $('#setBody').addEventListener('input',e=>{const t=e.target;if(t.dataset.sname!==undefined&&App.lobby)App.lobby.seatCfg[+t.dataset.sname].name=t.value.trim().slice(0,14)});
 $('#setBody').addEventListener('click',e=>{if(App.role==='guest'||!App.lobby)return;const lb=App.lobby;
+ if(typeof pzSettingsClick==='function'&&pzSettingsClick(e))return;
  const pr=e.target.closest('[data-preset]');if(pr){Object.assign(lb.rules,PRESETS[pr.dataset.preset]);if(pr.dataset.preset==='classic')lb.rules.turnTime=0;toast(pr.dataset.preset==='king'?'👑 Ludo King pravila':'🎲 Klasična pravila');lobbyChanged();return}
  const b=e.target.closest('.seg button');if(!b)return;const seg=b.parentNode,v=+b.dataset.v;
- if(seg.dataset.bsk){lb.bs=Object.assign({},BS_DEF,lb.bs,{[seg.dataset.bsk]:seg.dataset.bsk==='map'?Object.keys(BS_MAPN)[v]:seg.dataset.bsk==='size'?[1,2,5][v]:v})}else if(seg.dataset.rmv){lb.rm=Object.assign({},RM_DEF,lb.rm,{[seg.dataset.rmv]:v})}else if(seg.dataset.pm){lb.pm=Object.assign({},lb.pm,{hostT:v?'w':'f'})}else if(seg.dataset.p3){lb.p3=Object.assign({},lb.p3,{hostT:v?'b':'a'})}else if(seg.dataset.sk)lb.sk[seg.dataset.sk]=v;else if(seg.dataset.un)lb.uno[seg.dataset.un]=v;else if(seg.dataset.time)lb.rules.turnTime=v;sfx.click();lobbyChanged()});
+ if(seg.dataset.pzn){lb.pz=Object.assign({},PZ_DEF,lb.pz,{n:v})}else if(seg.dataset.bsk){lb.bs=Object.assign({},BS_DEF,lb.bs,{[seg.dataset.bsk]:seg.dataset.bsk==='map'?Object.keys(BS_MAPN)[v]:seg.dataset.bsk==='size'?[1,2,5][v]:v})}else if(seg.dataset.rmv){lb.rm=Object.assign({},RM_DEF,lb.rm,{[seg.dataset.rmv]:v})}else if(seg.dataset.pm){lb.pm=Object.assign({},lb.pm,{hostT:v?'w':'f'})}else if(seg.dataset.p3){lb.p3=Object.assign({},lb.p3,{hostT:v?'b':'a'})}else if(seg.dataset.sk)lb.sk[seg.dataset.sk]=v;else if(seg.dataset.un)lb.uno[seg.dataset.un]=v;else if(seg.dataset.time)lb.rules.turnTime=v;sfx.click();lobbyChanged()});
 // start / countdown / back
 function startGame(force){
  const lb=App.lobby;if(!lb||App.starting)return;
@@ -302,6 +307,7 @@ function startGame(force){
   if(lb.game==='p3'){p3Start();return}
   if(lb.game==='bs'){bsStart();return}
   if(lb.game==='remi'){rmStart();return}
+  if(lb.game==='puz'){pzStart();return}
   const seatCfg=[0,1,2,3].map(i=>({owner:lb.seatCfg[i].owner,name:seatName(lb,i),av:seatAv(lb,i)}));
   clearTimeout(App.H.timer);App.H={};App.game=mkState({mode:lb.mode,rules:lb.rules,seatCfg});wake();afterChange()});
 }
@@ -309,16 +315,16 @@ function countdown(cb){hideWin();ovl('count',true);const n=$('#cnum');let k=3;
  const tick=()=>{n.textContent=k>0?k:'kreni!';n.style.animation='none';void n.offsetWidth;n.style.animation='';
   if(k>0){tone(660,.15,'sine',.15);vib(30)}else{tone(990,.3,'triangle',.18);vib(80)}
   if(k-->0)setTimeout(tick,850);else setTimeout(()=>{ovl('count',false);cb&&cb()},650)};tick()}
-function toLobbyView(){pmClose();if(typeof rmResetUI==='function')rmResetUI();App.st=null;App.shown=null;App.skv=null;if(typeof skResetUI==='function')skResetUI();if(typeof unResetUI==='function')unResetUI();hideWin();showScreen('sLobby');renderLobby()}
+function toLobbyView(){pmClose();if(typeof rmResetUI==='function')rmResetUI();App.st=null;App.shown=null;App.skv=null;if(typeof skResetUI==='function')skResetUI();if(typeof unResetUI==='function')unResetUI();if(typeof pzResetUI==='function')pzResetUI();hideWin();showScreen('sLobby');renderLobby()}
 function backToLobby(){if(App.role==='guest'||!App.lobby)return;clearTimeout(App.H.timer);if(typeof skStop==='function')skStop();if(typeof unStop==='function')unStop();if(typeof rmStop==='function')rmStop();
- App.game=null;App.sk=null;App.un=null;App.rm=null;App.H={};Object.entries(App.lobby.players).forEach(([id,p])=>{if(id!==App.lobby.host)p.ready=false});
+ App.game=null;App.sk=null;App.un=null;App.rm=null;App.pz=null;App.H={};Object.entries(App.lobby.players).forEach(([id,p])=>{if(id!==App.lobby.host)p.ready=false});
  bcast({t:'back'});bcastLobby();toLobbyView();saveGame()}
 function leave(){
  if(App.role==='host'&&App.lobby&&App.lobby.code&&typeof gSend==='function')gSend({t:'g_room_del',code:App.lobby.code});
- App.leaving=true;clearTimeout(App.H.timer);clearTimeout(App.rj);if(typeof skStop==='function')skStop();if(typeof unStop==='function')unStop();if(typeof unResetUI==='function')unResetUI();if(typeof rmStop==='function')rmStop();if(typeof rmResetUI==='function')rmResetUI();
+ App.leaving=true;clearTimeout(App.H.timer);clearTimeout(App.rj);if(typeof skStop==='function')skStop();if(typeof unStop==='function')unStop();if(typeof unResetUI==='function')unResetUI();if(typeof rmStop==='function')rmStop();if(typeof rmResetUI==='function')rmResetUI();if(typeof pzResetUI==='function')pzResetUI();
  if(App.role==='host')bcast({t:'bye'});
  const pr=App.peer;setTimeout(()=>{try{App.conns.forEach(c=>c.close())}catch(e){}App.conns.clear();try{pr&&pr.destroy()}catch(e){}},300);
- Object.assign(App,{peer:null,conn:null,role:null,game:null,st:null,shown:null,sk:null,skv:null,un:null,unv:null,rm:null,rmv:null,lobby:null,H:{},code:'',chat:[],unread:0});
+ Object.assign(App,{peer:null,conn:null,role:null,game:null,st:null,shown:null,sk:null,skv:null,un:null,unv:null,rm:null,rmv:null,pz:null,pzv:null,lobby:null,H:{},code:'',chat:[],unread:0});
  ['prof','settings','win','drawer'].forEach(i=>ovl(i,false));pmClose();
  LS.del('save');showScreen('sHome');renderHome();
 }

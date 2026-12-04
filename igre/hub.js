@@ -1,6 +1,6 @@
 // #Bash igre v3 – game platforma: hub, ikonice, teme, changelog
 'use strict';
-const HUB_VER='v3.3';
+const HUB_VER='v3.4';
 
 // ================= IKONICE (redizajnirane, SVG) =================
 const GI={
@@ -10,6 +10,7 @@ const GI={
  remi:`<svg viewBox="0 0 48 48"><g transform="rotate(-22 24 44)"><rect x="14" y="8" width="20" height="28" rx="3" fill="#e2dccb" stroke="#8f8771"/></g><g><rect x="14" y="7" width="20" height="28" rx="3" fill="#f3efe4" stroke="#8f8771"/><text x="24" y="26" text-anchor="middle" font-size="14" fill="#15171c" font-family="Georgia,serif">♠</text></g><g transform="rotate(22 24 44)"><rect x="14" y="8" width="20" height="28" rx="3" fill="#fff" stroke="#8f8771"/><text x="24" y="26" text-anchor="middle" font-size="14" fill="#c8102e" font-family="Georgia,serif">♥</text></g></svg>`,
  pm:`<svg viewBox="0 0 48 48"><path d="M16 42c-5.5 0-9-4-9-9 0-6 5-8 5-15 4 2.5 6.5 6.5 6.5 10.5 1.5-1 2.5-3 2.5-5 3.5 3.5 4.5 7.5 4.5 10.5 0 4.6-4 8-9.5 8z" fill="#ff5a3c"/><path d="M16 42c-2.6 0-4.5-2-4.5-4.6 0-2.8 2.4-4 3-7.4 2.6 1.6 6 4.4 6 7.6 0 2.6-2 4.4-4.5 4.4z" fill="#ffd23f"/><path d="M34 10c4.5 6.5 9 12 9 17.5a9 9 0 0 1-18 0C25 22 29.5 16.5 34 10z" fill="#2f8bff"/><path d="M29.5 28.5a4.5 4.5 0 0 0 4.5 4.5" stroke="#cfe6ff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
  p3:`<svg viewBox="0 0 48 48" fill="none" stroke-linecap="round"><ellipse cx="12" cy="24" rx="3.2" ry="11" fill="#3da5ff" opacity=".22"/><ellipse cx="12" cy="24" rx="7" ry="16" stroke="#3da5ff" stroke-width="3.2" style="filter:drop-shadow(0 0 3px #3da5ff)"/><ellipse cx="36" cy="24" rx="3.2" ry="11" fill="#ff8a1f" opacity=".22"/><ellipse cx="36" cy="24" rx="7" ry="16" stroke="#ff8a1f" stroke-width="3.2" style="filter:drop-shadow(0 0 3px #ff8a1f)"/><path d="M18 24h11" stroke="#fff" stroke-width="2.2" stroke-dasharray="2 3"/><path d="M26.5 20.5l3.5 3.5-3.5 3.5" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg>`,
+ puz:`<svg viewBox="0 0 48 48" fill="none" stroke-linejoin="round"><path d="M7 9h11a4 4 0 1 1 7 0h7v9a4 4 0 1 0 0 7v7h-8a4 4 0 1 1-6 0H7z" fill="rgba(var(--gr),.12)" stroke="var(--g)" stroke-width="2.6"/><path d="M32 25a4 4 0 1 1 0 7v9h9V25z" fill="#ff4fa3" stroke="#ff4fa3" stroke-width="2" opacity=".9"/><path d="M35 6h7v8h-3a3 3 0 1 0-4 4z" fill="#36c5ff" opacity=".9"/></svg>`,
  bs:`<svg viewBox="0 0 48 48" fill="none" stroke-linecap="round"><circle cx="24" cy="24" r="14" stroke="#ff5a3c" stroke-width="2.6" style="filter:drop-shadow(0 0 3px #ff5a3c)"/><circle cx="24" cy="24" r="5.5" stroke="#ff5a3c" stroke-width="1.6" opacity=".8"/><path d="M24 3v10M24 35v10M3 24h10M35 24h10" stroke="#ff5a3c" stroke-width="2.6"/><circle cx="24" cy="24" r="1.9" fill="#fff"/></svg>`
 };
 function gameIcon(g){return GI[g]||GI.ludo}
@@ -23,12 +24,17 @@ const GAMES={
  sketch:{n:'Crtaj & pogađaj',s:'2–5 · urbani rječnik',d:`Jedan crta, ostali pogađaju u chatu. ${WN}+ urbanih riječi u 9 kategorija – ulica, stan, tech, street food, stil, izlazak, sport, auti i sleng. Sve najviše dvije riječi.`,tags:['🎨 crtanje','🔤 '+WN+' riječi','👥 2–5'],bdg:'NOVO'},
  uno:{n:'Jedna!',s:'UNO pravila · 2–5',d:'Kartaška igra po UNO pravilima: +2/+4, slaganje, JEDNA! dugme koje moraš stisnuti na vrijeme i botovi.',tags:['🃏 karte','🤖 botovi','👥 2–5']},
  remi:{n:'Remi',s:'domaći · 2–5',d:'Domaći remi sa 2 špila i 4 džokera, otvaranje od 41 do 71, runde i botovi. Realne karte na zelenom stolu.',tags:['🂡 karte','🤖 botovi','👥 2–5']},
+ puz:{n:'Slagalica',s:'slažete zajedno · 1–5',d:'Co-op puzzle: svi slažete istu sliku u isto vrijeme i vidite uživo ko šta pomjera. '+(typeof PZ_IMGS!=='undefined'?PZ_IMGS.length:30)+' slika ili 📷 tvoja fotografija, od 12 do 150 dijelova, dijelovi se sami lijepe.',tags:['🧩 co-op','🖼 '+(typeof PZ_IMGS!=='undefined'?PZ_IMGS.length:30)+' slika','📷 tvoja slika'],bdg:'NOVO'},
  pm:{n:'Pido i Mico',s:'vatra & voda · co-op za 2',d:'Mico ide kroz lavu, Pido kroz vodu – zelena kiselina ubija oba. 42 ručno dizajnirana nivoa u 7 svjetova (novo: Neonski grad i Nebeski toranj), prepreke i dostignuća.',tags:['🔥💧 co-op','🏆 42 nivoa','👥 2 igrača']}
 };
-const GORDER=['bs','p3','ludo','sketch','uno','remi','pm'];
+const GORDER=['bs','puz','p3','ludo','sketch','uno','remi','pm'];
 
 // ================= CHANGELOG =================
 const CHANGELOG=[
+ {v:'v3.4',d:'2026-12-04',t:'SLAGALICA',l:[
+  'Nova igra: Slagalica – svi u sobi slažu istu sliku zajedno, uživo',
+  (typeof PZ_IMGS!=='undefined'?PZ_IMGS.length:30)+' slika (planine, more, grad, svemir, mačići…) ili tvoja fotografija sa telefona',
+  '12 do 150 dijelova, dijelovi se sami lijepe kad pristanu, zum sa dva prsta']},
  {v:'v3.3',d:'2026-12-04',t:'SOBE',l:[
   'Popravljeno spajanje: svi igrači sada vide jedni druge i sve otvorene sobe',
   'Nema više kodova – na početnoj odmah vidiš aktivne sobe i klikneš „Uđi”',
@@ -99,6 +105,7 @@ function renderNews(){$('#hNews').innerHTML=clogHTML();
 
 // ================= POČETNA: istaknuto + biblioteka =================
 const ART={
+ puz:`<svg viewBox="0 0 48 48" fill="none" stroke-linejoin="round"><path d="M7 9h11a4 4 0 1 1 7 0h7v9a4 4 0 1 0 0 7v7h-8a4 4 0 1 1-6 0H7z" fill="rgba(var(--gr),.12)" stroke="var(--g)" stroke-width="2.6"/><path d="M32 25a4 4 0 1 1 0 7v9h9V25z" fill="#ff4fa3" stroke="#ff4fa3" stroke-width="2" opacity=".9"/><path d="M35 6h7v8h-3a3 3 0 1 0-4 4z" fill="#36c5ff" opacity=".9"/></svg>`,
  bs:`<svg viewBox="0 0 320 168" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0f07"/><stop offset=".6" stop-color="#0c0605"/><stop offset="1" stop-color="#030303"/></linearGradient><radialGradient id="sB" cx=".68" cy=".42" r=".45"><stop offset="0" stop-color="#ff5a3c" stop-opacity=".45"/><stop offset="1" stop-color="#ff5a3c" stop-opacity="0"/></radialGradient></defs>
  <rect width="320" height="168" fill="url(#sA)"/><rect width="320" height="168" fill="url(#sB)"/>
  <text x="16" y="70" font-size="64" font-weight="900" font-style="italic" fill="#ff5a3c" opacity=".14" font-family="Arial,sans-serif">5v5</text>

@@ -1,7 +1,7 @@
 'use strict';
 // ================= DRAWER =================
 function openDrawer(){
- const inRoom=!!App.role,host=App.role==='host'||App.role==='local',inGame=onScreen('sGame')||onScreen('sSketch')||onScreen('sUno')||onScreen('sRemi');
+ const inRoom=!!App.role,host=App.role==='host'||App.role==='local',inGame=onScreen('sGame')||onScreen('sSketch')||onScreen('sUno')||onScreen('sRemi')||onScreen('sPuz');
  const it=(ic,t,act,cls,href)=>href?`<a class="di ${cls||''}" href="${href}" target="_blank" rel="noopener noreferrer"><span class="ic">${ic}</span>${t}</a>`:`<button class="di ${cls||''}" data-act="${act}"><span class="ic">${ic}</span>${t}</button>`;
  let h=`<div class="logo done" style="width:190px;margin-bottom:12px">${logoSVG()}</div>`;
  if(inRoom){
@@ -42,7 +42,7 @@ $('#hAv').onclick=()=>{$('#avList').innerHTML=AVATARS.map(a=>`<button data-av="$
 $('#avList').addEventListener('click',e=>{const b=e.target.closest('[data-av]');if(!b)return;App.me.av=b.dataset.av;LS.set('me',App.me);$('#hAv').textContent=App.me.av;ovl('avP',false);sfx.click();if(typeof gOnMe==='function')gOnMe(true)});
 $('#bHost').onclick=()=>createRoom(false);$('#bLocal').onclick=()=>createRoom(true);
 function joinRoom(code){const c=String(code||'').replace(/\D/g,'');if(c.length!==4)return;if(!saveNick())return;
- if(App.role&&App.lobby&&App.lobby.code===c){showScreen(App.game||App.sk||App.un||App.rm?'sGame':'sLobby');return}
+ if(App.role&&App.lobby&&App.lobby.code===c){showScreen(App.pzv?'sPuz':App.game||App.sk||App.un||App.rm?'sGame':'sLobby');return}
  Object.assign(App,{lobby:null,st:null,shown:null,skv:null,joinFails:0,chat:[]});guestJoin(c)}
 $('#bResume').onclick=()=>{const sv=LS.get('save',null);if(!sv)return;if(!App.me.nick&&!saveNick())return;
  if(sv.role==='guest'){Object.assign(App,{lobby:null,joinFails:0,chat:[]});guestJoin(sv.code);return}
@@ -61,6 +61,7 @@ function share(){const code=App.lobby&&App.lobby.code;if(!code)return;
  if(navigator.share)navigator.share({title:'#Bash igre',text,url}).catch(()=>{});
  else{const s=text+'\n'+url;(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast('Pozivnica kopirana! 📋')).catch(()=>prompt('Kopiraj i pošalji:',s))}}
 function openHelp(){const lb=App.lobby;
+ if(lb&&lb.game==='puz'&&typeof pzHelp==='function'){$('#helpBody').innerHTML=pzHelp();ovl('help',true);return}
  if(lb&&lb.game==='uno'&&typeof unHelp==='function'){$('#helpBody').innerHTML=unHelp();ovl('help',true);return}
  if(lb&&lb.game==='remi'&&typeof rmHelp==='function'){$('#helpBody').innerHTML=rmHelp();ovl('help',true);return}
  if(lb&&lb.game==='sketch'){$('#helpBody').innerHTML=`<h4>🎨 Crtaj &amp; pogađaj</h4><ul><li>Svako redom dobije 3 riječi i izabere jednu koju crta.</li><li>Ostali pogađaju pišući u chat – mala/velika slova i č/ć/š/ž/đ nisu bitni.</li><li>Što brže pogodiš, više bodova. Crtač dobija bodove za svakog ko pogodi.</li><li>Kad si blizu, dobiješ poruku „blizu si” 🔥.</li><li>Kad vrijeme ističe, otkrivaju se slova (ako su nagovještaji uključeni).</li><li>Crtač ne smije napisati riječ u chat 😉</li></ul>`;ovl('help',true);return}

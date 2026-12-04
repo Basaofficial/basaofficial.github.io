@@ -4,7 +4,7 @@
 'use strict';
 const GT=NET.prefix+'g0001';
 const G={on:false,users:{},seen:{},chat:[],rooms:{},status:'off',lastAnn:'',annTs:0,presTs:0,histQ:{}};
-const G_GAMES=['sketch','uno','remi','pm','p3','bs','ludo'];
+const G_GAMES=['sketch','uno','remi','pm','p3','bs','ludo','puz'];
 function gMe(){return {nick:App.me.nick,av:App.me.av,roses:Object.assign({},App.me.roses),room:App.role==='host'&&App.lobby?App.lobby.code||null:null}}
 function gPub(o){if(!G.on||!BUS.ready())return false;o.id=App.me.id;BUS.pub(GT,o);return true}
 function gStart(){
@@ -76,13 +76,13 @@ function gOnMe(changed){if(G.status==='off'){gStart();return}if(changed||!G.user
 function gAnnounce(force){
  if(G.status!=='on')return;
  if(App.role==='host'&&App.lobby&&App.lobby.code&&App.peer&&App.peer.open&&!App.lobby.local){const lb=App.lobby;const n=Object.values(lb.players).filter(p=>p.online).length;
-  const r={code:lb.code,nick:App.me.nick,av:App.me.av,game:lb.game,n,max:lb.game==='ludo'?4:lb.game==='bs'?(typeof maxP==='function'?maxP(lb):10):lb.game==='pm'||lb.game==='p3'?2:5,playing:!!(App.game||App.sk||App.un||App.rm)};const key=JSON.stringify(r);
+  const r={code:lb.code,nick:App.me.nick,av:App.me.av,game:lb.game,n,max:lb.game==='ludo'?4:lb.game==='bs'?(typeof maxP==='function'?maxP(lb):10):lb.game==='pm'||lb.game==='p3'?2:5,playing:!!(App.game||App.sk||App.un||App.rm||App.pz)};const key=JSON.stringify(r);
   if(force||key!==G.lastAnn||Date.now()-G.annTs>5000){G.lastAnn=key;G.annTs=Date.now();gPub({k:'room',r});G.rooms[lb.code]=Object.assign({host:App.me.id,ts:Date.now()},r);gRender()}}
 }
 setInterval(()=>gAnnounce(),5000);
 // ---------- UI ----------
 function gRenderFeed(){const el=$('#hFeed');if(el)fillFeed(el,G.chat,G.status==='on'?'Tišina u kanalu… javi se prvi! 👋':'Spajam se na kanal…')}
-const G_NAMES={sketch:'Crtaj & pogađaj',uno:'Jedna!',remi:'Remi',pm:'Pido i Mico',p3:'Prolaz 3D',bs:'BASH-STRIKE',ludo:'Ne ljuti se'};
+const G_NAMES={sketch:'Crtaj & pogađaj',uno:'Jedna!',remi:'Remi',pm:'Pido i Mico',p3:'Prolaz 3D',bs:'BASH-STRIKE',ludo:'Ne ljuti se',puz:'Slagalica'};
 function gRender(){
  const st=$('#gStat');if(!st)return;const users=Object.entries(G.users);
  const nt=App.netT?` · 📡${App.netN||0}/${App.netT}`:'';st.innerHTML=G.status==='on'?`<i></i>${users.length} online${nt}`:G.status==='connecting'?`<span class="spin"></span> spajam se…${nt}`:'offline';

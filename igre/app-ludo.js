@@ -170,6 +170,7 @@ function renderChat(){
  if(onScreen('sLobby'))fillFeed($('#lFeed'),App.chat,'Pozdravi ekipu u sobi 👋');
  if(onScreen('sGame'))fillFeed($('#gFeed'),App.chat,'Chat sobe – piši ovdje 💬');
  if(onScreen('sSketch')&&typeof skFeed==='function')skFeed();
+ if(onScreen('sPuz')&&typeof pzFeed==='function')pzFeed();
  if(onScreen('sUno'))fillFeed($('#unFeed'),App.chat,'Chat stola 💬');
  if(onScreen('sRemi'))fillFeed($('#rmFeed'),App.chat,'Chat stola 💬');
 }

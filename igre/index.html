@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="css/uno.css?v=20261203b">
 <link rel="stylesheet" href="css/ui.css?v=20261203b">
 <link rel="stylesheet" href="css/sketch.css?v=20261204c">
+<link rel="stylesheet" href="css/puz.css?v=20261204d">
 <link rel="stylesheet" href="css/remi.css?v=20261203b">
 <link rel="stylesheet" href="css/hub.css?v=20261204b">
 </head>
@@ -98,6 +99,7 @@
     <div class="gcard" data-game="sketch"><div class="gi">🎨</div><b>Crtaj &amp; pogađaj</b><small>2–5 igrača</small></div>
     <div class="gcard" data-game="uno"><div class="gi">🃏</div><b>Jedna!</b><small>UNO pravila · 2–5</small></div>
     <div class="gcard" data-game="remi"><div class="gi">🂡</div><b>Remi</b><small>domaći · 2–5</small></div>
+    <div class="gcard" data-game="puz"><div class="gi">🧩</div><b>Slagalica</b><small>zajedno · 1–5</small></div>
     <div class="gcard" data-game="pm"><div class="gi">🔥💧</div><b>Pido i Mico</b><small>vatra &amp; voda · 2 igrača</small></div>
    </div>
    <div class="summary" id="lSum"></div>
@@ -145,6 +147,28 @@
  </div>
  <div class="skov" id="skOv"></div>
  <div class="skrot" id="skRot">🔄 Okreni telefon vodoravno za platno preko cijelog ekrana</div>
+</section>
+
+<!-- SLAGALICA -->
+<section id="sPuz" class="screen">
+ <canvas id="pzCv"></canvas>
+ <div class="pz-top">
+  <button class="ib hb" data-menu aria-label="Meni"><i></i></button>
+  <div class="pzinfo pzglass"><div class="t"><b id="pzName"></b><span id="pzProg"></span><em id="pzTime" style="font-style:normal"></em></div><div class="pzbar"><i id="pzBar"></i></div></div>
+  <div class="pzpl" id="pzPl"></div>
+ </div>
+ <div class="pz-tools">
+  <button class="pzglass" data-pz="chat" title="Chat" aria-label="Chat">💬</button>
+  <button class="pzglass" id="pzPrev" data-pz="prev" title="Pogledaj sliku" aria-label="Pogledaj sliku">🖼</button>
+  <button class="pzglass" id="pzGh" data-pz="ghost" title="Blijeda slika u okviru" aria-label="Blijeda slika u okviru">👻</button>
+  <button class="pzglass" data-pz="zin" aria-label="Uvećaj">＋</button>
+  <button class="pzglass" data-pz="zout" aria-label="Umanji">－</button>
+  <button class="pzglass" data-pz="fit" title="Cijeli sto" aria-label="Cijeli sto">⤢</button>
+ </div>
+ <div class="pzprev"><img id="pzPrevImg" alt=""></div>
+ <div class="sktoast" id="pzChat" aria-live="polite"></div>
+ <div class="cbar pzin" data-chat="room"><button class="eb" type="button" aria-label="Emoji">😀</button><input id="pzIn" maxlength="120" placeholder="Poruka ekipi…" autocomplete="off" enterkeyhint="send"><button class="sb" type="button" aria-label="Pošalji">➤</button></div>
+ <div class="pzdone" id="pzDone"><div class="panel" id="pzDoneB"></div></div>
 </section>
 
 <!-- JEDNA! (UNO) -->
@@ -241,14 +265,16 @@
 <script src="pawn3d.js?v=20261123b"></script>
 <script src="logic.js?v=20261123b"></script>
 <script src="words.js?v=20261202a"></script>
-<script src="app-core.js?v=20261204c"></script>
-<script src="app-ludo.js?v=20261203c"></script>
-<script src="app-room.js?v=20261204b"></script>
-<script src="app-shell.js?v=20261204b"></script>
+<script src="app-core.js?v=20261204d"></script>
+<script src="app-ludo.js?v=20261204d"></script>
+<script src="app-room.js?v=20261204d"></script>
+<script src="app-shell.js?v=20261204d"></script>
 <script src="sketch.js?v=20261204c"></script>
 <script src="uno.js?v=20261123b"></script>
 <script src="rm.js?v=20261123b"></script>
-<script src="global.js?v=20261204b"></script>
-<script src="hub.js?v=20261204c"></script>
+<script src="global.js?v=20261204d"></script>
+<script src="pz-img.js?v=20261204d"></script>
+<script src="puz.js?v=20261204d"></script>
+<script src="hub.js?v=20261204d"></script>
 </body>
 </html>
