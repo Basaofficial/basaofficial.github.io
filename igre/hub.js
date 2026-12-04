@@ -1,6 +1,6 @@
 // #Bash igre v3 – game platforma: hub, ikonice, teme, changelog
 'use strict';
-const HUB_VER='v3.2';
+const HUB_VER='v3.3';
 
 // ================= IKONICE (redizajnirane, SVG) =================
 const GI={
@@ -29,6 +29,9 @@ const GORDER=['bs','p3','ludo','sketch','uno','remi','pm'];
 
 // ================= CHANGELOG =================
 const CHANGELOG=[
+ {v:'v3.3',d:'2026-12-04',t:'SOBE',l:[
+  'Popravljeno spajanje: svi igrači sada vide jedni druge i sve otvorene sobe',
+  'Nema više kodova – na početnoj odmah vidiš aktivne sobe i klikneš „Uđi”']},
  {v:'v3.2',d:'2026-12-03',t:'RAČUNAR',l:[
   'Početna prilagođena za računar i laptop: bočni meni lijevo, profil i „Nova soba” lijevo, sve igre desno u većim karticama',
   'Chat na računaru: kanal i otvorene sobe jedno pored drugog',
@@ -123,13 +126,11 @@ function openGame(k){const g=GAMES[k];if(!g)return;
  $('#gShBody').innerHTML=`<div class="gsh"><span class="ic">${gameIcon(k)}</span><div style="min-width:0"><h2>${esc(g.n)}</h2><div class="muted">${esc(g.s)}</div></div></div>
   <div class="gtags">${g.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div><p class="muted" style="font-size:14px;color:#c8c8c8">${esc(g.d)}</p>
   ${g.direct?`<a class="btn fill" href="${g.direct}">▶ Igraj odmah</a><button class="btn" type="button" data-mk="${k}">👥 Napravi sobu za ekipu</button>`:`<button class="btn fill" type="button" data-mk="${k}">👥 Napravi sobu</button>`}
-  ${g.local?'<button class="btn ghost" type="button" data-loc>📱 Na jednom mobitelu</button>':''}
-  <button class="btn ghost" type="button" data-jk>🔑 Imam kod sobe</button>`;
+  ${g.local?'<button class="btn ghost" type="button" data-loc>📱 Na jednom mobitelu</button>':''}`;
  ovl('gSheet',true);sfx.click()}
 document.addEventListener('click',e=>{
  const mk=e.target.closest('[data-mk]');if(mk){e.stopPropagation();makeRoom(mk.dataset.mk);return}
  if(e.target.closest('[data-loc]')){ovl('gSheet',false);$('#bLocal').click();return}
- if(e.target.closest('[data-jk]')){ovl('gSheet',false);$('#hPlay').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#code').focus(),350);return}
  if(e.target.closest('a.btn'))return;
  const t=e.target.closest('#hLib [data-g]');if(t)openGame(t.dataset.g)});
 

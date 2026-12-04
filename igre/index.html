@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="css/ui.css?v=20261203b">
 <link rel="stylesheet" href="css/sketch.css?v=20261203c">
 <link rel="stylesheet" href="css/remi.css?v=20261203b">
-<link rel="stylesheet" href="css/hub.css?v=20261203b">
+<link rel="stylesheet" href="css/hub.css?v=20261204b">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="pawnDefs"></defs></svg>
@@ -54,9 +54,10 @@
   </div>
   <div class="hplay" id="hPlay">
    <button class="btn" id="bResume" style="display:none"></button>
-   <div class="hpr"><button class="btn fill" id="bHost">＋ Nova soba</button><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Kod" aria-label="Kod sobe"><button class="btn" id="bJoin">Uđi</button></div>
+   <div class="hpr"><button class="btn fill" id="bHost">＋ Nova soba</button></div>
    <button id="bLocal" type="button" hidden></button>
   </div>
+  <div class="card" id="hRoomsH"><h3>🎮 Aktivne sobe</h3><div class="g-rooms" id="gRoomsH"></div></div>
   <div class="hsec" id="hLibC"><h3>Igre</h3><div class="lgrid" id="hLib"></div></div>
  </div>
  <div class="hpane" data-p="chat">
@@ -66,7 +67,7 @@
    <div class="feed" id="hFeed"></div>
    <div class="cbar" data-chat="global"><button class="eb">😀</button><input id="hIn" maxlength="140" placeholder="Piši svima u kanalu…" autocomplete="off"><button class="sb">➤</button></div>
   </div>
-  <div class="card" id="hRoomsC"><h3>🎮 Otvorene sobe</h3><div id="gRooms"></div></div>
+  <div class="card" id="hRoomsC"><h3>🎮 Aktivne sobe</h3><div class="g-rooms" id="gRooms"></div></div>
  </div>
  <div class="hpane" data-p="novo">
   <div class="card" id="hubNews"><h3>📜 Šta je novo</h3><div id="hNews"></div></div>
@@ -240,14 +241,14 @@
 <script src="pawn3d.js?v=20261123b"></script>
 <script src="logic.js?v=20261123b"></script>
 <script src="words.js?v=20261202a"></script>
-<script src="app-core.js?v=20261204a"></script>
+<script src="app-core.js?v=20261204b"></script>
 <script src="app-ludo.js?v=20261203c"></script>
-<script src="app-room.js?v=20261203b"></script>
-<script src="app-shell.js?v=20261203b"></script>
+<script src="app-room.js?v=20261204b"></script>
+<script src="app-shell.js?v=20261204b"></script>
 <script src="sketch.js?v=20261203c"></script>
 <script src="uno.js?v=20261123b"></script>
 <script src="rm.js?v=20261123b"></script>
-<script src="global.js?v=20261203b"></script>
-<script src="hub.js?v=20261203b"></script>
+<script src="global.js?v=20261204b"></script>
+<script src="hub.js?v=20261204b"></script>
 </body>
 </html>

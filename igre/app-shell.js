@@ -41,9 +41,9 @@ function saveNick(){const n=$('#nick').value.trim().slice(0,14);if(!n){toast('Up
 $('#hAv').onclick=()=>{$('#avList').innerHTML=AVATARS.map(a=>`<button data-av="${a}" style="width:52px;height:52px;font-size:30px;border:1.5px solid ${a===App.me.av?'var(--g)':'#1c1c1c'};border-radius:14px">${a}</button>`).join('');ovl('avP',true)};
 $('#avList').addEventListener('click',e=>{const b=e.target.closest('[data-av]');if(!b)return;App.me.av=b.dataset.av;LS.set('me',App.me);$('#hAv').textContent=App.me.av;ovl('avP',false);sfx.click();if(typeof gOnMe==='function')gOnMe(true)});
 $('#bHost').onclick=()=>createRoom(false);$('#bLocal').onclick=()=>createRoom(true);
-$('#bJoin').onclick=()=>{if(!saveNick())return;const c=$('#code').value.replace(/\D/g,'');if(c.length!==4){toast('Kod sobe ima 4 broja');return}
- Object.assign(App,{lobby:null,st:null,shown:null,skv:null,joinFails:0,chat:[]});guestJoin(c)};
-$('#code').addEventListener('keydown',e=>{if(e.key==='Enter')$('#bJoin').click()});
+function joinRoom(code){const c=String(code||'').replace(/\D/g,'');if(c.length!==4)return;if(!saveNick())return;
+ if(App.role&&App.lobby&&App.lobby.code===c){showScreen(App.game||App.sk||App.un||App.rm?'sGame':'sLobby');return}
+ Object.assign(App,{lobby:null,st:null,shown:null,skv:null,joinFails:0,chat:[]});guestJoin(c)}
 $('#bResume').onclick=()=>{const sv=LS.get('save',null);if(!sv)return;if(!App.me.nick&&!saveNick())return;
  if(sv.role==='guest'){Object.assign(App,{lobby:null,joinFails:0,chat:[]});guestJoin(sv.code);return}
  Object.assign(App,{role:sv.role,lobby:sv.lobby,game:sv.game,H:{},st:null,shown:null,leaving:false,chat:[]});
@@ -57,7 +57,7 @@ $('#bStart').onclick=()=>startGame(false);$('#bStartBots').onclick=()=>{const lb
 $('#bReady').onclick=()=>{const p=App.lobby&&App.lobby.players[App.me.id];const v=!(p&&p.ready);if(p)p.ready=v;renderLobby();
  if(App.conn&&App.conn.open)App.conn.send({t:'ready',v});else toast('Nema veze s domaćinom…');if(v){sfx.pop();vib(30)}};
 function share(){const code=App.lobby&&App.lobby.code;if(!code)return;
- const url=location.href.split('#')[0]+'#'+code,text=`Hajmo igrati #Bash igre! 🎲🎨 Kod sobe: ${code}`;
+ const url=location.href.split('#')[0]+'#'+code,text=`Hajmo igrati #Bash igre! 🎲🎨 Uđi u moju sobu:`;
  if(navigator.share)navigator.share({title:'#Bash igre',text,url}).catch(()=>{});
  else{const s=text+'\n'+url;(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast('Pozivnica kopirana! 📋')).catch(()=>prompt('Kopiraj i pošalji:',s))}}
 function openHelp(){const lb=App.lobby;
@@ -89,7 +89,7 @@ $('#wLobby').onclick=backToLobby;$('#wAgain').onclick=()=>{hideWin();startGame(t
 
 // ================= INIT =================
 sndBtns();renderHome();
-(function(){const h=(location.hash||'').replace(/\D/g,'');if(h.length===4){$('#code').value=h;setTimeout(()=>toast(App.me.nick?'Klikni "Uđi" da se pridružiš sobi '+h:'Upiši nadimak i klikni "Uđi" 🎲',4000),3000)}})();
+(function(){const h=(location.hash||'').replace(/\D/g,'');if(h.length===4){setTimeout(()=>{if(App.role)return;if(App.me.nick)joinRoom(h);else toast('Upiši nadimak pa klikni "Uđi" na sobi u listi 🎲',5000)},3200)}})();
 (function loader(){drawLogo($('#ldLogo'));const t0=Date.now();
  setTimeout(()=>{for(let i=0;i<4;i++)pawnImg(i)},250);
  const done=()=>{const left=Math.max(0,2700-(Date.now()-t0));setTimeout(()=>{if(typeof gStart==='function')gStart();$('#loader').classList.add('hide');showScreen('sHome');drawLogo($('#hLogo'));setTimeout(()=>$('#loader').remove(),700)},left)};
