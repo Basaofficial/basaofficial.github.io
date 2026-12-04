@@ -21,7 +21,7 @@ function pzStart(next){
   if(next&&App.pz&&App.pz.img!=='p'){const f=pool.filter(i=>i!==App.pz.img);if(f.length)pool=f}img=pool[Math.floor(Math.random()*pool.length)];LS.set('pz_used',[...used,img].slice(-Math.floor(PZ_IMGS.length*.7)))}
  else if(img!=='p')img=Math.max(0,Math.min(PZ_IMGS.length-1,img|0));
  const [cols,rows]=PZ_SIZES[cfg.n]||PZ_SIZES[48];const N=cols*rows,cw=PZ_W/cols,ch=PZ_H/rows;
- const port=innerHeight>innerWidth*1.05,tw=Math.round(port?PZ_W*1.3:PZ_W*1.9),th=Math.round(port?PZ_H*3.1:PZ_H*1.9);pzTable(tw,th);
+ const tw=PZ_W*2,th=PZ_H*1.6;pzTable(tw,th);
  const s={id:(Date.now()%1e9)+Math.floor(Math.random()*1000),img,key:img==='p'?App.pzPhoto.key:null,cols,rows,tw,th,g:[],off:{},hold:{},ht:{},z:[],t0:Date.now(),done:0,tDone:0,by:{},order:Object.keys(lb.players).filter(pzOnline)};
  // rasporedi dijelove oko slike (mreža slobodnih mjesta + malo nasumično)
  const sx=cw*1.12,sy=ch*1.12,slots=[];
@@ -52,10 +52,10 @@ function pzHostAction(id,d){
   s.hold[g]=id;s.ht[g]=now;s.z=s.z.filter(x=>x!==g);s.z.push(g);bcast({t:'pz_hold',g,by:id},id);if(id!==App.me.id)pzApplyHold(g,id);return}
  const x=Math.max(-PZ_TW,Math.min(PZ_TW,+d.x||0)),y=Math.max(-PZ_TH,Math.min(PZ_TH,+d.y||0));
  if(d.t==='pz_mv'){if(s.hold[g]!==id||o[2])return;o[0]=x;o[1]=y;s.ht[g]=now;const m={t:'pz_mv',g,x,y,by:id};bcast(m,id);if(id!==App.me.id)pzApplyMv(m);return}
- if(d.t==='pz_drop'){if(o[2])return;if(s.hold[g]&&s.hold[g]!==id)return;o[0]=x;o[1]=y;delete s.hold[g];delete s.ht[g];pzSnap(s,g,id);pzBroadcast();saveGame();return}
+ if(d.t==='pz_drop'){if(o[2])return;if(s.hold[g]&&s.hold[g]!==id)return;o[0]=x;o[1]=y;delete s.hold[g];delete s.ht[g];pzSnap(s,g,id,+d.tl||0);pzBroadcast();saveGame();return}
 }
-function pzSnap(s,g,by){
- const cw=PZ_W/s.cols,ch=PZ_H/s.rows,tol=Math.min(cw,ch)*.24,lockedBefore=s.g.filter(x=>s.off[x][2]).length;let joined=false;
+function pzSnap(s,g,by,tl){
+ const cw=PZ_W/s.cols,ch=PZ_H/s.rows,m=Math.min(cw,ch),tol=Math.min(m*.45,Math.max(m*.26,tl||0)),lockedBefore=s.g.filter(x=>s.off[x][2]).length;let joined=false;
  for(let guard=0;guard<500;guard++){let hit=-1;const mem=pzMembers(s,g),a=s.off[g];
   for(const p of mem){const c=p%s.cols,r=(p/s.cols)|0;for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1]]){const cc=c+dc,rr=r+dr;if(cc<0||rr<0||cc>=s.cols||rr>=s.rows)continue;
     const q=rr*s.cols+cc,gq=s.g[q];if(gq===g)continue;const b=s.off[gq];if(Math.hypot(a[0]-b[0],a[1]-b[1])<tol){hit=gq;break}}if(hit>=0)break}
@@ -116,7 +116,7 @@ function pzOnView(v){
 function pzApplyMv(d){const v=PZ.v;if(!v||!v.off[d.g])return;if(PZ.drag&&PZ.drag.g===d.g)return;v.off[d.g]=[+d.x,+d.y,0];v.hold[d.g]=d.by;PZ.dirty=true}
 function pzApplyHold(g,by){const v=PZ.v;if(!v||!v.off[g])return;v.hold[g]=by;v.z=v.z.filter(x=>x!==g);v.z.push(g);if(PZ.drag&&PZ.drag.g===g&&by!==App.me.id)pzDeny(g);PZ.dirty=true}
 function pzDeny(g){if(PZ.drag&&PZ.drag.g===g){const v=PZ.v;if(v&&v.off[g])v.off[g]=[PZ.drag.ox,PZ.drag.oy,0];PZ.drag=null;const h=v&&v.hold[g];toast(h&&h!==App.me.id?`✋ To trenutno drži ${pzName(h)}`:'✋ Taj dio je zauzet');PZ.dirty=true}}
-function pzResetUI(){PZ.v=null;App.pzv=null;PZ.drag=null;PZ.pan=null;PZ.pinch=null;PZ.ptr.clear();cancelAnimationFrame(PZ.raf);PZ.raf=0;$('#pzDone').classList.remove('on');$('#pzChat').innerHTML='';PZ.feedInit=0}
+function pzResetUI(){if(PZ.v)pzFs(false);PZ.fsTried=0;$('#sPuz').classList.remove('rot');$('#sPuz').style.width='';$('#sPuz').style.height='';PZ.v=null;App.pzv=null;PZ.drag=null;PZ.pan=null;PZ.pinch=null;PZ.ptr.clear();cancelAnimationFrame(PZ.raf);PZ.raf=0;$('#pzDone').classList.remove('on');$('#pzChat').innerHTML='';PZ.feedInit=0}
 function pzFmt(ms){const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 
 // ---------- dijelovi (oblik s ispupčenjima) ----------
@@ -153,17 +153,27 @@ function pzBuild(v){
  PZ.ghostCv=null;if(img){const g=document.createElement('canvas');g.width=PZ_W/2;g.height=PZ_H/2;const x=g.getContext('2d');x.filter='grayscale(.6)';x.drawImage(img,0,0,g.width,g.height);PZ.ghostCv=g}
 }
 
-// ---------- kamera ----------
-function pzResize(){const r=pzCv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(2,window.devicePixelRatio||1);PZ.dpr=dpr;
- const W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);if(pzCv.width!==W||pzCv.height!==H){pzCv.width=W;pzCv.height=H}PZ.vw=r.width;PZ.vh=r.height;PZ.dirty=true}
-function pzFitCam(){if(!PZ.vw)pzResize();const top=58,bot=8,W=PZ.vw,H=PZ.vh-top-bot;const s=Math.min(W/PZ_TW,H/PZ_TH);PZ.fit=s;
- // na uskom ekranu zumiraj na sliku (ostatak stola se vidi kad povučeš)
- const sB=Math.min(W/(PZ_W*1.25),H/(PZ_H*1.25));const mis=Math.max((W/H)/(PZ_TW/PZ_TH),(PZ_TW/PZ_TH)/(W/H));const use=mis>1.5?Math.max(s,sB*.9):s;
- PZ.cam={s:use,x:W/2-(PZ_TW/2)*use,y:top+H/2-(PZ_TH/2)*use};PZ.dirty=true}
+// ---------- kamera: sto stoji mirno (pomjera se samo zum sa dva prsta) ----------
+// telefon uspravno: cijela igra se okrene vodoravno (CSS), dodir se preračuna
+function pzOrient(){const el=$('#sPuz');const rot=innerHeight>innerWidth;PZ.rot=rot;el.classList.toggle('rot',rot);
+ if(rot){el.style.width=innerHeight+'px';el.style.height=innerWidth+'px'}else{el.style.width='';el.style.height=''}}
+function pzResize(){pzOrient();const el=$('#sPuz');const w=el.clientWidth,h=el.clientHeight;if(!w)return;const dpr=Math.min(2,window.devicePixelRatio||1);PZ.dpr=dpr;
+ const W=Math.round(w*dpr),H=Math.round(h*dpr);if(pzCv.width!==W||pzCv.height!==H){pzCv.width=W;pzCv.height=H}PZ.vw=w;PZ.vh=h;PZ.dirty=true}
+function pzFitCam(){if(!PZ.vw)pzResize();const top=50,W=PZ.vw-8,H=PZ.vh-top-6;const s=Math.min(W/PZ_TW,H/PZ_TH);PZ.fit=s;
+ PZ.cam={s,x:4+W/2-(PZ_TW/2)*s,y:top+H/2-(PZ_TH/2)*s};PZ.dirty=true;pzZoomUI()}
 function pzToWorld(px,py){const c=PZ.cam;return [(px-c.x)/c.s,(py-c.y)/c.s]}
-function pzZoomAt(px,py,f){const c=PZ.cam,ns=Math.max(PZ.fit*.6,Math.min(PZ.fit*8,c.s*f));const [wx,wy]=pzToWorld(px,py);c.s=ns;c.x=px-wx*ns;c.y=py-wy*ns;pzClampCam();PZ.dirty=true}
-function pzClampCam(){const c=PZ.cam,W=PZ.vw,H=PZ.vh,tw=PZ_TW*c.s,th=PZ_TH*c.s,m=80;
- c.x=tw<W?Math.min(Math.max(c.x,-tw*.2),W-tw*.8):Math.min(m,Math.max(W-tw-m,c.x));c.y=th<H?Math.min(Math.max(c.y,-th*.2),H-th*.8):Math.min(m+50,Math.max(H-th-m,c.y))}
+function pzZoomAt(px,py,f){const c=PZ.cam,ns=Math.max(PZ.fit,Math.min(PZ.fit*5,c.s*f));const [wx,wy]=pzToWorld(px,py);c.s=ns;c.x=px-wx*ns;c.y=py-wy*ns;pzClampCam();PZ.dirty=true;pzZoomUI()}
+function pzClampCam(){const c=PZ.cam;if(c.s<=PZ.fit*1.01){const s=c.s;pzFitCam();return}const W=PZ.vw,H=PZ.vh,tw=PZ_TW*c.s,th=PZ_TH*c.s;
+ c.x=Math.min(0,Math.max(W-tw,c.x));c.y=Math.min(50,Math.max(H-th,c.y))}
+function pzZoomUI(){const b=$('#pzFit');if(b)b.style.display=PZ.cam.s>PZ.fit*1.02?'':'none'}
+// preko cijelog ekrana + vodoravno (Android/računar; iPhone: okrenemo sami)
+if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen))$('#pzFsB').style.display='none';
+const pzFsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function pzFs(on){const d=document,el=d.documentElement;
+ if(on===false||(on==null&&pzFsEl())){if(pzFsEl()){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}try{(d.exitFullscreen||d.webkitExitFullscreen).call(d)}catch(_){}}return}
+ if(pzFsEl())return;const rq=el.requestFullscreen||el.webkitRequestFullscreen;if(!rq)return;
+ try{const pr=rq.call(el,{navigationUI:'hide'});const lock=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(_){}};if(pr&&pr.then)pr.then(lock,()=>{});else lock()}catch(_){}}
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{const b=$('#pzFsB');if(b)b.classList.toggle('on',!!pzFsEl());setTimeout(()=>{if(onScreen('sPuz')){pzResize();pzFitCam()}},150)}));
 
 // ---------- crtanje ----------
 function pzPos(v,i){const g=v.g[i],o=PZ.disp[g]||v.off[g]||[0,0];return [PZ_BX+(i%v.cols)*PZ.cw+o[0],PZ_BY+((i/v.cols)|0)*PZ.ch+o[1]]}
@@ -205,37 +215,48 @@ function pzColor(v,id){const i=(v.order||[]).indexOf(id);return PZ_COLS[(i<0?0:i
 function pzTag(c,x,y,text,col,s){c.save();c.font=`800 ${14/s}px system-ui,sans-serif`;const w=c.measureText(text).width+16/s,h=22/s;c.fillStyle=col;c.globalAlpha=.92;
  c.beginPath();c.roundRect?c.roundRect(x-w/2,y-h,w,h,8/s):c.rect(x-w/2,y-h,w,h);c.fill();c.globalAlpha=1;c.fillStyle='#000';c.textAlign='center';c.textBaseline='middle';c.fillText(text,x,y-h/2);c.restore()}
 
-// ---------- unos (miš / prst / dva prsta za zum) ----------
-function pzHit(v,wx,wy){const N=v.g.length,mem={};for(let i=0;i<N;i++)(mem[v.g[i]]=mem[v.g[i]]||[]).push(i);
- const order=v.z.filter(g=>v.off[g]&&!v.off[g][2]);const inZ=new Set(order);for(const g in v.off)if(!v.off[g][2]&&!inZ.has(+g))order.unshift(+g);
- const tx=PZ.cw*.08,ty=PZ.ch*.08;
- for(let k=order.length-1;k>=0;k--){const g=order[k];for(const i of (mem[g]||[])){const [x,y]=pzPos(v,i);if(wx>=x-tx&&wx<=x+PZ.cw+tx&&wy>=y-ty&&wy<=y+PZ.ch+ty)return g}}
- return -1}
-function pzPt(e){const r=pzCv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+// ---------- unos: dio se hvata po pravom obliku, a za prst i malo pored ----------
+const pzHitCx=document.createElement('canvas').getContext('2d');
+function pzGroupsTop(v){const order=v.z.filter(g=>v.off[g]&&!v.off[g][2]);const inZ=new Set(order);for(const g in v.off)if(!v.off[g][2]&&!inZ.has(+g))order.unshift(+g);return order}
+function pzHit(v,wx,wy,touch){const N=v.g.length,mem={};for(let i=0;i<N;i++)(mem[v.g[i]]=mem[v.g[i]]||[]).push(i);
+ const order=pzGroupsTop(v);
+ // 1) tačno po obliku dijela (najgornji prvo)
+ for(let k=order.length-1;k>=0;k--){const g=order[k];for(const i of (mem[g]||[])){const [x,y]=pzPos(v,i),c=i%v.cols,r=(i/v.cols)|0;
+   const lx=wx-(x-c*PZ.cw),ly=wy-(y-r*PZ.ch);if(lx<c*PZ.cw-PZ.pad||lx>(c+1)*PZ.cw+PZ.pad||ly<r*PZ.ch-PZ.pad||ly>(r+1)*PZ.ch+PZ.pad)continue;
+   if(PZ.paths&&pzHitCx.isPointInPath(PZ.paths[i],lx,ly))return g}}
+ // 2) promašaj za malo: najbliži dio (prst je debeo)
+ const R=Math.max(Math.min(PZ.cw,PZ.ch)*.35,(touch?30:14)/PZ.cam.s);let best=-1,bd=R;
+ for(let k=order.length-1;k>=0;k--){const g=order[k];for(const i of (mem[g]||[])){const [x,y]=pzPos(v,i);
+   const dx=Math.max(x-wx,0,wx-(x+PZ.cw)),dy=Math.max(y-wy,0,wy-(y+PZ.ch)),d=Math.hypot(dx,dy);if(d<bd){bd=d;best=g}}}
+ return best}
+function pzPt(e){if(PZ.rot)return [e.clientY,innerWidth-e.clientX];const r=pzCv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
 pzCv.addEventListener('pointerdown',e=>{const v=PZ.v;if(!v)return;e.preventDefault();try{pzCv.setPointerCapture(e.pointerId)}catch(_){}
+ if(!PZ.fsTried&&e.pointerType==='touch'){PZ.fsTried=1;pzFs(true)}
  const p=pzPt(e);PZ.ptr.set(e.pointerId,p);
- if(PZ.ptr.size===2){if(PZ.drag)pzEndDrag();PZ.pan=null;const [a,b]=[...PZ.ptr.values()];PZ.pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};return}
+ if(PZ.ptr.size===2){if(PZ.drag)pzEndDrag();const [a,b]=[...PZ.ptr.values()];PZ.pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};return}
  if(PZ.ptr.size>2)return;
- const [wx,wy]=pzToWorld(p[0],p[1]);const g=v.done?-1:pzHit(v,wx,wy);
- if(g>=0){const h=v.hold[g];if(h&&h!==App.me.id&&pzOnline(h)){toast(`✋ To trenutno drži ${pzName(h)}`);PZ.pan={p,cam:{...PZ.cam}};return}
-  const o=v.off[g];PZ.drag={g,id:e.pointerId,sx:wx,sy:wy,ox:o[0],oy:o[1],x:o[0],y:o[1]};v.hold[g]=App.me.id;v.z=v.z.filter(x=>x!==g);v.z.push(g);act('pz_grab',{g});sfx.click&&sfx.click();PZ.dirty=true}
- else PZ.pan={p,cam:{...PZ.cam}}});
+ const [wx,wy]=pzToWorld(p[0],p[1]);const g=v.done?-1:pzHit(v,wx,wy,e.pointerType==='touch');
+ if(g<0)return; // prazno mjesto: sto se NE pomjera
+ const h=v.hold[g];if(h&&h!==App.me.id&&pzOnline(h)){toast(`✋ To trenutno drži ${pzName(h)}`);return}
+ const o=v.off[g];PZ.drag={g,id:e.pointerId,sx:wx,sy:wy,ox:o[0],oy:o[1],x:o[0],y:o[1]};v.hold[g]=App.me.id;v.z=v.z.filter(x=>x!==g);v.z.push(g);act('pz_grab',{g});vib(8);PZ.dirty=true});
 pzCv.addEventListener('pointermove',e=>{if(!PZ.ptr.has(e.pointerId))return;const p=pzPt(e);PZ.ptr.set(e.pointerId,p);
  if(PZ.pinch&&PZ.ptr.size>=2){const [a,b]=[...PZ.ptr.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-  PZ.cam.x+=m[0]-PZ.pinch.m[0];PZ.cam.y+=m[1]-PZ.pinch.m[1];if(PZ.pinch.d>10)pzZoomAt(m[0],m[1],d/PZ.pinch.d);PZ.pinch={d,m};pzClampCam();PZ.dirty=true;return}
- const dr=PZ.drag;if(dr&&dr.id===e.pointerId){const [wx,wy]=pzToWorld(p[0],p[1]);dr.x=Math.round(dr.ox+wx-dr.sx);dr.y=Math.round(dr.oy+wy-dr.sy);const v=PZ.v;if(v&&v.off[dr.g])v.off[dr.g]=[dr.x,dr.y,0];PZ.dirty=true;
-  const now=Date.now();if(now-PZ.sent>55){PZ.sent=now;act('pz_mv',{g:dr.g,x:dr.x,y:dr.y})}
-  // rub ekrana: pomjeri pogled
-  const ed=40;PZ.edge=[p[0]<ed?1:p[0]>PZ.vw-ed?-1:0,p[1]<70?1:p[1]>PZ.vh-ed?-1:0];return}
- if(PZ.pan){PZ.cam.x=PZ.pan.cam.x+p[0]-PZ.pan.p[0];PZ.cam.y=PZ.pan.cam.y+p[1]-PZ.pan.p[1];pzClampCam();PZ.dirty=true}});
-function pzEndDrag(){const dr=PZ.drag;if(!dr)return;PZ.drag=null;PZ.edge=null;act('pz_drop',{g:dr.g,x:dr.x,y:dr.y});PZ.dirty=true}
-const pzUp=e=>{if(!PZ.ptr.has(e.pointerId))return;PZ.ptr.delete(e.pointerId);if(PZ.drag&&PZ.drag.id===e.pointerId)pzEndDrag();if(PZ.ptr.size<2)PZ.pinch=null;
- if(!PZ.ptr.size)PZ.pan=null;else if(PZ.ptr.size===1&&!PZ.drag){const p=[...PZ.ptr.values()][0];PZ.pan={p,cam:{...PZ.cam}}}};
+  if(PZ.cam.s>PZ.fit*1.01){PZ.cam.x+=m[0]-PZ.pinch.m[0];PZ.cam.y+=m[1]-PZ.pinch.m[1]}if(PZ.pinch.d>10)pzZoomAt(m[0],m[1],d/PZ.pinch.d);PZ.pinch={d,m};pzClampCam();PZ.dirty=true;return}
+ const dr=PZ.drag;if(dr&&dr.id===e.pointerId){const [wx,wy]=pzToWorld(p[0],p[1]);
+  // dio ne može van stola
+  const v=PZ.v;let nx=Math.round(dr.ox+wx-dr.sx),ny=Math.round(dr.oy+wy-dr.sy);
+  if(v){const b=pzGroupBox(v,dr.g);if(b){const dx=nx-dr.ox,dy=ny-dr.oy;nx-=Math.min(0,b[0]+dx)+Math.max(0,b[2]+dx-PZ_TW);ny-=Math.min(0,b[1]+dy)+Math.max(0,b[3]+dy-PZ_TH)}}
+  dr.x=nx;dr.y=ny;if(v&&v.off[dr.g])v.off[dr.g]=[dr.x,dr.y,0];PZ.dirty=true;
+  const now=Date.now();if(now-PZ.sent>55){PZ.sent=now;act('pz_mv',{g:dr.g,x:dr.x,y:dr.y})}}});
+// okvir grupe na početku vučenja (za držanje unutar stola)
+function pzGroupBox(v,g){const dr=PZ.drag;if(dr&&dr.box&&dr.g===g)return dr.box;let b=null;const o=[dr?dr.ox:0,dr?dr.oy:0];
+ for(let i=0;i<v.g.length;i++)if(v.g[i]===g){const x=PZ_BX+(i%v.cols)*PZ.cw+o[0],y=PZ_BY+((i/v.cols)|0)*PZ.ch+o[1];b=b?[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x+PZ.cw),Math.max(b[3],y+PZ.ch)]:[x,y,x+PZ.cw,y+PZ.ch]}
+ if(dr&&dr.g===g)dr.box=b;return b}
+function pzEndDrag(){const dr=PZ.drag;if(!dr)return;PZ.drag=null;act('pz_drop',{g:dr.g,x:dr.x,y:dr.y,tl:Math.round(26/PZ.cam.s)});PZ.dirty=true}
+const pzUp=e=>{if(!PZ.ptr.has(e.pointerId))return;PZ.ptr.delete(e.pointerId);if(PZ.drag&&PZ.drag.id===e.pointerId)pzEndDrag();if(PZ.ptr.size<2)PZ.pinch=null};
 pzCv.addEventListener('pointerup',pzUp);pzCv.addEventListener('pointercancel',pzUp);pzCv.addEventListener('lostpointercapture',pzUp);
 pzCv.addEventListener('wheel',e=>{e.preventDefault();const p=pzPt(e);pzZoomAt(p[0],p[1],Math.exp(-e.deltaY*.0015))},{passive:false});
-setInterval(()=>{const dr=PZ.drag;if(!dr||!PZ.edge||(!PZ.edge[0]&&!PZ.edge[1]))return;const k=12;PZ.cam.x+=PZ.edge[0]*k;PZ.cam.y+=PZ.edge[1]*k;pzClampCam();
- dr.sx-=PZ.edge[0]*k/PZ.cam.s;dr.sy-=PZ.edge[1]*k/PZ.cam.s;PZ.dirty=true},30);
-window.addEventListener('resize',()=>{if(onScreen('sPuz')){pzResize();pzClampCam()}});
+window.addEventListener('resize',()=>{if(onScreen('sPuz')){pzResize();pzFitCam()}});
 window.addEventListener('orientationchange',()=>setTimeout(()=>{if(onScreen('sPuz')){pzResize();pzFitCam()}},300));
 
 // ---------- HUD ----------
@@ -256,7 +277,7 @@ function pzDoneShow(){const v=PZ.v;if(!v||!v.done)return;const host=App.role!=='
  $('#pzDone').classList.add('on')}
 $('#sPuz').addEventListener('click',e=>{const b=e.target.closest('[data-pz]');if(!b)return;const a=b.dataset.pz;sfx.click&&sfx.click();
  if(a==='fit')pzFitCam();else if(a==='ghost'){PZ.ghost=!PZ.ghost;LS.set('pz_ghost',PZ.ghost);PZ.dirty=true;pzHud()}else if(a==='prev'){PZ.prev=!PZ.prev;pzHud()}
- else if(a==='zin')pzZoomAt(PZ.vw/2,PZ.vh/2,1.35);else if(a==='zout')pzZoomAt(PZ.vw/2,PZ.vh/2,1/1.35);
+ else if(a==='fs')pzFs();
  else if(a==='next')act('pz_next');else if(a==='lobby')backToLobby();else if(a==='look'){$('#pzDone').classList.remove('on');pzFitCam()}
  else if(a==='chat'){const w=$('#pzIn').closest('.pzin');w.classList.toggle('on');if(w.classList.contains('on'))$('#pzIn').focus()}});
 PZ.ghost=LS.get('pz_ghost',true)!==false;

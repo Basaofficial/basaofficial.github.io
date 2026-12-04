@@ -34,7 +34,8 @@ const CHANGELOG=[
  {v:'v3.4',d:'2026-12-04',t:'SLAGALICA',l:[
   'Nova igra: Slagalica – svi u sobi slažu istu sliku zajedno, uživo',
   (typeof PZ_IMGS!=='undefined'?PZ_IMGS.length:30)+' slika (planine, more, grad, svemir, mačići…) ili tvoja fotografija sa telefona',
-  '12 do 150 dijelova, dijelovi se sami lijepe kad pristanu, zum sa dva prsta']},
+  '12 do 150 dijelova, dijelovi se sami lijepe kad pristanu, zum sa dva prsta',
+  'Slagalica: uvijek vodoravno i preko cijelog ekrana, sto se ne pomjera, lakše hvatanje dijelova prstom']},
  {v:'v3.3',d:'2026-12-04',t:'SOBE',l:[
   'Popravljeno spajanje: svi igrači sada vide jedni druge i sve otvorene sobe',
   'Nema više kodova – na početnoj odmah vidiš aktivne sobe i klikneš „Uđi”',

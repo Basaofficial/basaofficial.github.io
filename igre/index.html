@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="css/uno.css?v=20261203b">
 <link rel="stylesheet" href="css/ui.css?v=20261203b">
 <link rel="stylesheet" href="css/sketch.css?v=20261204c">
-<link rel="stylesheet" href="css/puz.css?v=20261204d">
+<link rel="stylesheet" href="css/puz.css?v=20261204e">
 <link rel="stylesheet" href="css/remi.css?v=20261203b">
 <link rel="stylesheet" href="css/hub.css?v=20261204b">
 </head>
@@ -156,14 +156,13 @@
   <button class="ib hb" data-menu aria-label="Meni"><i></i></button>
   <div class="pzinfo pzglass"><div class="t"><b id="pzName"></b><span id="pzProg"></span><em id="pzTime" style="font-style:normal"></em></div><div class="pzbar"><i id="pzBar"></i></div></div>
   <div class="pzpl" id="pzPl"></div>
+  <button class="ib pzglass" id="pzFsB" data-pz="fs" title="Preko cijelog ekrana" aria-label="Preko cijelog ekrana">⛶</button>
  </div>
  <div class="pz-tools">
   <button class="pzglass" data-pz="chat" title="Chat" aria-label="Chat">💬</button>
   <button class="pzglass" id="pzPrev" data-pz="prev" title="Pogledaj sliku" aria-label="Pogledaj sliku">🖼</button>
   <button class="pzglass" id="pzGh" data-pz="ghost" title="Blijeda slika u okviru" aria-label="Blijeda slika u okviru">👻</button>
-  <button class="pzglass" data-pz="zin" aria-label="Uvećaj">＋</button>
-  <button class="pzglass" data-pz="zout" aria-label="Umanji">－</button>
-  <button class="pzglass" data-pz="fit" title="Cijeli sto" aria-label="Cijeli sto">⤢</button>
+  <button class="pzglass" id="pzFit" data-pz="fit" title="Cijeli sto" aria-label="Cijeli sto" style="display:none">⤢</button>
  </div>
  <div class="pzprev"><img id="pzPrevImg" alt=""></div>
  <div class="sktoast" id="pzChat" aria-live="polite"></div>
@@ -265,7 +264,7 @@
 <script src="pawn3d.js?v=20261123b"></script>
 <script src="logic.js?v=20261123b"></script>
 <script src="words.js?v=20261202a"></script>
-<script src="app-core.js?v=20261204d"></script>
+<script src="app-core.js?v=20261204e"></script>
 <script src="app-ludo.js?v=20261204d"></script>
 <script src="app-room.js?v=20261204d"></script>
 <script src="app-shell.js?v=20261204d"></script>
@@ -274,7 +273,7 @@
 <script src="rm.js?v=20261123b"></script>
 <script src="global.js?v=20261204d"></script>
 <script src="pz-img.js?v=20261204d"></script>
-<script src="puz.js?v=20261204d"></script>
-<script src="hub.js?v=20261204d"></script>
+<script src="puz.js?v=20261204e"></script>
+<script src="hub.js?v=20261204e"></script>
 </body>
 </html>
