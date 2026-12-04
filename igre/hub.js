@@ -31,7 +31,8 @@ const GORDER=['bs','p3','ludo','sketch','uno','remi','pm'];
 const CHANGELOG=[
  {v:'v3.3',d:'2026-12-04',t:'SOBE',l:[
   'Popravljeno spajanje: svi igrači sada vide jedni druge i sve otvorene sobe',
-  'Nema više kodova – na početnoj odmah vidiš aktivne sobe i klikneš „Uđi”']},
+  'Nema više kodova – na početnoj odmah vidiš aktivne sobe i klikneš „Uđi”',
+  'Crtaj & pogađaj: platno preko cijelog ekrana na telefonu, i uspravno i vodoravno']},
  {v:'v3.2',d:'2026-12-03',t:'RAČUNAR',l:[
   'Početna prilagođena za računar i laptop: bočni meni lijevo, profil i „Nova soba” lijevo, sve igre desno u većim karticama',
   'Chat na računaru: kanal i otvorene sobe jedno pored drugog',

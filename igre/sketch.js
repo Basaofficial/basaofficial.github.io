@@ -35,7 +35,7 @@ function skBeginTurn(){
  const s=App.sk;if(!s)return;let tries=0;
  while(tries<=s.order.length&&!skOnline(s.order[s.turn])){s.turn++;if(s.turn>=s.order.length){s.turn=0;s.round++}tries++}
  if(s.round>s.rounds||s.order.filter(skOnline).length<2){skOver();return}
- s.drawer=s.order[s.turn];s.phase='choose';s.word='';s.choices=shuffle(skPool()).slice(0,3);s.revealed=[];s.guessed={};s.gain={};s.strokes=[];s.reason='';s.bg=App.lobby&&App.lobby.sk&&App.lobby.sk.bg?'dark':'paper';
+ s.drawer=s.order[s.turn];s.phase='choose';s.word='';s.choices=shuffle(skPool()).slice(0,3);s.revealed=[];s.guessed={};s.gain={};s.strokes=[];s.ar=2;s.reason='';s.bg=App.lobby&&App.lobby.sk&&App.lobby.sk.bg?'dark':'paper';
  s.endsAt=Date.now()+15000;skBcastStrokes();skBroadcast();sysAll(`✏️ Runda ${s.round}/${s.rounds} – crta ${pName(s.drawer)}`);
  skStop();App.H.skT=setTimeout(()=>{if(App.sk===s&&s.phase==='choose')skPick(s.drawer,Math.floor(Math.random()*3))},15200);
 }
@@ -69,7 +69,7 @@ function skGuess(id,text){
 function skView(id){const s=App.sk;if(!s)return null;const see=id===s.drawer||!!s.guessed[id]||s.phase==='reveal'||s.phase==='over';
  return {id:s.id,phase:s.phase,round:Math.min(s.round,s.rounds),rounds:s.rounds,time:s.time,order:s.order,drawer:s.drawer,
   cat:s.word&&SK_CAT_OF[s.word]?WORD_CATS[SK_CAT_OF[s.word]]:'',word:see?s.word:'',mask:s.word?skMask(s.word,s.revealed):'',pat:s.word?[...s.word].map((ch,i)=>ch===' '?' ':(s.revealed.includes(i)?ch:'')):[],len:[...s.word].filter(c=>c!==' ').length,
-  choices:id===s.drawer&&s.phase==='choose'?s.choices:null,scores:s.scores,guessed:s.guessed,gain:s.gain,remain:Math.max(0,s.endsAt-Date.now()),reason:s.reason,bg:s.bg||'paper'}}
+  choices:id===s.drawer&&s.phase==='choose'?s.choices:null,scores:s.scores,guessed:s.guessed,gain:s.gain,remain:Math.max(0,s.endsAt-Date.now()),reason:s.reason,ar:s.ar||2,bg:s.bg||'paper'}}
 function skBroadcast(){const s=App.sk;if(!s)return;App.conns.forEach((c,id)=>{if(c.open)try{c.send({t:'sk',s:skView(id)})}catch(e){}});skOnView(skView(App.me.id))}
 function skBcastStrokes(to){const m={t:'sk_strokes',list:App.sk?App.sk.strokes:[]};if(to)sendTo(to,m);else{bcast(m);skSetStrokes(m.list)}}
 function skOnJoin(id){const s=App.sk;if(!s)return;if(!s.order.includes(id)){s.order.push(id);s.scores[id]=0;sysAll(`👋 ${pName(id)} se pridružio/la igri`)}
@@ -81,6 +81,7 @@ function skOnLeave(id){const s=App.sk;if(!s)return;
  skBroadcast()}
 function skHostAction(id,d){const s=App.sk;if(!s)return;
  if(d.t==='sk_pick'){skPick(id,d.i);return}
+ if(d.t==='sk_ar'){if(id===s.drawer&&(s.phase==='draw'||s.phase==='choose')&&!s.strokes.length){const a=Math.min(SK_ARMAX,Math.max(SK_ARMIN,+d.ar||2));if(Math.abs(a-(s.ar||2))>.005){s.ar=Math.round(a*1000)/1000;skBroadcast()}}return}
  if(d.t==='sk_bg'){if(id===s.drawer&&(s.phase==='draw'||s.phase==='choose')){const b=skBgKey(d.bg);if(b!==s.bg){s.bg=b;skBroadcast()}}return}
  if(id!==s.drawer||s.phase!=='draw')return;
  if(d.t==='sk_draw'){if(!d.id||!Array.isArray(d.p))return;let st=s.strokes.find(x=>x.id===d.id);
@@ -108,6 +109,7 @@ function skOnView(v){
   if(v.phase==='over'){setTimeout(()=>skWin(v),600)}
   if(v.phase!=='draw'){SK.cur=null}
  }
+ if(!prev||(prev.ar||SK_AR)!==(v.ar||SK_AR)||ph)requestAnimationFrame(skLayout);
  if(skBgKey(v.bg)!==SK.bg){SK.bg=skBgKey(v.bg);skApplyBg();skRedraw();skTools()}
  skRender();
 }
@@ -192,18 +194,31 @@ function skResetUI(){$('#skChat').innerHTML='';SK.feedInit=0;clearInterval(SK.ti
 function skResize(){const r=cv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(2,window.devicePixelRatio||1);
  const W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}skRedraw()}
 // ---------- preko cijelog ekrana ----------
-// platno je uvijek 2:1 (isti crtež na svakom uređaju) i raste do ivica ekrana. Vodoravno: cijeli ekran. Uspravno: platno gore, chat ispod.
-const SK_AR=2;
+// platno = ekran onoga ko crta: crtač dobije cijeli slobodni ekran, a njegov oblik (širina/visina) se šalje ostalima,
+// koji isto platno vide uklopljeno u svoj ekran (crtež izgleda isto na svakom uređaju).
+const SK_AR=2,SK_ARMIN=.45,SK_ARMAX=2.6;
 const SK_IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const SK_STANDALONE=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+function skAvail(scr,W,H,port){
+ if(!port){const tl=scr.classList.contains('tools')?($('#skTools').getBoundingClientRect().right||0):0;return {x:tl,y:0,w:Math.max(80,W-tl),h:H}}
+ const top=scr.querySelector('.sk-top').getBoundingClientRect().bottom+6;let bot=H;const t=$('#skTools'),b=scr.querySelector('.sk-bot');
+ if(t.classList.contains('on'))bot=t.getBoundingClientRect().top-6;
+ else if(b&&getComputedStyle(b).display!=='none')bot=b.getBoundingClientRect().top-6;
+ return {x:0,y:top,w:W,h:Math.max(80,bot-top)}}
 function skLayout(){
  const scr=$('#sSketch');if(!scr||!onScreen('sSketch'))return;
  const inp=$('#skIn');if(document.activeElement===inp&&SK.lastH&&window.innerHeight<SK.lastH)return skResize(); // otvorena tastatura – ne smanjuj crtež
  SK.lastH=window.innerHeight;
  const W=scr.clientWidth||innerWidth,H=scr.clientHeight||innerHeight,port=H>W*1.05;scr.classList.toggle('port',port);
- let cw,ch,cx0,cy0;
- if(!port){const tl=scr.classList.contains('tools')?($('#skTools').getBoundingClientRect().right||0):0;const AW=W-tl;ch=Math.min(H,AW/SK_AR);cw=ch*SK_AR;cx0=tl+(AW-cw)/2;cy0=(H-ch)/2}
- else{const tb=scr.querySelector('.sk-top').getBoundingClientRect().bottom+6;cw=W;ch=cw/SK_AR;cx0=0;cy0=tb}
+ const a=skAvail(scr,W,H,port),v=App.skv;
+ let ar=(v&&v.ar)||SK_AR;
+ // crtač: platno = njegov ekran (dok još ništa nije nacrtano), i javi oblik ostalima
+ if(v&&v.drawer===App.me.id&&(v.phase==='choose'||v.phase==='draw')&&!SK.strokes.length){
+  const own=Math.round(Math.min(SK_ARMAX,Math.max(SK_ARMIN,a.w/a.h))*1000)/1000;ar=own;
+  if(Math.abs(own-(v.ar||SK_AR))>.005){v.ar=own;clearTimeout(SK.arT);SK.arT=setTimeout(()=>act('sk_ar',{ar:own}),150)}}
+ let cw=a.w,ch=cw/ar;if(ch>a.h){ch=a.h;cw=ch*ar}
+ const cx0=a.x+(a.w-cw)/2,cy0=port?a.y:a.y+(a.h-ch)/2;
+ scr.classList.toggle('tall',ch>H*.5);
  scr.style.setProperty('--cw',Math.floor(cw)+'px');scr.style.setProperty('--ch',Math.floor(ch)+'px');
  scr.style.setProperty('--cx',Math.floor(cx0)+'px');scr.style.setProperty('--cy',Math.floor(cy0)+'px');
  skResize()}
