@@ -1,0 +1,14 @@
+/* Ponuda · Apple tema (dodatak na ../assets/apple.css) */
+body{font-size:16px}
+.logo{display:flex;align-items:center;gap:.5rem}
+.logo small{font-family:var(--sans)}
+header.top{background:rgba(0,0,0,.72);border-bottom-color:rgba(255,255,255,.08)}
+header nav a{color:rgba(245,245,247,.8)}
+header nav a:hover{background:none;color:#fff}
+header nav a.cta{background:#f5f5f7;color:#000;font-weight:600}
+.glass{background:#111113;border:0;border-radius:28px;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+.hero h1{font-size:clamp(40px,6.4vw,80px);font-weight:700;letter-spacing:-.045em}
+.hero h1 em{background:var(--grad);-webkit-background-clip:text;background-clip:text}
+h2{letter-spacing:-.035em}
+.btn{border-radius:999px;font-weight:600}
+input,select,textarea{border-radius:14px}
