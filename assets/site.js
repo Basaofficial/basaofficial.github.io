@@ -463,10 +463,12 @@ async function sendReq(e){
     st.innerHTML = `${esc(t('fErr'))} <a href="mailto:wbash.dev@gmail.com?subject=${encodeURIComponent('bashlab upit')}&body=${encodeURIComponent(d.poruka)}">wbash.dev@gmail.com</a>`;
   } finally { btn.disabled = false; btn.querySelector('span').textContent = t('fSend'); }
 }
+/* glatko skrolovanje do elementa ili pozicije (assets/js/smooth.js, kao Lenis) */
+function glide(n){ if (n == null) return; if (window.BLScroll) return window.BLScroll.to(n); typeof n === 'number' ? scrollTo({ top: n, behavior: reduce ? 'auto' : 'smooth' }) : n.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); }
 function askFor(name){
   const f = $('#req'); if (!f) return;
   const sel = f.querySelector('select[name=app]'); if (sel) sel.value = name;
-  f.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  glide(f);
   setTimeout(() => f.querySelector('textarea').focus({ preventScroll: true }), 600);
 }
 
@@ -538,7 +540,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });
 function goTo(id){
   const n = document.getElementById(id);
   if (!n) { location.hash = '#/' + id; return; }          // na stranici projekta: idi na početnu pa skroluj
-  n.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  glide(n);
   history.replaceState(null, '', '#/' + id);
 }
 document.addEventListener('click', e => {
@@ -663,8 +665,8 @@ function bind(){
     c.addEventListener('pointerleave', () => c.style.transform = '');
   });
   $$('a[href^="#/p/"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openProject(a.getAttribute('href').split('/').pop()); }));
-  $$('[data-scroll]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); document.getElementById(a.dataset.scroll).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }));
-  $$('a[href="#/kontakt"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); $('#kontakt').scrollIntoView({ behavior: 'smooth' }); }));
+  $$('[data-scroll]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); glide(document.getElementById(a.dataset.scroll)); }));
+  $$('a[href="#/kontakt"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); glide($('#kontakt')); }));
   $$('[data-apk]').forEach(a => a.addEventListener('click', () => count('apk/' + a.dataset.apk, 'APK ' + a.dataset.apk, true)));
   $$('[data-mail]').forEach(b => b.addEventListener('click', copyMail));
   $$('[data-ask]').forEach(b => b.addEventListener('click', () => askFor(b.dataset.ask)));
@@ -721,7 +723,7 @@ function onScroll(){
   if (topBtn) { topBtn.classList.toggle('on', y > 700); ring.style.strokeDashoffset = 100 - k * 100; }
 }
 addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
-if (topBtn) topBtn.addEventListener('click', () => scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }));
+if (topBtn) topBtn.addEventListener('click', () => glide(0));
 
 /* lightbox */
 function lightbox(i){
