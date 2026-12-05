@@ -2,6 +2,31 @@
    group: "games" | "apps"   cat: games | health | social | prod | tools   c: boje ikone */
 window.PROJECTS = [
 {
+  id: "fpv", name: "Bash FPV", tags: ["web", "game"], status: "live", isNew: true,
+  group: "games", cat: "games", icon: "drone", c: ["#ff6a1a", "#2a7fff"],
+  web: "fpv/",
+  shots: [], wide: true,
+  gh: { repo: "Basaofficial/basaofficial.github.io", path: "fpv" },
+  platform: "Web · PC i telefon",
+  t: {
+    bs: { sub: "FPV dron simulator u browseru",
+          short: "Trening FPV letenja s DJI kontrolerom, gamepadom ili na telefonu.",
+          long: "3D bavarska livada sa šumom, crkvom s lukovičastim tornjem i Alpama na horizontu. Biraš DJI način za početnike, Angle ili pravi Acro, pa letiš kroz kapije na vrijeme.",
+          more: "Radi s DJI RC-N1/RC-N1C kontrolerom preko skripte koja ga pretvara u gamepad, s bilo kojim gamepadom, tastaturom ili s dvije palice na ekranu telefona. Kalibracija i detekcija kanala, rate i expo, nagib kamere i FOV, rang lista krugova.",
+          feats: ["Načini DJI, Angle i Acro", "Staze Livada i Šuma s kapijama", "Sat kruga i rang lista", "DJI kontroler, gamepad, tastatura, ekran", "Kalibracija i detekcija kanala", "Rate, expo, nagib kamere, FOV", "FPV i kamera iza drona", "Radi u browseru, bez instalacije"] },
+    de: { sub: "FPV-Drohnensimulator im Browser",
+          short: "FPV-Training mit DJI-Fernsteuerung, Gamepad oder am Handy.",
+          long: "Eine bayerische 3D-Wiese mit Wald, Zwiebelturm-Kirche und Alpen am Horizont. Wähle den DJI-Modus für Einsteiger, Angle oder echtes Acro und fliege auf Zeit durch Gates.",
+          more: "Funktioniert mit der DJI RC-N1/RC-N1C über ein Skript, das sie zum Gamepad macht, mit jedem Gamepad, der Tastatur oder zwei Sticks auf dem Handydisplay. Kalibrierung und Kanalerkennung, Rates und Expo, Kamerawinkel und FOV, Rundenbestenliste.",
+          feats: ["Modi DJI, Angle und Acro", "Strecken Wiese und Wald mit Gates", "Rundenzeit und Bestenliste", "DJI-Fernsteuerung, Gamepad, Tastatur, Touch", "Kalibrierung und Kanalerkennung", "Rates, Expo, Kamerawinkel, FOV", "FPV- und Verfolgerkamera", "Läuft im Browser, ohne Installation"] },
+    en: { sub: "FPV drone simulator in the browser",
+          short: "FPV flight training with a DJI remote, a gamepad or on your phone.",
+          long: "A 3D Bavarian meadow with a spruce forest, an onion-dome church and the Alps on the horizon. Pick the beginner DJI mode, Angle or real Acro and race through gates against the clock.",
+          more: "Works with the DJI RC-N1/RC-N1C through a script that turns it into a gamepad, with any gamepad, the keyboard or two on-screen sticks on a phone. Calibration and channel detection, rates and expo, camera tilt and FOV, lap leaderboard.",
+          feats: ["DJI, Angle and Acro modes", "Meadow and Forest tracks with gates", "Lap timer and leaderboard", "DJI remote, gamepad, keyboard, touch", "Calibration and channel detection", "Rates, expo, camera tilt, FOV", "FPV and chase camera", "Runs in the browser, no install"] }
+  }
+},
+{
   id: "auto", name: "Bash Auto", tags: ["apk"], status: "live", isNew: true,
   group: "apps", cat: "tools", icon: "car", c: ["#00e676", "#0b3d2a"],
   apk: "https://github.com/Basaofficial/bashauto/releases/latest", code: "https://github.com/Basaofficial/bashauto",
