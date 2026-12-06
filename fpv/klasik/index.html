@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Bash FPV simulator</title>
+<meta name="description" content="Bash FPV – besplatni FPV dron simulator u browseru. Vozi ga DJI kontrolerom, gamepadom, tastaturom ili na telefonu.">
+<link rel="icon" href="../../favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a pilot's OSD and a race-day poster over a Bavarian meadow at golden hour.
+   IDEA: the page is the goggles feed itself — the world fills the screen, the OSD floats on it.
+   PICTURE: the live 3D scene, gates glowing signal-orange, spruce forest, onion-dome church tower, Alps on the horizon.
+   COLOUR and TYPE: night-glass panels (#0d1420), signal orange #ff6a1a accent, sky blue support; Chakra Petch everywhere.
+   LAYOUT: full-bleed canvas; OSD in corners; menu as one calm glass card; stacks on phones. */
+:root{color-scheme:dark;--glass:rgba(13,20,32,.86);--line:rgba(255,255,255,.14);--ink:#f3f6fb;--mute:#a9b6c8;--acc:#ff6a1a;--sky:#7cc4ff;--ok:#7bd88f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1420;color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#view{position:fixed;inset:0}
+#view canvas{display:block;width:100%;height:100%}
+.osd{position:fixed;pointer-events:none;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.6);font-weight:500;letter-spacing:.02em}
+#oTL{top:max(12px,env(safe-area-inset-top));left:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:14px}
+.tag.acc{border-color:var(--acc);color:#ffd2b8}
+#oTC{top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center}
+#tTime{font-size:clamp(26px,5vw,40px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+#tSub{font-size:14px;color:#dfe7f2}
+#oB{bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:18px;font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#oB b{font-size:22px}
+#cross{left:50%;top:50%;width:22px;height:22px;margin:-11px;border:2px solid rgba(255,255,255,.7);border-radius:50%}
+#cross::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#fff;border-radius:50%}
+#arrow{width:44px;height:44px;margin:-22px;display:none}
+#gDist{font-size:14px;margin:-26px 0 0 -30px;width:60px;text-align:center;display:none;color:#ffd2b8}
+#msg{left:50%;top:38%;transform:translate(-50%,-50%);font-size:clamp(28px,6vw,54px);font-weight:700;text-align:center;line-height:1.1;display:none}
+#msg small{display:block;font-size:17px;font-weight:500;color:#e6ecf5}
+.mon{bottom:max(14px,env(safe-area-inset-bottom));width:64px;height:64px;border:1px solid rgba(255,255,255,.35);border-radius:8px;background:rgba(0,0,0,.2)}
+.mon i{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--acc);left:50%;top:50%}
+#monL{left:14px}#monR{right:14px}
+#tbar{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;display:flex;gap:8px}
+.ib{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(13,20,32,.6);display:grid;place-items:center;font-size:15px;font-weight:700}
+.ib svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<div id="view"></div>
+<div class="osd" id="oTL"><span class="tag acc" id="tMode">DJI</span><span class="tag" id="tTrack">Livada</span><span class="tag" id="tPad">Tastatura</span></div>
+<div class="osd" id="oTC"><div id="tTime">0:00.00</div><div id="tSub">Proleti kroz narandžastu kapiju</div></div>
+<div class="osd" id="cross"></div>
+<svg class="osd" id="arrow" viewBox="0 0 44 44"><path d="M8 22h24M22 10l12 12-12 12" stroke="#ff6a1a" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div class="osd" id="gDist"></div>
+<div class="osd" id="msg"></div>
+<div class="osd" id="oB"><span><b id="vSpd">0</b> km/h</span><span>ALT <b id="vAlt">0</b> m</span><span>GAS <b id="vThr">0</b>%</span></div>
+<div class="osd mon" id="monL"><i></i></div><div class="osd mon" id="monR"><i></i></div>
+<div id="tbar">
+  <button class="ib" id="bCam" aria-label="Promijeni kameru" title="Kamera (C)"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg></button>
+  <button class="ib" id="bReset" aria-label="Restart" title="Restart (R)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></button>
+  <button class="ib" id="bMenu" aria-label="Meni" title="Meni (Esc)"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+</div>
+
+<style>
+.stick{position:fixed;bottom:max(22px,env(safe-area-inset-bottom));width:150px;height:150px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(13,20,32,.25);display:none;touch-action:none}
+.stick i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:rgba(255,106,26,.75);border:2px solid #fff}
+#sL{left:18px}#sR{right:18px}
+body.touch .stick{display:block}
+body.touch .mon{display:none}
+body.touch #oB{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 70px)}
+@media(max-width:600px){body.touch #oB{top:calc(max(10px,env(safe-area-inset-top)) + 128px)}}
+</style>
+<div class="stick" id="sL" aria-hidden="true"><i></i></div>
+<div class="stick" id="sR" aria-hidden="true"><i></i></div>
+
+<style>
+.ov{touch-action:pan-y;position:fixed;inset:0;display:none;place-items:center;padding:16px;background:linear-gradient(180deg,rgba(13,20,32,.25),rgba(13,20,32,.7));overflow:auto}
+.ov.on{display:grid}
+.card{width:min(860px,100%);background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,30px);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 20px 60px rgba(0,0,0,.45);max-height:calc(100dvh - 32px);overflow:auto}
+h1{font-size:clamp(36px,6vw,52px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+h1 span{color:var(--acc)}
+h2{font-size:24px;line-height:1.1;margin:0 0 14px}
+.lead{color:var(--mute);margin:6px 0 18px;max-width:60ch}
+.lbl{font-size:14px;color:var(--mute);margin:16px 0 8px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.opt{text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:12px;padding:12px 14px;min-height:44px}
+.opt b{display:block;font-size:17px}
+.opt span{font-size:14px;color:var(--mute);line-height:1.35;display:block}
+.opt[aria-pressed=true]{border-color:var(--acc);background:rgba(255,106,26,.14)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:20px}
+.go{background:var(--acc);border:0;color:#1a0d05;font-weight:700;font-size:18px;border-radius:12px;padding:12px 28px;min-height:48px}
+.sec{background:transparent;border:1px solid var(--line);border-radius:12px;padding:10px 16px;min-height:44px}
+.pill{font-size:14px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.pill.ok{color:var(--ok);border-color:rgba(123,216,143,.5)}
+.keys{font-size:14px;color:var(--mute);margin-top:14px}
+kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--ink)}
+@media(max-width:600px){.opts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="ov on" id="ovMenu" role="dialog" aria-label="Glavni meni">
+  <div class="card">
+    <h1>Bash <span>FPV</span></h1>
+    <p class="lead">Simulator za trening — vozi ga palicama s DJI kontrolera, gamepadom, tastaturom ili prstima na telefonu.</p>
+    <div class="row" style="margin-top:0"><span class="pill" id="padPill">Kontroler: pomjeri palicu da ga prepoznam</span><button class="mini" id="padFix">Ne vidi kontroler?</button><a class="mini" id="fullLink" href="https://basaofficial.github.io/fpv/klasik/" target="_blank" rel="noopener" hidden>Otvori na sajtu</a></div>
+    <div class="lbl">Način letenja</div>
+    <div class="opts" id="modeOpts">
+      <button class="opt" data-mode="dji"><b>DJI (početnik)</b><span>Kao tvoj Mini: drži visinu, puštena palica = stoji u zraku.</span></button>
+      <button class="opt" data-mode="angle"><b>Angle</b><span>Sam se izravna, ali gas i gravitacija su pravi.</span></button>
+      <button class="opt" data-mode="acro"><b>Acro</b><span>Pravi FPV: bez izravnavanja, flipovi i rollovi.</span></button>
+    </div>
+    <div class="lbl">Staza</div>
+    <div class="opts" id="trackOpts">
+      <button class="opt" data-track="livada"><b>Livada</b><span>8 širokih kapija oko crkve.</span></button>
+      <button class="opt" data-track="suma"><b>Šuma</b><span>8 uskih kapija kroz smrče, jedna visoka.</span></button>
+      <button class="opt" data-track="free"><b>Slobodan let</b><span>Bez sata — samo leti i vježbaj.</span></button>
+    </div>
+    <div class="row">
+      <button class="go" id="bGo">Kreni</button>
+      <button class="sec" id="bSet">Postavke i kontroler</button>
+      <button class="sec" id="bLb">Rang lista</button>
+      <button class="sec" id="bHelp">Kako spojiti DJI kontroler</button>
+      <a class="sec" href="../" style="color:inherit;text-decoration:none;display:inline-flex;align-items:center">Realistična dolina →</a>
+    </div>
+    <div class="keys">Tastatura: <kbd>W</kbd><kbd>S</kbd> gas · <kbd>A</kbd><kbd>D</kbd> okret · strelice naprijed/nazad/lijevo/desno · <kbd>R</kbd> restart · <kbd>C</kbd> kamera · <kbd>M</kbd> način · <kbd>Esc</kbd> meni</div>
+  </div>
+</div>
+
+<style>
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px}
+.f label{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);gap:8px}
+.f label output{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+input[type=text]{width:100%;font-size:16px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:500;font-size:14px}
+.bar{height:10px;background:rgba(255,255,255,.08);border-radius:5px;position:relative;overflow:hidden;min-width:70px}
+.bar i{position:absolute;top:0;bottom:0;background:var(--acc);left:50%}
+select{background:#1a2332;border:1px solid var(--line);border-radius:8px;padding:6px;min-height:40px;font-size:16px}
+.small{font-size:14px;color:var(--mute)}
+.mini{border:1px solid var(--line);background:transparent;border-radius:8px;padding:6px 10px;min-height:40px;font-size:14px;display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}
+#axes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px 12px;margin-top:8px}
+#axes div{font-size:13px;color:var(--mute)}
+@media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}.hideS{display:none}}
+</style>
+<div class="ov" id="ovSet" role="dialog" aria-label="Postavke">
+  <div class="card">
+    <h2>Postavke i kontroler</h2>
+    <div class="grid2">
+      <div class="f"><label for="sName">Ime pilota</label><input type="text" id="sName" maxlength="16" autocomplete="off"></div>
+      <div class="chk"><input type="checkbox" id="sCenter"><label for="sCenter">Gas na sredini = lebdenje (za DJI palice koje se vraćaju na sredinu)</label></div>
+      <div class="f"><label for="sRate">Acro brzina okretanja <output id="oRate"></output></label><input type="range" id="sRate" min="300" max="1000" step="10"></div>
+      <div class="f"><label for="sExpo">Expo (mekoća oko sredine) <output id="oExpo"></output></label><input type="range" id="sExpo" min="0" max="0.9" step="0.05"></div>
+      <div class="f"><label for="sTilt">Angle: max nagib <output id="oTilt"></output></label><input type="range" id="sTilt" min="20" max="70" step="1"></div>
+      <div class="f"><label for="sCam">FPV kamera nagnuta gore <output id="oCam"></output></label><input type="range" id="sCam" min="0" max="50" step="1"></div>
+      <div class="f"><label for="sFov">Širina pogleda (FOV) <output id="oFov"></output></label><input type="range" id="sFov" min="70" max="130" step="1"></div>
+      <div class="f"><label for="sDead">Mrtva zona palica <output id="oDead"></output></label><input type="range" id="sDead" min="0" max="0.2" step="0.01"></div>
+    </div>
+    <div class="lbl">Kanali (Mode 2: lijeva palica gas i okret, desna naprijed/nazad i lijevo/desno)</div>
+    <table>
+      <thead><tr><th>Kanal</th><th>Os</th><th>Obrni</th><th class="hideS">Vrijednost</th><th></th></tr></thead>
+      <tbody id="chRows"></tbody>
+    </table>
+    <p class="small" id="detMsg">„Detektuj“ — klikni pa pomjeri tu palicu do kraja u smjeru koji piše.</p>
+    <div class="row" style="margin-top:8px">
+      <button class="mini" id="bCal">Kalibriši opseg (6 s)</button>
+      <button class="mini" id="bDef">Vrati zadano</button>
+    </div>
+    <div class="lbl">Sirove ose kontrolera</div>
+    <div id="axes"><div>Nema kontrolera — pomjeri palicu ili pritisni dugme.</div></div>
+    <div class="row"><button class="go" id="bSetOk">Gotovo</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ovLb" role="dialog" aria-label="Rang lista">
+  <div class="card">
+    <h2>Rang lista</h2>
+    <div class="row" style="margin-top:0" id="lbTabs"></div>
+    <table style="margin-top:12px"><thead><tr><th>#</th><th>Pilot</th><th style="text-align:right">Krug</th><th>Način</th><th class="hideS">Datum</th></tr></thead><tbody id="lbRows"></tbody></table>
+    <p class="small">Vremena se čuvaju u ovom browseru na ovom uređaju.</p>
+    <div class="row"><button class="go" id="bLbOk">Nazad</button><button class="mini" id="bLbClr">Obriši ovu stazu</button></div>
+  </div>
+</div>
+
+<style>
+ol.steps{padding-left:22px;margin:0}
+ol.steps li{margin:0 0 10px}
+.steps a{color:var(--sky)}
+@media(max-width:600px){#oTL{max-width:calc(100% - 170px)}#oTC{top:calc(max(10px,env(safe-area-inset-top)) + 56px)}td,th{padding:6px 3px}.mini{padding:6px 8px}}
+.note{border-left:3px solid var(--acc);padding:6px 12px;color:#e6ecf5;background:rgba(255,106,26,.08);border-radius:0 8px 8px 0;font-size:15px}
+</style>
+<div class="ov" id="ovHelp" role="dialog" aria-label="Pomoć">
+  <div class="card">
+    <h2>DJI kontroler (RC-N1C) na PC-u</h2>
+    <ol class="steps">
+      <li>Na Windows PC instaliraj <b>Python 3</b> i štikliraj „Add Python to PATH“.</li>
+      <li>Skini skriptu koja kontroler pretvara u Xbox gamepad: <a href="https://github.com/pverhaert/DJI_RCN1_for_drone_simulators" target="_blank" rel="noopener">DJI_RCN1_for_drone_simulators</a> ili <a href="https://github.com/IvanYaky/DJI_RC-N1_SIMULATOR_FLY_DCL" target="_blank" rel="noopener">DJI_RC-N1_SIMULATOR_FLY_DCL</a>. Uputstvo za instalaciju je u README-u.</li>
+      <li>Spoji kontroler kablom na <b>donji USB-C</b> (između držača palica) i upali ga. Dron ne treba.</li>
+      <li>Pokreni skriptu, pa otvori ovu stranicu u Chromeu ili Edgeu i pomjeri palicu — gore u meniju mora pisati „Kontroler spojen“.</li>
+      <li>U <b>Postavkama</b> klikni „Kalibriši opseg“, pa po potrebi „Detektuj“ za svaki kanal.</li>
+    </ol>
+    <h2 style="margin-top:22px">Ne vidi kontroler? Provjeri ovim redom</h2>
+    <ol class="steps">
+      <li><b>Windows ga vidi?</b> Pritisni Win+R, upiši <b>joy.cpl</b> i Enter. Tu mora pisati „Controller (XBOX 360 For Windows)“ (ili Wireless Controller). Ako je prazno, skripta ne radi — vidi korak 2.</li>
+      <li><b>Skripta radi?</b> Prozor skripte mora ostati otvoren i bez crvenih grešaka. Ako javlja da ne nalazi <b>ViGEmBus</b>, instaliraj ViGEmBus driver (dolazi uz <b>pip install vgamepad</b>) i restartuj PC. Ako ne nalazi DJI port, isključi DJI Fly/DJI Assistant, iskopčaj i ponovo ukopčaj kabl u <b>donji</b> USB-C.</li>
+      <li><b>Browser ga vidi?</b> Chrome pokaže kontroler tek kad se pomjeri dok je ova stranica otvorena: klikni u stranicu, pa pomjeri obje palice do kraja.</li>
+      <li><b>Otvori simulator na sajtu</b> u Chromeu ili Edgeu: <a href="https://basaofficial.github.io/fpv/klasik/" target="_blank" rel="noopener">basaofficial.github.io/fpv/klasik</a> — tako nema okvira chata oko igre.</li>
+    </ol>
+    <p class="note">Skripte su pisane za RC-N1; RC-N1C uz Mini 4K je iz iste porodice pa bi trebalo raditi, ali nije službeno. Isto radi i u Liftoffu, Uncrashedu i drugim simulatorima.</p>
+    <div class="row"><button class="go" id="bHelpOk">Nazad</button></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+if (typeof THREE === 'undefined') { document.querySelector('#ovMenu .lead').textContent = '3D biblioteka se nije učitala. Provjeri internet i osvježi stranicu.'; throw new Error('no three'); }
+
+/* ---------- storage ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('bashfpv_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('bashfpv_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const DEF = { name: 'Pilot', center: true, rate: 650, expo: 0.45, tilt: 45, cam: 25, fov: 105, dead: 0.04, mode: 'dji', track: 'livada',
+  map: { thr: { a: 1, inv: true }, yaw: { a: 0, inv: false }, pitch: { a: 3, inv: true }, roll: { a: 2, inv: false } }, cal: {} };
+let S = Object.assign({}, DEF, store.get('set', {}));
+S.map = Object.assign({}, DEF.map, S.map || {});
+const saveS = () => store.set('set', S);
+
+/* ---------- small math (quaternion [w,x,y,z]) ---------- */
+const qmul = (a, b) => [a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3], a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2], a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1], a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+const qnorm = q => { const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return q.map(v => v / l); };
+const qaxis = (x, y, z, ang) => { const s = Math.sin(ang / 2); return [Math.cos(ang / 2), x*s, y*s, z*s]; };
+const qrotv = (x, y, z) => { const a = Math.hypot(x, y, z); if (a < 1e-9) return [1, 0, 0, 0]; return qaxis(x/a, y/a, z/a, a); };
+const qeuler = (yaw, pitch, roll) => qmul(qmul(qaxis(0,1,0,yaw), qaxis(1,0,0,pitch)), qaxis(0,0,1,roll));
+const rot = (q, v) => { const r = qmul(qmul(q, [0, v[0], v[1], v[2]]), [q[0], -q[1], -q[2], -q[3]]); return [r[1], r[2], r[3]]; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const G = 9.81, TWR = 4.2, HOVER = 1 / TWR, START = [0, 10];
+
+/* ---------- world ---------- */
+const hgt = (x, z) => {
+  const r = Math.hypot(x, z);
+  let h = 4*Math.sin(x*0.013)*Math.cos(z*0.011) + 2.5*Math.sin(x*0.031+1)*Math.sin(z*0.027) + 0.8*Math.sin((x+z)*0.07);
+  h *= clamp(r / 45, 0, 1);
+  return h + Math.max(0, r - 230) * 0.35;
+};
+const TRACKS = {
+  livada: { name: 'Livada', R: 2.6, wide: 13, pts: [[0,-40,2.5],[-30,-88,3],[-82,-100,4],[-125,-62,3],[-118,-10,6],[-82,28,3],[-42,48,2.5],[-12,22,3]] },
+  suma:   { name: 'Šuma', R: 1.9, wide: 5, pts: [[40,-22,2.5],[78,-55,2.2],[118,-38,3.5],[138,8,11],[112,52,3],[72,74,2],[42,48,4.5],[22,14,2.5]] },
+  free:   { name: 'Slobodan let', pts: [] }
+};
+const HOUSES = [[-70,-42,4,7,16,9,true],[-88,-58,0,9,7,5],[-52,-60,0,8,7,5],[-90,-28,1,9,7,5],[-55,-25,1,8,6,5],[-100,-45,0,7,6,4.5]];
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+$('view').appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const FOGC = new THREE.Color('#d9e8f2');
+scene.fog = new THREE.Fog(FOGC, 90, 430);
+const camera = new THREE.PerspectiveCamera(80, 1, 0.05, 900);
+scene.add(new THREE.HemisphereLight('#dff1ff', '#4d6b2f', 0.85));
+const sun = new THREE.DirectionalLight('#fff1d6', 0.9); sun.position.set(-120, 160, 80); scene.add(sun);
+
+// sky dome with gradient
+{
+  const g = new THREE.SphereGeometry(600, 32, 16), p = g.attributes.position, col = [];
+  const top = new THREE.Color('#5aa9ef'), mid = new THREE.Color('#a8d5f7'), hor = new THREE.Color('#ffe2bd');
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 600; const c = y > 0.25 ? mid.clone().lerp(top, (y - 0.25) / 0.75) : hor.clone().lerp(mid, clamp(y / 0.25, 0, 1)); col.push(c.r, c.g, c.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })));
+  const sd = new THREE.Mesh(new THREE.SphereGeometry(18, 16, 8), new THREE.MeshBasicMaterial({ color: '#fff6dc', fog: false }));
+  sd.position.set(-330, 190, 300); scene.add(sd);
+  // Alps on the horizon
+  const am = new THREE.MeshLambertMaterial({ color: '#8fa7c4', fog: false, flatShading: true }), snow = new THREE.MeshLambertMaterial({ color: '#f4f7fb', fog: false, flatShading: true });
+  for (let i = 0; i < 26; i++) {
+    const a = Math.PI * 0.55 + i * 0.075 + Math.sin(i * 7) * 0.03, d = 480 + (i % 3) * 25, hh = 70 + ((i * 37) % 60);
+    const m = new THREE.Mesh(new THREE.ConeGeometry(hh * 0.9, hh, 5), am); m.position.set(Math.cos(a) * d, hh / 2 - 8, Math.sin(a) * d); m.rotation.y = i; scene.add(m);
+    const s = new THREE.Mesh(new THREE.ConeGeometry(hh * 0.27, hh * 0.3, 5), snow); s.position.set(m.position.x, hh - 8 - hh * 0.15 + 0.5, m.position.z); s.rotation.y = i; scene.add(s);
+  }
+  const cm = new THREE.MeshLambertMaterial({ color: '#ffffff', fog: false, transparent: true, opacity: 0.9 });
+  for (let i = 0; i < 14; i++) {
+    const c = new THREE.Group(), a = i * 0.9, d = 200 + (i * 53) % 220;
+    for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(10 + k * 3, 10, 6), cm); b.position.set(k * 12 - 18, (k % 2) * 3, (k % 3) * 4); b.scale.y = 0.45; c.add(b); }
+    c.position.set(Math.cos(a) * d, 110 + (i % 4) * 14, Math.sin(a) * d); scene.add(c);
+  }
+}
+// terrain
+{
+  const g = new THREE.PlaneGeometry(760, 760, 190, 190); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position, col = [];
+  const grass = new THREE.Color('#6fae4a'), grass2 = new THREE.Color('#4f8f3a'), wheat = new THREE.Color('#d9c46c'), far = new THREE.Color('#7f9a64'), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i); p.setY(i, hgt(x, z));
+    const n = Math.sin(x * 0.05) * Math.cos(z * 0.043) + 0.5 * Math.sin(x * 0.17 + z * 0.11);
+    c.copy(grass).lerp(grass2, clamp(0.5 + 0.4 * n, 0, 1));
+    const fx = Math.floor((x + 400) / 46), fz = Math.floor((z + 400) / 34);
+    if (((fx * 7 + fz * 13) % 5 === 0) && Math.hypot(x, z) > 160) c.lerp(wheat, 0.85);
+    c.lerp(far, clamp((Math.hypot(x, z) - 230) / 120, 0, 1));
+    col.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })));
+  // start pad
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.1, 32), new THREE.MeshLambertMaterial({ color: '#2b3442' }));
+  pad.position.set(0, hgt(0, 10) + 0.05, 10); scene.add(pad);
+  const hm = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.5, 32), new THREE.MeshBasicMaterial({ color: '#ff6a1a' }));
+  hm.rotation.x = -Math.PI / 2; hm.position.set(0, hgt(0, 10) + 0.12, 10); scene.add(hm);
+}
+// village + church
+const BOXES = [];
+{
+  const wall = new THREE.MeshLambertMaterial({ color: '#f3efe6' }), roof = new THREE.MeshLambertMaterial({ color: '#b5462e', flatShading: true, side: THREE.DoubleSide });
+  const copper = new THREE.MeshLambertMaterial({ color: '#4f8c76' }), dark = new THREE.MeshLambertMaterial({ color: '#3a3f47' });
+  const prism = (L, W, H) => {
+    const a = L / 2, b = W / 2, P = [-a,0,-b, a,0,-b, a,H,0,  -a,0,-b, a,H,0, -a,H,0,  a,0,b, -a,0,b, -a,H,0,  a,0,b, -a,H,0, a,H,0,  -a,0,b, -a,0,-b, -a,H,0,  a,0,-b, a,0,b, a,H,0];
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g;
+  };
+  const addBox = (x, z, w, d, h, y0, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y0 + h / 2, z); scene.add(m); BOXES.push([x - w/2, z - d/2, x + w/2, z + d/2, y0 + h]); return m; };
+  for (const [x, z, rotQ, w, d, h, church] of HOUSES) {
+    const ww = rotQ % 2 ? d : w, dd = rotQ % 2 ? w : d, y0 = hgt(x, z) - 1;
+    addBox(x, z, ww, dd, h + 1, y0, wall);
+    const r = new THREE.Mesh(prism(w + 0.8, d + 0.8, d * 0.45), roof);
+    if (rotQ % 2) r.rotation.y = Math.PI / 2;
+    r.position.set(x, y0 + h + 1, z); scene.add(r);
+    BOXES.push([x - ww/2, z - dd/2, x + ww/2, z + dd/2, y0 + h + 1 + d * 0.45]);
+    if (church) {
+      const tx = x + ww / 2 + 2, ty = hgt(tx, z) - 1;
+      addBox(tx, z, 4.4, 4.4, 22, ty, wall);
+      const cl = new THREE.Mesh(new THREE.BoxGeometry(4.5, 1.2, 4.5), dark); cl.position.set(tx, ty + 18, z); scene.add(cl);
+      const on = new THREE.Mesh(new THREE.SphereGeometry(2.3, 20, 14), copper); on.scale.set(1, 1.25, 1); on.position.set(tx, ty + 24.4, z); scene.add(on);
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.9, 4.5, 12), copper); sp.position.set(tx, ty + 28.6, z); scene.add(sp);
+      const cr = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.6, 0.15), dark); cr.position.set(tx, ty + 31.6, z); scene.add(cr);
+      BOXES.push([tx - 2.4, z - 2.4, tx + 2.4, z + 2.4, ty + 31]);
+    }
+  }
+}
+// gates
+const gateMat = new THREE.MeshLambertMaterial({ color: '#e9eef5' });
+const nextMat = new THREE.MeshLambertMaterial({ color: '#ff6a1a', emissive: '#ff4a00', emissiveIntensity: 0.55 });
+const legMat = new THREE.MeshLambertMaterial({ color: '#39414d' });
+const GATES = {};
+for (const key of ['livada', 'suma']) {
+  const T = TRACKS[key], n = T.pts.length, grp = new THREE.Group(); GATES[key] = [];
+  T.pts.forEach((pt, i) => {
+    const pr = T.pts[(i - 1 + n) % n], nx = T.pts[(i + 1) % n];
+    let dx = nx[0] - pr[0], dz = nx[1] - pr[1]; const l = Math.hypot(dx, dz); dx /= l; dz /= l;
+    const gy = hgt(pt[0], pt[1]), cy = gy + pt[2] + T.R;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(T.R, 0.18, 10, 40), gateMat);
+    ring.position.set(pt[0], cy, pt[1]); ring.rotation.y = Math.atan2(dx, dz); grp.add(ring);
+    const legH = cy - T.R - gy + 0.2;
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, legH, 8), legMat); leg.position.set(pt[0], gy + legH / 2 - 0.2, pt[1]); grp.add(leg);
+    GATES[key].push({ c: [pt[0], cy, pt[1]], n: [dx, 0, dz], R: T.R, ground: gy, mesh: ring });
+  });
+  grp.visible = false; scene.add(grp); GATES[key].grp = grp;
+}
+// trees (spruce forest)
+const TREES = [];
+{
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const segD = (px, pz, a, b) => { const vx = b[0]-a[0], vz = b[1]-a[1], t = clamp(((px-a[0])*vx + (pz-a[1])*vz) / (vx*vx + vz*vz), 0, 1); return Math.hypot(px - a[0] - vx*t, pz - a[1] - vz*t); };
+  const nearTrack = (x, z) => ['livada', 'suma'].some(k => { const P = TRACKS[k].pts, w = TRACKS[k].wide; return segD(x, z, START, P[0]) < Math.max(w, 8) || P.some((p, i) => segD(x, z, p, P[(i + 1) % P.length]) < w); });
+  let tries = 0;
+  while (TREES.length < 700 && tries++ < 20000) {
+    const forest = rnd() < 0.62, x = forest ? 15 + rnd() * 180 : (rnd() - 0.5) * 520, z = forest ? -90 + rnd() * 200 : (rnd() - 0.5) * 520;
+    if (Math.hypot(x, z) < 18 || Math.hypot(x, z) > 260 || nearTrack(x, z)) continue;
+    if (HOUSES.some(h => Math.hypot(x - h[0], z - h[1]) < 16)) continue;
+    TREES.push([x, z, 0.75 + rnd() * 0.7, hgt(x, z)]);
+  }
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.32, 3, 6), new THREE.MeshLambertMaterial({ color: '#6b4a2f' }), TREES.length);
+  const crown = new THREE.InstancedMesh(new THREE.ConeGeometry(2.2, 7, 7), new THREE.MeshLambertMaterial({ color: THREE.InstancedMesh.prototype.setColorAt ? '#ffffff' : '#2f6b3c', flatShading: true }), TREES.length);
+  const o = new THREE.Object3D(), cc = new THREE.Color();
+  TREES.forEach(([x, z, s, y], i) => {
+    o.position.set(x, y + 1.5 * s, z); o.scale.set(s, s, s); o.rotation.set(0, x, 0); o.updateMatrix(); trunk.setMatrixAt(i, o.matrix);
+    o.position.set(x, y + 6 * s, z); o.updateMatrix(); crown.setMatrixAt(i, o.matrix);
+    if (crown.setColorAt) { cc.set('#2f6b3c').offsetHSL(0, 0, (((i * 37) % 10) - 5) * 0.012); crown.setColorAt(i, cc); }
+  });
+  scene.add(trunk, crown);
+}
+// drone model
+const drone = new THREE.Group();
+const props = [];
+{
+  const body = new THREE.MeshLambertMaterial({ color: '#20252d' }), acc = new THREE.MeshLambertMaterial({ color: '#ff6a1a' });
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.24), body); drone.add(b);
+  const cam = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.04), acc); cam.position.set(0, 0.02, -0.13); drone.add(cam);
+  for (const [x, z] of [[1,1],[-1,1],[1,-1],[-1,-1]]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, 0.22), body); arm.position.set(x*0.08, 0, z*0.08); arm.rotation.y = Math.atan2(x, z); drone.add(arm);
+    const pr = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.005, 16), new THREE.MeshLambertMaterial({ color: z < 0 ? '#ff6a1a' : '#d0d6de', transparent: true, opacity: 0.6 }));
+    pr.position.set(x*0.16, 0.035, z*0.16); drone.add(pr); props.push(pr);
+  }
+  drone.scale.setScalar(1.6); scene.add(drone);
+}
+
+/* ---------- input ---------- */
+const keys = {}, kb = { thr: 0, yaw: 0, pitch: 0, roll: 0 }, touch = { thr: 0, yaw: 0, pitch: 0, roll: 0 };
+let padIdx = -1, padName = '', prevBtn = [], usingPad = false, usingTouch = false;
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  keys[e.code] = true;
+  if (e.code === 'KeyR') resetFlight();
+  if (e.code === 'KeyC') toggleCam();
+  if (e.code === 'KeyM' && !paused) { const m = ['dji', 'angle', 'acro']; setMode(m[(m.indexOf(S.mode) + 1) % 3]); }
+  if (e.code === 'Escape') paused ? (openOv(null)) : openOv('ovMenu');
+  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+addEventListener('gamepadconnected', e => { padIdx = e.gamepad.index; padName = e.gamepad.id; updPadPill(); });
+addEventListener('gamepaddisconnected', () => { padIdx = -1; padName = ''; updPadPill(); });
+function updPadPill() {
+  const p = $('padPill'); p.className = 'pill' + (padIdx >= 0 ? ' ok' : '');
+  p.textContent = padBlocked ? 'Ovaj prozor blokira kontrolere — otvori simulator na sajtu (dugme ispod)'
+    : !navigator.getGamepads ? 'Ovaj browser ne podržava kontrolere — koristi Chrome ili Edge'
+    : padIdx >= 0 ? 'Kontroler spojen: ' + padName.slice(0, 48)
+    : 'Kontroler nije pronađen — pomjeri palicu do kraja ili pritisni dugme';
+  $('padFix').hidden = padIdx >= 0;
+}
+let padBlocked = false;
+function getPad() {
+  let ps = [];
+  try { ps = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { if (!padBlocked) { padBlocked = true; updPadPill(); } return null; }
+  if (padIdx >= 0 && ps[padIdx]) return ps[padIdx];
+  for (const p of ps) if (p) { padIdx = p.index; padName = p.id; updPadPill(); return p; }
+  return null;
+}
+const normAxis = (i, v) => {
+  const c = S.cal[i]; if (!c) return v;
+  return v >= c.c ? (v - c.c) / Math.max(0.05, c.max - c.c) : (v - c.c) / Math.max(0.05, c.c - c.min);
+};
+const dz = v => { const d = S.dead; return Math.abs(v) < d ? 0 : Math.sign(v) * (Math.abs(v) - d) / (1 - d); };
+function readInput(dt) {
+  const tgt = { thr: (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), yaw: (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), pitch: (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0), roll: (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0) };
+  for (const k in kb) kb[k] += clamp(tgt[k] - kb[k], -dt * 5, dt * 5);
+  const out = { thr: kb.thr, yaw: kb.yaw, pitch: kb.pitch, roll: kb.roll };
+  const p = getPad();
+  if (p) {
+    const ax = p.axes;
+    for (const ch of ['thr', 'yaw', 'pitch', 'roll']) {
+      const m = S.map[ch]; if (m.a >= ax.length) continue;
+      let v = clamp(normAxis(m.a, ax[m.a]), -1, 1); if (m.inv) v = -v; v = dz(v);
+      if (Math.abs(v) > 0.02) usingPad = true;
+      out[ch] = clamp(out[ch] + v, -1, 1);
+    }
+    const bs = p.buttons.map(b => b.pressed);
+    if (!detecting) { [0, 1, 2, 3].forEach(i => { if (bs[i] && !prevBtn[i]) resetFlight(); }); if (bs[9] && !prevBtn[9]) paused ? openOv(null) : openOv('ovMenu'); }
+    prevBtn = bs;
+    if (calib) for (let i = 0; i < ax.length; i++) { const c = calib[i] || (calib[i] = { min: ax[i], max: ax[i], c: ax[i] }); c.min = Math.min(c.min, ax[i]); c.max = Math.max(c.max, ax[i]); }
+  }
+  if (usingTouch) for (const ch in touch) out[ch] = clamp(out[ch] + touch[ch], -1, 1);
+  $('tPad').textContent = p && usingPad ? 'Kontroler' : (usingTouch ? 'Ekran' : 'Tastatura');
+  return out;
+}
+// touch sticks
+function stick(el, fx, fy) {
+  const knob = el.querySelector('i'); let id = null;
+  const set = (e) => { const r = el.getBoundingClientRect(), R = r.width / 2 - 14; let x = (e.clientX - r.left - r.width / 2) / R, y = (e.clientY - r.top - r.height / 2) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } knob.style.transform = `translate(${x * R}px,${y * R}px)`; fx(x); fy(-y); };
+  el.addEventListener('pointerdown', e => { id = e.pointerId; el.setPointerCapture(id); usingTouch = true; set(e); });
+  el.addEventListener('pointermove', e => { if (e.pointerId === id) set(e); });
+  const end = e => { if (e.pointerId !== id) return; id = null; knob.style.transform = ''; fx(0); fy(0); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+stick($('sL'), v => touch.yaw = v, v => touch.thr = v);
+stick($('sR'), v => touch.roll = v, v => touch.pitch = v);
+if (matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window) { document.body.classList.add('touch'); usingTouch = true; }
+
+/* ---------- flight model ---------- */
+const st = { p: [0, 0, 0], v: [0, 0, 0], q: [1, 0, 0, 0], yaw: 0, pitch: 0, roll: 0, thr: 0, crashed: 0 };
+let camMode = 'fpv', paused = true, race = null, spin = 0;
+function resetFlight() {
+  st.p = [START[0], hgt(START[0], START[1]) + 0.12, START[1]]; st.v = [0, 0, 0]; st.q = [1, 0, 0, 0];
+  st.yaw = 0; st.pitch = 0; st.roll = 0; st.crashed = 0; st.thr = 0; st.prevP = null;
+  race = { next: 0, started: false, t0: 0, last: null, laps: 0 };
+  showMsg('');
+  refreshGates();
+}
+function setMode(m) {
+  if (m !== 'acro' && S.mode === 'acro') { const f = rot(st.q, [0, 0, -1]); st.yaw = Math.atan2(-f[0], -f[2]); st.pitch = 0; st.roll = 0; }
+  S.mode = m; saveS();
+  $('tMode').textContent = { dji: 'DJI', angle: 'ANGLE', acro: 'ACRO' }[m];
+  document.querySelectorAll('#modeOpts .opt').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+}
+function thrust01(s) {
+  if (!S.center) return (s + 1) / 2;
+  return s >= 0 ? HOVER + s * (1 - HOVER) : HOVER * (1 + s);
+}
+const rateF = x => (S.rate * Math.PI / 180) * (x * (1 - S.expo) + S.expo * x * x * x);
+function crash(why) { if (st.crashed) return; st.crashed = 1.6; st.v = [0, 0, 0]; showMsg('PAD!<small>' + why + ' — restart za trenutak</small>'); }
+function step(dt, inp) {
+  if (st.crashed) { st.crashed -= dt; if (st.crashed <= 0) resetFlight(); return; }
+  const p = st.p, v = st.v;
+  const gy = hgt(p[0], p[2]);
+  if (S.mode === 'dji') {
+    st.yaw -= inp.yaw * 1.75 * dt;
+    const f = [-Math.sin(st.yaw), 0, -Math.cos(st.yaw)], r = [Math.cos(st.yaw), 0, -Math.sin(st.yaw)];
+    const tv = [f[0]*inp.pitch*12 + r[0]*inp.roll*12, inp.thr * 4, f[2]*inp.pitch*12 + r[2]*inp.roll*12];
+    for (let i = 0; i < 3; i++) v[i] += clamp(tv[i] - v[i], -(i === 1 ? 6 : 7) * dt, (i === 1 ? 6 : 7) * dt);
+    if (p[1] - gy < 0.25 && inp.thr <= 0.05) { v[0] *= 0.9; v[2] *= 0.9; }
+    st.pitch += (-0.42 * inp.pitch - st.pitch) * Math.min(1, dt * 6);
+    st.roll += (-0.42 * inp.roll - st.roll) * Math.min(1, dt * 6);
+    st.q = qeuler(st.yaw, st.pitch, st.roll);
+    st.thr = clamp(HOVER + inp.thr * 0.3 + Math.hypot(inp.pitch, inp.roll) * 0.15, 0, 1);
+  } else {
+    if (S.mode === 'angle') {
+      const mt = S.tilt * Math.PI / 180;
+      st.yaw -= inp.yaw * 3.5 * dt;
+      st.pitch += (-inp.pitch * mt - st.pitch) * Math.min(1, dt * 10);
+      st.roll += (-inp.roll * mt - st.roll) * Math.min(1, dt * 10);
+      st.q = qeuler(st.yaw, st.pitch, st.roll);
+    } else {
+      st.q = qnorm(qmul(st.q, qrotv(-rateF(inp.pitch) * dt, -rateF(inp.yaw) * dt * 0.8, -rateF(inp.roll) * dt)));
+    }
+    st.thr = thrust01(inp.thr);
+    const up = rot(st.q, [0, 1, 0]), T = st.thr * TWR * G, sp = Math.hypot(v[0], v[1], v[2]);
+    for (let i = 0; i < 3; i++) v[i] += (up[i] * T - v[i] * (0.06 + 0.028 * sp)) * dt;
+    v[1] -= G * dt;
+  }
+  for (let i = 0; i < 3; i++) p[i] += v[i] * dt;
+  // ground
+  const g2 = hgt(p[0], p[2]) + 0.1;
+  if (p[1] < g2) {
+    const sp = Math.hypot(v[0], v[1], v[2]), upY = rot(st.q, [0, 1, 0])[1];
+    if (S.mode !== 'dji' && (sp > 6 || v[1] < -4.5 || upY < 0.35)) return crash('Udar u zemlju');
+    p[1] = g2; v[1] = Math.max(0, v[1]); v[0] *= 0.85; v[2] *= 0.85;
+    if (S.mode !== 'dji' && upY < 0.97) { const f = rot(st.q, [0, 0, -1]), tq = qaxis(0, 1, 0, Math.atan2(-f[0], -f[2])), sg = (st.q[0]*tq[0] + st.q[1]*tq[1] + st.q[2]*tq[2] + st.q[3]*tq[3]) < 0 ? -1 : 1; st.q = qnorm(st.q.map((c, i) => c * 0.9 + sg * tq[i] * 0.1)); if (S.mode === 'angle') { st.pitch *= 0.9; st.roll *= 0.9; } }
+  }
+  if (Math.hypot(p[0], p[2]) > 330 || p[1] > 160) return crash('Izašao si iz zone');
+  // obstacles
+  const sp = Math.hypot(v[0], v[1], v[2]), soft = S.mode === 'dji' && sp < 3;
+  for (const [x, z, s, y] of TREES) {
+    const dx = p[0] - x, dzz = p[2] - z; if (Math.abs(dx) > 3.5 || Math.abs(dzz) > 3.5) continue;
+    const hd = Math.hypot(dx, dzz), ry = p[1] - y;
+    const hit = (ry < 2.8 * s && hd < 0.45 * s) || (ry > 2.5 * s && ry < 9.5 * s && hd < 2.2 * s * (1 - (ry - 2.5 * s) / (7 * s)) * 0.85);
+    if (hit) { if (soft) { v[0] = -dx; v[2] = -dzz; } else return crash('Udario si u drvo'); }
+  }
+  for (const b of BOXES) if (p[0] > b[0] - 0.15 && p[0] < b[2] + 0.15 && p[2] > b[1] - 0.15 && p[2] < b[3] + 0.15 && p[1] < b[4]) { if (soft) { v[0] *= -1; v[2] *= -1; } else return crash('Udario si u kuću'); }
+  if (race && S.track !== 'free') {
+    for (const g of GATES[S.track]) {
+      const d = [p[0] - g.c[0], p[1] - g.c[1], p[2] - g.c[2]], along = d[0] * g.n[0] + d[2] * g.n[2], rad = Math.sqrt(Math.max(0, d[0]**2 + d[1]**2 + d[2]**2 - along * along));
+      if (Math.abs(along) < 1 && Math.hypot(rad - g.R, along) < 0.32) return crash('Udario si u kapiju');
+      const lx = p[0] - g.c[0], lz = p[2] - g.c[2];
+      if (Math.hypot(lx, lz) < 0.3 && p[1] < g.c[1] - g.R) return crash('Udario si u stub');
+    }
+    const g = GATES[S.track][race.next];
+    const prev = st.prevP;
+    if (prev) {
+      const a0 = (prev[0] - g.c[0]) * g.n[0] + (prev[2] - g.c[2]) * g.n[2], a1 = (p[0] - g.c[0]) * g.n[0] + (p[2] - g.c[2]) * g.n[2];
+      if (a0 < 0 && a1 >= 0) {
+        const t = a0 / (a0 - a1), cx = prev[0] + (p[0] - prev[0]) * t, cy = prev[1] + (p[1] - prev[1]) * t, cz = prev[2] + (p[2] - prev[2]) * t;
+        if (Math.hypot(cx - g.c[0], cy - g.c[1], cz - g.c[2]) < g.R - 0.1) passGate();
+      }
+    }
+  }
+  st.prevP = p.slice();
+}
+function passGate() {
+  const N = GATES[S.track].length, now = performance.now();
+  if (race.next === 0) {
+    if (race.started) {
+      const t = (now - race.t0) / 1000; race.last = t; race.laps++;
+      const isBest = addScore(t);
+      showMsg((isBest ? 'Novi rekord!' : 'Krug') + '<small>' + fmt(t) + '</small>', 2200);
+    }
+    race.started = true; race.t0 = now;
+  }
+  race.next = (race.next + 1) % N;
+  refreshGates();
+}
+function refreshGates() {
+  for (const k of ['livada', 'suma']) { GATES[k].grp.visible = S.track === k; GATES[k].forEach((g, i) => g.mesh.material = (race && i === race.next) ? nextMat : gateMat); }
+}
+
+/* ---------- leaderboard ---------- */
+let LB = store.get('lb', {});
+const fmt = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(2).padStart(5, '0');
+function addScore(t) {
+  const arr = LB[S.track] || (LB[S.track] = []);
+  const best = arr.length ? arr[0].t : Infinity;
+  const d = new Date();
+  arr.push({ n: S.name || 'Pilot', t, m: S.mode, d: d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear() });
+  arr.sort((a, b) => a.t - b.t); arr.splice(20);
+  store.set('lb', LB);
+  return t < best;
+}
+let lbTrack = 'livada';
+function renderLb() {
+  $('lbTabs').innerHTML = ['livada', 'suma'].map(k => `<button class="opt" style="padding:8px 14px" data-lb="${k}" aria-pressed="${k === lbTrack}"><b>${TRACKS[k].name}</b></button>`).join('');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const arr = (LB[lbTrack] || []).slice(0, 10);
+  $('lbRows').innerHTML = arr.length ? arr.map((e, i) => `<tr><td>${i + 1}</td><td>${esc(e.n)}</td><td style="text-align:right;font-variant-numeric:tabular-nums">${fmt(e.t)}</td><td>${esc(String(e.m).toUpperCase())}</td><td class="hideS">${esc(e.d)}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="small">Još nema vremena na ovoj stazi — odleti prvi krug.</td></tr>';
+}
+$('lbTabs').addEventListener('click', e => { const b = e.target.closest('[data-lb]'); if (b) { lbTrack = b.dataset.lb; renderLb(); } });
+$('bLbClr').onclick = () => { LB[lbTrack] = []; store.set('lb', LB); renderLb(); };
+
+/* ---------- menus & settings ---------- */
+let open = 'ovMenu';
+function openOv(id) {
+  document.querySelectorAll('.ov').forEach(o => o.classList.toggle('on', o.id === id));
+  open = id; paused = !!id;
+  if (id === 'ovLb') { lbTrack = S.track === 'suma' ? 'suma' : 'livada'; renderLb(); }
+  if (id === 'ovSet') fillSet();
+  if (!id) renderer.domElement.focus && renderer.domElement.focus();
+}
+document.querySelectorAll('#modeOpts .opt').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+function setTrack(t) { S.track = t; saveS(); $('tTrack').textContent = TRACKS[t].name; document.querySelectorAll('#trackOpts .opt').forEach(b => b.setAttribute('aria-pressed', b.dataset.track === t)); resetFlight(); }
+document.querySelectorAll('#trackOpts .opt').forEach(b => b.onclick = () => setTrack(b.dataset.track));
+$('bGo').onclick = () => { resetFlight(); openOv(null); };
+$('bSet').onclick = () => openOv('ovSet'); $('padFix').onclick = () => openOv('ovHelp');
+try { if (window.top !== window.self && !/basaofficial\.github\.io$/.test(location.hostname)) $('fullLink').hidden = false; } catch (e) { $('fullLink').hidden = false; } $('bLb').onclick = () => openOv('ovLb'); $('bHelp').onclick = () => openOv('ovHelp');
+$('bSetOk').onclick = $('bLbOk').onclick = $('bHelpOk').onclick = () => openOv('ovMenu');
+$('bMenu').onclick = () => openOv('ovMenu'); $('bReset').onclick = () => resetFlight();
+function toggleCam() { camMode = camMode === 'fpv' ? 'chase' : 'fpv'; }
+$('bCam').onclick = toggleCam;
+
+const RNG = [['sRate', 'rate', v => v + '°/s'], ['sExpo', 'expo', v => (+v).toFixed(2)], ['sTilt', 'tilt', v => v + '°'], ['sCam', 'cam', v => v + '°'], ['sFov', 'fov', v => v + '°'], ['sDead', 'dead', v => Math.round(v * 100) + '%']];
+const CH = [['thr', 'Gas', 'gore'], ['yaw', 'Okret (yaw)', 'desno'], ['pitch', 'Naprijed/nazad', 'naprijed'], ['roll', 'Lijevo/desno', 'desno']];
+let detecting = null, calib = null;
+function fillSet() {
+  $('sName').value = S.name; $('sCenter').checked = S.center;
+  for (const [id, k, f] of RNG) { $(id).value = S[k]; $('o' + id.slice(1)).textContent = f(S[k]); }
+  $('chRows').innerHTML = CH.map(([k, n]) => `<tr><td>${n}</td><td><select id="ax_${k}" aria-label="Os za ${n}">${[0,1,2,3,4,5,6,7].map(i => `<option value="${i}"${S.map[k].a === i ? ' selected' : ''}>Os ${i}</option>`).join('')}</select></td><td><input type="checkbox" id="inv_${k}" aria-label="Obrni ${n}"${S.map[k].inv ? ' checked' : ''} style="width:20px;height:20px;accent-color:#ff6a1a"></td><td class="hideS"><div class="bar"><i id="bar_${k}"></i></div></td><td><button class="mini" data-det="${k}">Detektuj</button></td></tr>`).join('');
+  CH.forEach(([k]) => { $('ax_' + k).onchange = e => { S.map[k].a = +e.target.value; saveS(); }; $('inv_' + k).onchange = e => { S.map[k].inv = e.target.checked; saveS(); }; });
+}
+$('sName').oninput = e => { S.name = e.target.value.trim() || 'Pilot'; saveS(); };
+$('sCenter').onchange = e => { S.center = e.target.checked; saveS(); };
+for (const [id, k, f] of RNG) $(id).oninput = e => { S[k] = +e.target.value; $('o' + id.slice(1)).textContent = f(S[k]); saveS(); };
+$('chRows').addEventListener('click', e => {
+  const b = e.target.closest('[data-det]'); if (!b) return;
+  const p = getPad(); if (!p) { $('detMsg').textContent = 'Nema kontrolera — prvo pomjeri palicu da ga browser vidi.'; return; }
+  const ch = CH.find(c => c[0] === b.dataset.det);
+  detecting = { ch: ch[0], base: p.axes.slice(), best: { i: -1, d: 0 }, t: 3 };
+  $('detMsg').textContent = `Pomjeri palicu za „${ch[1]}“ do kraja: ${ch[2]}… (3 s)`;
+});
+$('bCal').onclick = () => {
+  if (!getPad()) { $('detMsg').textContent = 'Nema kontrolera — prvo pomjeri palicu da ga browser vidi.'; return; }
+  const p = getPad(); calib = {}; p.axes.forEach((v, i) => calib[i] = { min: v, max: v, c: v }); calib.t = 6;
+  $('detMsg').textContent = 'Pusti palice na sredinu, pa ih vrti u krug do krajeva… (6 s)';
+};
+$('bDef').onclick = () => { S.map = JSON.parse(JSON.stringify(DEF.map)); S.cal = {}; S.center = DEF.center; for (const [, k] of RNG) S[k] = DEF[k]; saveS(); fillSet(); $('detMsg').textContent = 'Vraćeno na zadano (Xbox raspored).'; };
+function settingsTick(dt) {
+  const p = getPad();
+  if (detecting && p) {
+    p.axes.forEach((v, i) => { const d = v - detecting.base[i]; if (Math.abs(d) > Math.abs(detecting.best.d)) detecting.best = { i, d }; });
+    detecting.t -= dt;
+    if (detecting.t <= 0) {
+      const { i, d } = detecting.best;
+      if (i >= 0 && Math.abs(d) > 0.3) { S.map[detecting.ch] = { a: i, inv: d < 0 }; saveS(); fillSet(); $('detMsg').textContent = `Gotovo: os ${i}${d < 0 ? ' (obrnuta)' : ''}.`; }
+      else $('detMsg').textContent = 'Nisam vidio pomak — pokušaj ponovo i pomjeri palicu do kraja.';
+      detecting = null;
+    }
+  }
+  if (calib && calib.t !== undefined) {
+    calib.t -= dt;
+    if (calib.t <= 0) {
+      const out = {}; let ok = 0;
+      for (const i in calib) if (i !== 't') { const c = calib[i]; if (c.max - c.min > 0.5) { out[i] = c; ok++; } }
+      S.cal = out; saveS(); calib = null; $('detMsg').textContent = ok ? `Kalibrisano ${ok} osa.` : 'Nisam vidio pomak — pokušaj ponovo.';
+    }
+  }
+  if (open !== 'ovSet') return;
+  if (p) {
+    $('axes').innerHTML = p.axes.map((v, i) => `<div>Os ${i}: ${v.toFixed(2)}<div class="bar"><i style="left:${Math.min(50, 50 + v * 50)}%;width:${Math.abs(v) * 50}%"></i></div></div>`).join('') + `<div>Dugmad: ${p.buttons.map((b, i) => b.pressed ? i : null).filter(x => x !== null).join(', ') || '—'}</div>`;
+    for (const [k] of CH) { const m = S.map[k], el = $('bar_' + k); if (!el || m.a >= p.axes.length) continue; let v = clamp(normAxis(m.a, p.axes[m.a]), -1, 1); if (m.inv) v = -v; el.style.left = Math.min(50, 50 + v * 50) + '%'; el.style.width = Math.abs(v) * 50 + '%'; }
+  }
+}
+
+/* ---------- HUD ---------- */
+let msgT = 0;
+function showMsg(h, ms) { const m = $('msg'); m.innerHTML = h; m.style.display = h ? 'block' : 'none'; msgT = ms ? ms / 1000 : 0; }
+const tmpV = new THREE.Vector3();
+function hud(inp, dt) {
+  const v = st.v, sp = Math.hypot(v[0], v[1], v[2]);
+  $('vSpd').textContent = Math.round(sp * 3.6);
+  $('vAlt').textContent = Math.max(0, st.p[1] - hgt(START[0], START[1])).toFixed(0);
+  $('vThr').textContent = Math.round(st.thr * 100);
+  const mon = (id, x, y) => { const i = $(id).firstElementChild; i.style.left = 50 + x * 42 + '%'; i.style.top = 50 - y * 42 + '%'; };
+  mon('monL', inp.yaw, inp.thr); mon('monR', inp.roll, inp.pitch);
+  if (msgT > 0) { msgT -= dt; if (msgT <= 0) showMsg(''); }
+  const ar = $('arrow'), gd = $('gDist');
+  if (S.track === 'free' || !race) { $('tTime').textContent = 'Slobodan let'; $('tSub').textContent = 'R = restart · C = kamera'; ar.style.display = gd.style.display = 'none'; return; }
+  const G2 = GATES[S.track], g = G2[race.next], best = (LB[S.track] || [])[0];
+  $('tTime').textContent = race.started ? fmt((performance.now() - race.t0) / 1000) : fmt(0);
+  $('tSub').textContent = (race.started ? `Sljedeća kapija ${race.next + 1}/${G2.length}` : 'Sat kreće kroz kapiju 1') + (best ? ' · Najbolje ' + fmt(best.t) : '') + (race.last ? ' · Zadnji ' + fmt(race.last) : '');
+  tmpV.set(g.c[0], g.c[1], g.c[2]).project(camera);
+  const W = innerWidth, H = innerHeight, front = tmpV.z < 1;
+  const dist = Math.hypot(g.c[0] - st.p[0], g.c[1] - st.p[1], g.c[2] - st.p[2]);
+  if (front && Math.abs(tmpV.x) < 0.92 && Math.abs(tmpV.y) < 0.92) {
+    ar.style.display = 'none'; gd.style.display = 'block';
+    gd.style.left = (tmpV.x + 1) / 2 * W + 'px'; gd.style.top = (1 - tmpV.y) / 2 * H - 4 + 'px'; gd.textContent = Math.round(dist) + ' m';
+  } else {
+    gd.style.display = 'none'; ar.style.display = 'block';
+    let x = tmpV.x, y = tmpV.y; if (!front) { x = -x; y = -y; }
+    const a = Math.atan2(y, x), r = Math.min(W, H) * 0.38;
+    ar.style.left = W / 2 + Math.cos(a) * r + 'px'; ar.style.top = H / 2 - Math.sin(a) * r + 'px';
+    ar.style.transform = `rotate(${-a}rad)`;
+  }
+}
+
+/* ---------- camera ---------- */
+const chase = new THREE.Vector3(0, 5, 20);
+function placeCamera(dt, t) {
+  if (paused) {
+    const a = t * 0.06; camera.position.set(-40 + Math.cos(a) * 110, 38, -30 + Math.sin(a) * 110); camera.lookAt(-35, 6, -30);
+    drone.position.set(st.p[0], st.p[1] + 0.05, st.p[2]); drone.visible = true; return;
+  }
+  const q = st.q;
+  drone.position.set(st.p[0], st.p[1] + 0.05, st.p[2]); drone.quaternion.set(q[1], q[2], q[3], q[0]);
+  spin += dt * (20 + st.thr * 120); props.forEach((pr, i) => pr.rotation.y = spin * (i % 2 ? 1 : -1));
+  if (camMode === 'fpv') {
+    drone.visible = false;
+    const cq = S.mode === 'dji' ? qeuler(st.yaw, -0.08, 0) : qmul(q, qaxis(1, 0, 0, S.cam * Math.PI / 180));
+    const o = rot(q, [0, 0.04, -0.12]);
+    camera.position.set(st.p[0] + o[0], st.p[1] + 0.05 + o[1], st.p[2] + o[2]);
+    camera.quaternion.set(cq[1], cq[2], cq[3], cq[0]);
+  } else {
+    drone.visible = true;
+    const f = rot(q, [0, 0, -1]), yaw = Math.atan2(-f[0], -f[2]);
+    const tx = st.p[0] + Math.sin(yaw) * 3.8, tz = st.p[2] + Math.cos(yaw) * 3.8, ty = Math.max(st.p[1] + 1.3, hgt(tx, tz) + 0.6);
+    chase.lerp(tmpV.set(tx, ty, tz), Math.min(1, dt * 6));
+    camera.position.copy(chase); camera.lookAt(st.p[0], st.p[1] + 0.3, st.p[2]);
+  }
+}
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+  const hf = S.fov * Math.PI / 180; camera.fov = Math.min(115, 2 * Math.atan(Math.tan(hf / 2) / camera.aspect) * 180 / Math.PI);
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+/* ---------- loop ---------- */
+let last = performance.now(), acc = 0, fovSeen = S.fov;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const inp = readInput(dt);
+  settingsTick(dt);
+  if (S.fov !== fovSeen) { fovSeen = S.fov; resize(); }
+  if (!paused) { acc += dt; while (acc >= 1 / 120) { step(1 / 120, inp); acc -= 1 / 120; } } else acc = 0;
+  placeCamera(dt, now / 1000);
+  hud(inp, dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+setMode(S.mode); setTrack(S.track); resize(); updPadPill();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

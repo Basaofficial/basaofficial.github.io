@@ -1,6 +1,6 @@
 /* bashlab service worker – sajt radi i offline. Samo za glavnu stranicu (ne dira igre/fit/armory). */
-const V = 'bashlab-v48';
-const CORE = ['./', 'index.html', 'assets/site.css?v=12', 'assets/apple.css?v=1', 'assets/site.js?v=27', 'assets/apple.js?v=1', 'assets/vendor/gsap/gsap.min.js?v=3151', 'assets/vendor/gsap/ScrollTrigger.min.js?v=3151', 'assets/vendor/gsap/SplitText.min.js?v=3151', 'assets/js/smooth.js?v=1', 'assets/projects.js?v=23', 'manifest.webmanifest',
+const V = 'bashlab-v49';
+const CORE = ['./', 'index.html', 'assets/site.css?v=12', 'assets/apple.css?v=1', 'assets/site.js?v=27', 'assets/apple.js?v=1', 'assets/vendor/gsap/gsap.min.js?v=3151', 'assets/vendor/gsap/ScrollTrigger.min.js?v=3151', 'assets/vendor/gsap/SplitText.min.js?v=3151', 'assets/js/smooth.js?v=1', 'assets/projects.js?v=24', 'manifest.webmanifest',
   'assets/icons/icon-192.png', 'assets/shots/armory-1.webp'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
