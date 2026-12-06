@@ -178,7 +178,7 @@ header{background:rgba(0,0,0,.72)!important;-webkit-backdrop-filter:var(--blur);
 
 /* ---------- footer, paleta, ostalo ---------- */
 .foot,.foot-b{color:var(--t3)}
-.foot h4{font-family:var(--sans);text-transform:none;letter-spacing:0;color:var(--t);font-size:.875rem}
+.foot h2{font-family:var(--sans);text-transform:none;letter-spacing:0;color:var(--t);font-size:.875rem}
 .foot a:hover{color:var(--t)}
 #pal{background:rgba(28,28,30,.96)!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:1.25rem!important}
 #pal .top span{color:var(--t3)}

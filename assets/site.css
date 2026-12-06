@@ -333,7 +333,7 @@ header.open .menu i::after{top:0;transform:rotate(-45deg)}
 /* ================= footer ================= */
 footer{border-top:1px solid var(--gb);background:rgba(3,5,7,.6);margin-top:var(--sec)}
 .foot{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr));gap:2rem;padding-block:3.5rem 2.5rem}
-.foot h4{font-family:var(--mono);font-size:.6875rem;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);font-weight:500;margin-bottom:.875rem}
+.foot h2{font-family:var(--mono);font-size:.6875rem;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);font-weight:500;margin-bottom:.875rem}
 .foot ul{list-style:none;display:grid;gap:.5rem}
 .foot li a,.foot li button{font-size:var(--fs-sm);color:var(--t2);background:none;border:0;cursor:pointer;padding:0;transition:color .2s}
 .foot li a:hover,.foot li button:hover{color:var(--g)}

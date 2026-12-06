@@ -272,11 +272,11 @@ function actions(p, small){
 }
 function tileHtml(p, i){
   const x = pt(p), soon = p.status === 'soon';
-  return `<article class="tile rv" data-id="${p.id}" tabindex="0" role="link" aria-label="${esc(p.name)}" style="--i:${i % 8};--c1:${p.c[0]};--c2:${p.c[1]}">
+  return `<div class="tile rv" data-id="${p.id}" tabindex="0" role="link" aria-label="${esc(p.name)}" style="--i:${i % 8};--c1:${p.c[0]};--c2:${p.c[1]}">
     <div class="tile-top">${appIc(p)}<div class="tt"><h3${p.featured ? '' : ` style="view-transition-name:title-${p.id}"`}>${esc(p.name)}</h3><div class="tsub">${esc(x.sub)}</div></div>${soon ? `<span class="badge soon">beta</span>` : p.isNew ? `<span class="badge new">${t('newL')}</span>` : ''}</div>
     <p>${esc(x.short)}</p>
     <div class="tile-bot"><span class="tcat">${esc(catName(p))}${p.apk ? ' · APK' : p.exe ? ' · Windows' : ''}</span>${mainAct(p)}</div>
-  </article>`;
+  </div>`;
 }
 function groupHtml(key, list, sub){
   if (!list.length) return '';
@@ -324,7 +324,7 @@ function homeHtml(){
   <section class="sec" id="projekti"><div class="container">
     <div class="sh rv"><div><span class="eyebrow">${t('heroEy')}</span><h2><span class="mk"><span>${t('projects')}</span></span></h2><p>${esc(t('projSub'))}</p></div>
       <div class="tabs" role="tablist" aria-label="${t('projects')}"><i class="ind" aria-hidden="true"></i>${tabs.map((x, i) => `<button type="button" role="tab" data-f="${x[0]}" aria-selected="${i === 0}" class="${i === 0 ? 'on' : ''}">${esc(x[1])}<span>${x[2]}</span></button>`).join('')}</div></div>
-    <article class="feat rv" data-id="${f.id}" data-grp-f="${f.group}" tabindex="0" role="link" aria-label="${esc(f.name)}" style="--c1:${f.c[0]};--c2:${f.c[1]}">
+    <div class="feat rv" data-id="${f.id}" data-grp-f="${f.group}" tabindex="0" role="link" aria-label="${esc(f.name)}" style="--c1:${f.c[0]};--c2:${f.c[1]}">
       <div class="feat-txt">
         <span class="eyebrow">${f.isNew ? '✨ ' + t('newL') : t('featured')} · <span data-ver="${f.id}">live</span></span>
         <h3 style="view-transition-name:title-${f.id}">${esc(f.name)}</h3>
@@ -334,7 +334,7 @@ function homeHtml(){
         <div class="cta">${actions(f, true)}</div>
       </div>
       <div class="feat-shots" data-loop>${f.shots.slice(0, 2).map((s, i) => `<img src="${esc(shotSrc(s))}" alt="${esc(f.name)}" width="600" height="1298" ${i === 0 ? `style="view-transition-name:shot-${f.id}"` : ''} loading="lazy">`).join('')}</div>
-    </article>
+    </div>
     ${groupHtml('games', games, t('gamesSub'))}
     ${groupHtml('apps', apps, t('appsSub'))}
     ${groupHtml('soonH', soon, t('soonSub'))}
@@ -409,8 +409,8 @@ function footHtml(){
     <div class="foot">
       <div class="about-f"><a href="#/" class="logo" aria-label="bashlab"><svg class="lg" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="15"/><path d="M29 20v9L19.5 46.5Q17.6 52 23 52H41Q46.4 52 44.5 46.5L35 29v-9M26.5 20H37.5"/><path class="g" d="M25.5 39.5l4 3-4 3M31 45.3h7"/></svg><span>bashlab</span></a><p>${esc(t('footTag'))}</p>
         <button class="btn install${deferredInstall ? ' on' : ''}" id="inst" type="button">${t('installApp')}</button></div>
-      <div><h4>${t('projects')}</h4><ul>${live.map(p => `<li><a href="#/p/${p.id}">${esc(p.name)}</a></li>`).join('')}</ul></div>
-      <div><h4>${t('footLinks')}</h4><ul>
+      <div><h2>${t('projects')}</h2><ul>${live.map(p => `<li><a href="#/p/${p.id}">${esc(p.name)}</a></li>`).join('')}</ul></div>
+      <div><h2>${t('footLinks')}</h2><ul>
         <li><a href="ponuda/">${t('bizEy')}</a></li>
         <li><a href="#/kontakt" data-go="kontakt">${t('contact')}</a></li>
         <li><a href="https://instagram.com/basa.gtm" target="_blank" rel="noopener">Instagram</a></li>
@@ -602,7 +602,13 @@ addEventListener('hashchange', () => {
 function openProject(id){ lastHomeScroll = scrollY; location.hash = '#/p/' + id; }
 
 /* ---------------- punjenje podacima ---------------- */
+// GitHub pozivi (~20 zahtjeva) tek kad je stranica učitana i mirna
+const whenIdle = () => new Promise(res => {
+  const go = () => (window.requestIdleCallback ? requestIdleCallback(() => res(), { timeout: 2500 }) : setTimeout(res, 300));
+  if (document.readyState === 'complete') go(); else addEventListener('load', () => setTimeout(go, 400), { once: true });
+});
 async function fillHome(){
+  await whenIdle();
   P.forEach(async p => {
     fillExe(p);
     const d = await info(p);
@@ -869,15 +875,17 @@ $$('[data-i]').forEach(n => n.textContent = t(n.dataset.i));
 $('#palq').placeholder = t('palPh');
 /* ---------------- sadržaj: keš → svježe s GitHub Pagesa → crtaj ---------------- */
 const DKEY = 'bl_data';
-try { const c = JSON.parse(localStorage.getItem(DKEY) || 'null'); if (c) applyData(c); } catch(e){}
+let DATA_CACHED = false;
+try { const c = JSON.parse(localStorage.getItem(DKEY) || 'null'); if (c) { applyData(c); DATA_CACHED = true; } } catch(e){}
 async function fetchData(){
+  if (window.__sj) { const pre = window.__sj; window.__sj = null; return pre; }   // već krenulo iz <head>
   const r = await fetch('data/site.json?t=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) throw new Error(r.status);
   return r.json();
 }
 function done(){ onScroll(); loop(); if (window.__ldr) window.__ldr(); }
 const first = fetchData().then(d => { if ((d.v || 0) < (DATA.v || 0)) return false; const changed = (d.v || 0) !== (DATA.v || 0); applyData(d); try { localStorage.setItem(DKEY, JSON.stringify(d)); } catch(e){} return changed; }).catch(() => false);
-Promise.race([first, new Promise(r => setTimeout(() => r('late'), 1800))]).then(res => {
+Promise.race([first, new Promise(r => setTimeout(() => r('late'), DATA_CACHED ? 0 : 400))]).then(res => {
   render(false); done();
   if (res === 'late') first.then(ch => { if (ch) { rerender(); liveCheck(); } });
 });

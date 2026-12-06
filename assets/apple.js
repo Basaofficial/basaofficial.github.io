@@ -21,19 +21,30 @@
     tl.from('.ah-logo', { scale: .6, opacity: 0, duration: 1.1, ease: 'expo.out' }, 0)
       .from('.ah-ey', { opacity: 0, y: 14, duration: .7 }, .15);
     if (chars) tl.from(chars, { yPercent: 110, duration: 1.1, ease: 'expo.out', stagger: .04 }, .2);
-    tl.from('.ah-sub', { opacity: 0, y: 26, duration: .9 }, .6)
-      .from('.ah-lead', { opacity: 0, y: 20, duration: .8 }, .72)
-      .from('.ahero .cta > *', { opacity: 0, y: 16, stagger: .1, duration: .7 }, .85)
-      .from('.ah-hint', { opacity: 0, duration: .6 }, 1.2);
+    tl.from('.ah-sub', { opacity: 0, y: 26, duration: .8 }, .25)
+      .from('.ah-lead', { opacity: 0, y: 20, duration: .7 }, .3)
+      .from('.ahero .cta > *', { opacity: 0, y: 16, stagger: .1, duration: .7 }, .5)
+      .from('.ah-hint', { opacity: 0, duration: .6 }, .9);
   }
 
+  // riječi koje se pale: dijeli se tek kad je tekst blizu ekrana (manje posla pri učitavanju,
+  // a dok ga ne skrolaš tekst je normalno čitljiv). aria:'none' → bez aria-label na <p>.
+  let ios = [];
   function words(sel, start, end){
     const el = $(sel); if (!el || !Split) return;
-    const sp = Split.create(el, { type: 'words' }); splits.push(sp);
-    G.fromTo(sp.words, { opacity: .16 }, { opacity: 1, stagger: .1, ease: 'none', scrollTrigger: { trigger: el, start, end, scrub: true } });
+    const io = new IntersectionObserver(es => {
+      if (!es.some(e => e.isIntersecting)) return;
+      io.disconnect();
+      ctx && ctx.add(() => {
+        const sp = Split.create(el, { type: 'words', aria: 'none' }); splits.push(sp);
+        G.fromTo(sp.words, { opacity: .2 }, { opacity: 1, stagger: .1, ease: 'none', scrollTrigger: { trigger: el, start, end, scrub: true } });
+      });
+    }, { rootMargin: '0px 0px 35% 0px' });
+    io.observe(el); ios.push(io);
   }
 
   function setup(e){
+    ios.forEach(o => o.disconnect()); ios = [];
     if (ctx) ctx.revert();
     splits.forEach(s => { try { s.revert(); } catch(_){} }); splits = [];
     const r = (e && e.detail) || {};
