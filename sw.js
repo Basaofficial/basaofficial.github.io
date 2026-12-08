@@ -1,5 +1,5 @@
 /* bashlab service worker – sajt radi i offline. Samo za glavnu stranicu (ne dira igre/fit/armory). */
-const V = 'bashlab-v50';
+const V = 'bashlab-v51';
 const CORE = ['./', 'index.html', 'assets/site.css?v=13', 'assets/apple.css?v=2', 'assets/site.js?v=28', 'assets/apple.js?v=2', 'assets/vendor/gsap/gsap.min.js?v=3151', 'assets/vendor/gsap/ScrollTrigger.min.js?v=3151', 'assets/vendor/gsap/SplitText.min.js?v=3151', 'assets/js/smooth.js?v=1', 'assets/projects.js?v=24', 'manifest.webmanifest', 'assets/fonts/inter-home.woff', 'assets/fonts/jbmono-home.woff',
   'assets/icons/icon-192.png', 'assets/shots/armory-1.webp'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
@@ -9,7 +9,7 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const own = u.origin === location.origin;
   // podaplikacije, APK i statistika idu uvijek na mrežu
-  if (own && /^\/(igre|fit|bashtalk|armory|ne-ljuti-se|bash-electro|metar|zvucnik|deutsch|melisa|ponuda|spoj|tonal|tools|fpv)\//.test(u.pathname)) return;
+  if (own && /^\/(igre|fit|bashtalk|armory|ne-ljuti-se|bash-electro|metar|zvucnik|deutsch|melisa|ponuda|spoj|tonal|tools|fpv|racun)\//.test(u.pathname)) return;
   if (own && /^\/data\//.test(u.pathname)) return;
   if (/\.(apk|exe)$/i.test(u.pathname) || u.hostname.endsWith('goatcounter.com') || u.hostname === 'gc.zgo.at' || u.hostname === 'api.github.com') return;
   // stranica: prvo mreža (svježe), pa keš ako si offline
