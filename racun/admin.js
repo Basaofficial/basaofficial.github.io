@@ -33,6 +33,8 @@
 
   let users = [];
   let sessions = new Map(); // userId -> sesije (IP, uređaj), samo za admina
+  let emails = new Map();   // userId -> { email, confirmed, provider }, samo za admina
+  const mail = u => (emails.get(u.id) || {}).email || '';
   let online = new Set();
   let filterUser = null, searchVal = '';
   const edits = new Map();
@@ -45,7 +47,8 @@
     if (error) { toast(B.errText(error), true); return; }
     users = data;
     if (isAdmin) {
-      const { data: ss } = await sb.rpc('panel_sessions');
+      const [{ data: ss }, { data: em }] = await Promise.all([sb.rpc('panel_sessions'), sb.rpc('panel_emails')]);
+      emails = new Map((em || []).map(r => [r.user_id, r]));
       sessions = new Map();
       (ss || []).forEach(r => { if (!sessions.has(r.user_id)) sessions.set(r.user_id, []); sessions.get(r.user_id).push(r); });
     }
@@ -56,6 +59,14 @@
     const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '';
     const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '';
     return [br, os].filter(Boolean).join(' · ');
+  }
+  function emailLine(u) {
+    const e = emails.get(u.id);
+    if (!isAdmin || !e) return null;
+    return h('div', { class: 'mono', style: 'font-size:12px;margin-top:2px' },
+      h('a', { href: 'mailto:' + e.email, style: 'color:var(--t)' }, e.email),
+      ' ', h('span', { class: 'chip' + (e.confirmed ? ' on' : ''), title: e.confirmed ? 'E-mail potvrđen' : 'E-mail nije potvrđen' }, e.confirmed ? '✓' : 'nepotvrđen'),
+      e.provider && e.provider !== 'email' ? h('span', { class: 'chip', style: 'margin-left:4px' }, e.provider) : null);
   }
   function ipCell(u) {
     const list = sessions.get(u.id) || [];
@@ -139,6 +150,7 @@
         h('h2', {}, '// najnoviji korisnici'),
         h('ul', { class: 'mini' }, users.slice(0, 6).map(u => h('li', {},
           h('span', { class: 'dot' + (isOn(u) ? ' on' : '') }), h('b', {}, B.name(u)), h('span', { class: 'muted mono' }, '@' + u.username),
+          isAdmin && mail(u) ? h('span', { class: 'muted mono', style: 'font-size:12px' }, mail(u)) : null,
           roleChip(u.role), h('span', { class: 'muted' }, new Date(u.created_at).toLocaleDateString('bs-BA')))))));
   }
 
@@ -176,7 +188,8 @@
       h('td', {}, h('div', { class: 'row', style: 'gap:8px;flex-wrap:nowrap' },
         h('span', { class: 'dot' + (isOn(u) ? ' on' : '') }),
         h('div', {}, h('b', {}, B.name(u)), self ? h('span', { class: 'muted' }, ' (ti)') : null,
-          h('div', { class: 'muted mono', style: 'font-size:11.5px' }, '@' + u.username)))),
+          h('div', { class: 'muted mono', style: 'font-size:11.5px' }, '@' + u.username),
+          emailLine(u)))),
       h('td', { class: 'muted', title: B.dateTime(u.created_at) }, new Date(u.created_at).toLocaleDateString('bs-BA')),
       h('td', { class: 'muted', title: u.last_seen_at ? B.dateTime(u.last_seen_at) : '' }, isOn(u) ? h('span', { style: 'color:var(--g)' }, 'online') : B.ago(u.last_seen_at)),
       isAdmin ? h('td', {}, ipCell(u)) : null,
@@ -199,18 +212,22 @@
 
   async function renderUsers(reload) {
     if (reload || !users.length) await loadUsers();
-    const search = h('input', { class: 'inp', type: 'search', placeholder: 'Traži po imenu…', style: 'max-width:280px', 'aria-label': 'Traži korisnika', value: searchVal });
+    const search = h('input', { class: 'inp', type: 'search', placeholder: isAdmin ? 'Traži po imenu ili e-mailu…' : 'Traži po imenu…', style: 'max-width:280px', 'aria-label': 'Traži korisnika', value: searchVal });
     const tbody = h('tbody');
     const fill = () => {
       searchVal = search.value;
       const f = searchVal.trim().toLowerCase();
-      tbody.replaceChildren(...users.filter(u => !f || u.username.toLowerCase().includes(f) || (u.display_name || '').toLowerCase().includes(f)).map(userRow));
+      tbody.replaceChildren(...users.filter(u => !f || u.username.toLowerCase().includes(f) || (u.display_name || '').toLowerCase().includes(f) || mail(u).toLowerCase().includes(f)).map(userRow));
     };
     search.addEventListener('input', fill);
     fill();
     body.replaceChildren(
       head('Korisnici', `${users.length} registrovanih · ${users.filter(isOn).length} online`,
         edits.size ? h('span', { class: 'muted' }, `Nesačuvano: ${edits.size}`) : null,
+        isAdmin ? h('button', { class: 'btn sm', type: 'button', onclick: async () => {
+          const list = users.map(mail).filter(Boolean).join(', ');
+          try { await navigator.clipboard.writeText(list); toast('Kopirano ' + users.filter(mail).length + ' e-mail adresa.'); } catch (e) { prompt('E-mail adrese:', list); }
+        } }, 'Kopiraj sve e-mailove') : null,
         h('button', { class: 'btn sm', type: 'button', onclick: () => renderUsers(true) }, 'Osvježi')),
       h('section', { class: 'card' },
         search,
@@ -231,6 +248,7 @@
       h('div', { class: 'av' + (isOn(u) ? '' : ' off') }, (B.name(u)[0] || '?').toUpperCase(), h('i', { class: isOn(u) ? 'on' : '' })),
       h('div', { class: 'who' }, h('b', {}, B.name(u)), h('span', { class: 'muted mono' }, '@' + u.username),
         h('span', { class: 'muted', style: 'font-size:12px' }, isOn(u) ? 'online sada' : 'viđen ' + B.ago(u.last_seen_at)),
+        isAdmin && mail(u) ? h('span', { class: 'mono', style: 'font-size:12px' }, mail(u)) : null,
         isAdmin && sessions.get(u.id) ? h('span', { class: 'muted mono', style: 'font-size:11.5px' }, (sessions.get(u.id)[0].ip || '') + ' · ' + device(sessions.get(u.id)[0].user_agent)) : null),
       h('div', { class: 'row' }, roleChip(u.role), chatLink(u)));
     body.replaceChildren(
