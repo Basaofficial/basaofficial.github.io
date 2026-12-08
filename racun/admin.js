@@ -32,6 +32,7 @@
   let tab = (location.hash.slice(1) && TABS.find(t => t.id === location.hash.slice(1))) ? location.hash.slice(1) : TABS[0].id;
 
   let users = [];
+  let sessions = new Map(); // userId -> sesije (IP, uređaj), samo za admina
   let online = new Set();
   let filterUser = null, searchVal = '';
   const edits = new Map();
@@ -43,6 +44,27 @@
     const { data, error } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
     if (error) { toast(B.errText(error), true); return; }
     users = data;
+    if (isAdmin) {
+      const { data: ss } = await sb.rpc('panel_sessions');
+      sessions = new Map();
+      (ss || []).forEach(r => { if (!sessions.has(r.user_id)) sessions.set(r.user_id, []); sessions.get(r.user_id).push(r); });
+    }
+  }
+  // kratak opis uređaja iz user-agenta
+  function device(ua) {
+    if (!ua) return '';
+    const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '';
+    const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '';
+    return [br, os].filter(Boolean).join(' · ');
+  }
+  function ipCell(u) {
+    const list = sessions.get(u.id) || [];
+    if (!list.length) return h('span', { class: 'muted' }, '—');
+    const ips = [...new Set(list.map(x => x.ip).filter(Boolean))];
+    return h('div', { title: list.map(x => (x.ip || '?') + ' · ' + device(x.user_agent) + ' · ' + B.dateTime(x.last_active)).join('\n') },
+      h('span', { class: 'mono' }, ips[0] || '?'),
+      ips.length > 1 ? h('span', { class: 'muted' }, ' +' + (ips.length - 1)) : null,
+      h('div', { class: 'muted', style: 'font-size:11.5px' }, device(list[0].user_agent)));
   }
   const isOn = u => online.has(u.id) || B.isOnline(u);
   const roleChip = r => h('span', { class: 'chip role-' + r }, B.ROLES[r] || r);
@@ -157,6 +179,7 @@
           h('div', { class: 'muted mono', style: 'font-size:11.5px' }, '@' + u.username)))),
       h('td', { class: 'muted', title: B.dateTime(u.created_at) }, new Date(u.created_at).toLocaleDateString('bs-BA')),
       h('td', { class: 'muted', title: u.last_seen_at ? B.dateTime(u.last_seen_at) : '' }, isOn(u) ? h('span', { style: 'color:var(--g)' }, 'online') : B.ago(u.last_seen_at)),
+      isAdmin ? h('td', {}, ipCell(u)) : null,
       h('td', {}, lock ? roleChip(s.role) : h('select', { 'aria-label': 'Uloga', onchange: e => change(u, { role: e.target.value }) },
         Object.keys(B.ROLES).map(r => h('option', { value: r, selected: s.role === r }, B.ROLES[r])))),
       h('td', {},
@@ -192,7 +215,7 @@
       h('section', { class: 'card' },
         search,
         h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
-          h('thead', {}, h('tr', {}, ['Korisnik', 'Registrovan', 'Zadnji put', 'Uloga', 'Permisije', 'Ban', ''].map(t => h('th', {}, t)))),
+          h('thead', {}, h('tr', {}, ['Korisnik', 'Registrovan', 'Zadnji put', ...(isAdmin ? ['IP / uređaj'] : []), 'Uloga', 'Permisije', 'Ban', ''].map(t => h('th', {}, t)))),
           tbody)),
         h('p', { class: 'muted', style: 'margin-top:12px;font-size:12px' },
           isAdmin ? 'Uloge: Admin može sve · Dev vidi panel, aktivnost i mijenja postavke · Announcer objavljuje obavještenja. Bez permisije „chat“ korisnik ne može slati poruke.'
@@ -207,7 +230,8 @@
     const card = u => h('div', { class: 'ucard card' },
       h('div', { class: 'av' + (isOn(u) ? '' : ' off') }, (B.name(u)[0] || '?').toUpperCase(), h('i', { class: isOn(u) ? 'on' : '' })),
       h('div', { class: 'who' }, h('b', {}, B.name(u)), h('span', { class: 'muted mono' }, '@' + u.username),
-        h('span', { class: 'muted', style: 'font-size:12px' }, isOn(u) ? 'online sada' : 'viđen ' + B.ago(u.last_seen_at))),
+        h('span', { class: 'muted', style: 'font-size:12px' }, isOn(u) ? 'online sada' : 'viđen ' + B.ago(u.last_seen_at)),
+        isAdmin && sessions.get(u.id) ? h('span', { class: 'muted mono', style: 'font-size:11.5px' }, (sessions.get(u.id)[0].ip || '') + ' · ' + device(sessions.get(u.id)[0].user_agent)) : null),
       h('div', { class: 'row' }, roleChip(u.role), chatLink(u)));
     body.replaceChildren(
       head('Online', 'Uživo: ko je trenutno na bilo kojoj stranici sajta'),

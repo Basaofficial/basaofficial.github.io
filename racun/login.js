@@ -60,7 +60,7 @@
         h('label', {}, 'Lozinka', h('input', { name: 'password', type: 'password', autocomplete: 'new-password', required: true, minlength: 8 }), h('small', {}, 'Najmanje 8 znakova')),
         h('details', { class: 'priv' },
           h('summary', {}, 'Šta se čuva o meni?'),
-          h('p', {}, 'Nalog koristi Supabase (Supabase Inc., serveri AWS). Čuvaju se e-mail, lozinka (samo kao hash), korisničko ime, ime za prikaz, uloga i permisije, datum registracije i zadnja aktivnost. Privatne poruke vide samo pošiljalac i primalac. Dok si prijavljen, bilježi se koje stranice ovog sajta otvaraš; to vidi samo admin, radi zaštite od zloupotrebe. Korisničko ime i „zadnji put online“ vide svi prijavljeni. Brisanje naloga možeš zatražiti od admina.')),
+          h('p', {}, 'Nalog koristi Supabase (Supabase Inc., serveri AWS). Čuvaju se e-mail, lozinka (samo kao hash), korisničko ime, ime za prikaz, uloga i permisije, datum registracije, zadnja aktivnost te IP adresa i uređaj prijave. Privatne poruke vide samo pošiljalac i primalac. Dok si prijavljen, bilježi se koje stranice ovog sajta otvaraš; to i IP adrese vidi samo admin, radi zaštite od zloupotrebe. Korisničko ime i „zadnji put online“ vide svi prijavljeni. Brisanje naloga možeš zatražiti od admina.')),
         h('label', { style: 'flex-direction:row;gap:8px;align-items:flex-start;font-weight:400' },
           h('input', { name: 'ok', type: 'checkbox', required: true, style: 'width:auto;margin-top:3px' }),
           h('span', {}, 'Razumijem kako se moji podaci čuvaju.')),
@@ -170,7 +170,7 @@
     const m = await B.me();
     B.nav(navEl, m && m.profile ? m : null, 'racun');
     if (recovering && m) return renderReset();
-    if (!m) return renderAuth(q.get('mode') === 'register' ? 'register' : 'login');
+    if (!m) return renderAuth(['register', 'forgot'].includes(q.get('mode')) ? q.get('mode') : 'login');
     if (next && m.profile && !recovering) { location.href = next; return; }
     renderAccount(m);
     B.track(m);

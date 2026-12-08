@@ -38,9 +38,8 @@ a{color:inherit;text-decoration:none}
 .fab{position:fixed;right:20px;bottom:20px;display:flex;align-items:center;gap:10px;padding:6px 18px 6px 6px;border-radius:999px;
   transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
 .fab:hover{transform:translateY(-2px);box-shadow:0 28px 60px -22px rgba(0,0,0,.85),0 0 0 4px rgba(255,255,255,.04),inset 0 1px 0 rgba(255,255,255,.18)}
-.fab .ic{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;
-  background:radial-gradient(circle at 30% 110%,#ffb04a 0%,#ff4fa3 38%,#8a5cff 70%,#1aa3ff 100%);box-shadow:0 6px 18px -6px rgba(138,92,255,.8)}
-.fab .ic svg{width:24px;height:24px}
+.fab .ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;flex:none;background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -6px 14px rgba(124,255,1,.12),0 8px 22px -8px rgba(124,255,1,.55);}
+.fab .ic svg{width:28px;height:28px;filter:drop-shadow(0 0 6px rgba(124,255,1,.35))}
 .fab .lbl{font-weight:600;font-size:14.5px;letter-spacing:.1px;white-space:nowrap}
 .fab .bd,.uitem .bd{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#ff3b5c;color:#fff;font:700 11px/20px ui-monospace,monospace;text-align:center}
 .fab .bd{position:absolute;top:-4px;left:34px;box-shadow:0 0 0 2px rgba(10,12,15,.8)}
@@ -86,9 +85,30 @@ a{color:inherit;text-decoration:none}
 .btn:hover{border-color:rgba(255,255,255,.34)}
 .btn.pri{color:var(--g);border-color:rgba(124,255,1,.45);background:linear-gradient(180deg,rgba(124,255,1,.12),rgba(124,255,1,.03))}
 .guest{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;gap:16px}
-.guest .big{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 30% 110%,#ffb04a 0%,#ff4fa3 38%,#8a5cff 70%,#1aa3ff 100%)}
-.guest .big svg{width:34px;height:34px}
+.guest .big{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -6px 14px rgba(124,255,1,.12),0 8px 22px -8px rgba(124,255,1,.55)}
+.guest .big svg{width:40px;height:40px}
 .guest p{color:var(--t2);max-width:260px}
+.auth{flex:1;overflow-y:auto;padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.auth .hello{display:flex;align-items:center;gap:12px;margin-bottom:2px}
+.auth .hello .big{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;flex:none;background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -6px 14px rgba(124,255,1,.12),0 8px 22px -8px rgba(124,255,1,.55)}
+.auth .hello .big svg{width:30px;height:30px}
+.auth .hello p{color:var(--t2);font-size:13px}
+.auth label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--t2)}
+.auth input[type=text],.auth input[type=email],.auth input[type=password]{padding:10px 12px;border-radius:12px;border:1px solid var(--gb);background:rgba(0,0,0,.25);color:var(--t);font:inherit;font-weight:400;outline:none}
+.auth input:focus{border-color:rgba(124,255,1,.5)}
+.auth small{color:var(--t3);font-weight:400;font-size:11px}
+.auth .chk{flex-direction:row;align-items:flex-start;gap:8px;font-weight:400;font-size:12px}
+.auth details{font-size:12px;color:var(--t2);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:6px 10px}
+.auth details p{margin-top:4px;line-height:1.45}
+.auth summary{cursor:pointer;font-weight:600}
+.auth .btn{flex:none;width:100%}
+.auth .gbtn{background:rgba(255,255,255,.92);color:#1f1f1f;border-color:#fff}
+.auth .gicon{width:16px;height:16px}
+.auth .or{display:flex;align-items:center;gap:8px;color:var(--t3);font-size:11px}
+.auth .or::before,.auth .or::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.12)}
+.auth .link{color:var(--g);font-size:12px;text-align:center;cursor:pointer}
+.auth .done{text-align:center;padding:24px 8px;color:var(--t2)}
+.auth .done b{display:block;color:var(--t);font-size:16px;margin-bottom:6px}
 .guest .row{display:flex;gap:8px;width:100%}
 
 /* razgovor */
@@ -100,7 +120,7 @@ a{color:inherit;text-decoration:none}
 .compose{display:flex;gap:8px;align-items:flex-end;padding:10px;border-top:1px solid rgba(255,255,255,.08)}
 .compose textarea{flex:1;resize:none;height:42px;max-height:120px;padding:10px 13px;border-radius:16px;border:1px solid var(--gb);background:rgba(0,0,0,.25);color:var(--t);font:inherit;outline:none}
 .compose textarea:focus{border-color:rgba(124,255,1,.5)}
-.send{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;background:radial-gradient(circle at 30% 110%,#ffb04a 0%,#ff4fa3 38%,#8a5cff 70%,#1aa3ff 100%)}
+.send{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;flex:none;color:#0b0f12;background:linear-gradient(160deg,#b8ff6a,#39ff88);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 20px -8px rgba(124,255,1,.7)}
 .send:disabled{opacity:.5}
 .send svg{width:18px;height:18px}
 .note{color:var(--t3);font-size:12px;text-align:center;padding:8px}
@@ -127,8 +147,8 @@ a{color:inherit;text-decoration:none}
 `;
 
   // ikonica: oblačić s talasom (u stilu messengera)
-  const ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.6c-5.3 0-9.4 3.9-9.4 9 0 2.7 1.1 5 2.9 6.6v3.2l3-1.6c1.1.3 2.3.5 3.5.5 5.3 0 9.4-3.9 9.4-9s-4.1-8.7-9.4-8.7z" fill="#fff"/><path d="M6.8 13.6l3.2-3.4 2.2 2 3.1-2.1-3.2 3.4-2.2-2z" fill="#8a5cff" stroke="#8a5cff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-  const SEND = '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M3.4 20.4l17.4-7.5c.8-.4.8-1.5 0-1.8L3.4 3.6c-.7-.3-1.4.3-1.2 1l1.9 6.4 8.4 1-8.4 1-1.9 6.4c-.2.7.5 1.3 1.2 1z"/></svg>';
+  const ICON = '<svg viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M29 18v10.5L18.6 46.3Q16.6 52 22.4 52H41.6Q47.4 52 45.4 46.3L35 28.5V18M26 18h12" stroke="#f5f5f7" stroke-width="3.4"/><path d="M22.6 41h18.8" stroke="rgba(124,255,1,.35)" stroke-width="7"/><path d="M25.5 39.5l4 3-4 3M31 45.3h7" stroke="#7cff01" stroke-width="3.4"/><circle cx="44" cy="14" r="3.2" fill="#7cff01"/><circle cx="50" cy="22" r="2" fill="rgba(124,255,1,.6)"/></svg>';
+  const SEND = '<svg viewBox="0 0 24 24" fill="#0b0f12" aria-hidden="true"><path d="M3.4 20.4l17.4-7.5c.8-.4.8-1.5 0-1.8L3.4 3.6c-.7-.3-1.4.3-1.2 1l1.9 6.4 8.4 1-8.4 1-1.9 6.4c-.2.7.5 1.3 1.2 1z"/></svg>';
   const X = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const BACK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   const GEAR = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
@@ -247,16 +267,69 @@ a{color:inherit;text-decoration:none}
       renderList();
     }
 
-    function renderGuest() {
+    let authMode = 'login', googleOn = false;
+    fetch(window.BASH_SUPABASE.url + '/auth/v1/settings', { headers: { apikey: window.BASH_SUPABASE.key } })
+      .then(r => r.ok ? r.json() : null).then(j => { googleOn = !!(j && j.external && j.external.google); }).catch(() => {});
+    const GLOGO = '<svg class="gicon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
+    const herePage = () => location.origin + location.pathname + location.search;
+
+    function renderGuest(doneMsg) {
       const big = h('div', { class: 'big' }); big.innerHTML = ICON;
-      const next = encodeURIComponent(location.pathname + location.search);
-      panel.replaceChildren(
-        header(settings.chat_title || 'Postavi upit', 'bashlab chat'),
-        h('div', { class: 'guest' }, big,
-          h('p', {}, settings.chat_guest_text || ''),
-          h('div', { class: 'row' },
-            h('a', { class: 'btn pri', href: B.RACUN + '?next=' + next }, 'Prijava'),
-            h('a', { class: 'btn', href: B.RACUN + '?mode=register' }, 'Registracija'))));
+      const box = h('div', { class: 'auth' });
+      const tabs = h('div', { class: 'seg', role: 'tablist', style: 'margin:0' },
+        [['login', 'Prijava'], ['register', 'Novi nalog']].map(([k, t]) =>
+          h('button', { type: 'button', role: 'tab', class: authMode === k ? 'on' : '', 'aria-selected': String(authMode === k), onclick: () => { authMode = k; renderGuest(); } }, t)));
+      if (doneMsg) {
+        box.append(h('div', { class: 'done' }, h('b', {}, 'Provjeri e-mail'), doneMsg));
+      } else {
+        box.append(h('div', { class: 'hello' }, big, h('p', {}, settings.chat_guest_text || '')), tabs);
+        if (googleOn) {
+          const g = h('button', { class: 'btn gbtn', type: 'button', onclick: async () => {
+            const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: herePage() } });
+            if (error) toast(B.errText(error), true);
+          } });
+          g.innerHTML = GLOGO; g.append(authMode === 'register' ? ' Napravi nalog preko Googlea' : ' Nastavi s Googleom');
+          box.append(g, h('div', { class: 'or' }, 'ili e-mailom'));
+        }
+        const f = h('form', { class: 'auth', style: 'padding:0;overflow:visible' });
+        const user = h('input', { type: 'text', name: 'username', autocomplete: 'username', required: true, minlength: 3, maxlength: 24, pattern: '[A-Za-z0-9_.]{3,24}' });
+        const email = h('input', { type: 'email', name: 'email', autocomplete: 'email', required: true });
+        const pass = h('input', { type: 'password', name: 'password', autocomplete: authMode === 'register' ? 'new-password' : 'current-password', required: true, minlength: authMode === 'register' ? 8 : null });
+        const submit = h('button', { class: 'btn pri', type: 'submit' }, authMode === 'register' ? 'Napravi nalog' : 'Prijavi se');
+        if (authMode === 'register') {
+          f.append(
+            h('label', {}, 'Korisničko ime', user, h('small', {}, '3–24 znaka: slova, brojevi, _ i tačka')),
+            h('label', {}, 'E-mail', email),
+            h('label', {}, 'Lozinka', pass, h('small', {}, 'Najmanje 8 znakova')),
+            h('details', {}, h('summary', {}, 'Šta se čuva o meni?'),
+              h('p', {}, 'Nalog koristi Supabase. Čuvaju se e-mail, lozinka (samo kao hash), korisničko ime, uloga, zadnja aktivnost, IP adresa i uređaj prijave te koje stranice sajta otvaraš dok si prijavljen. Privatne poruke vide samo pošiljalac i primalac. IP adrese i aktivnost vidi samo admin.')),
+            h('label', { class: 'chk' }, h('input', { type: 'checkbox', required: true }), h('span', {}, 'Razumijem kako se moji podaci čuvaju.')),
+            submit);
+        } else {
+          f.append(h('label', {}, 'E-mail', email), h('label', {}, 'Lozinka', pass), submit,
+            h('a', { class: 'link', href: B.RACUN + '?mode=forgot' }, 'Zaboravljena lozinka?'));
+        }
+        f.addEventListener('submit', async e => {
+          e.preventDefault();
+          submit.disabled = true;
+          let res;
+          if (authMode === 'register') {
+            res = await sb.auth.signUp({ email: email.value.trim(), password: pass.value,
+              options: { data: { username: user.value.trim() }, emailRedirectTo: herePage() } });
+          } else {
+            res = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pass.value });
+          }
+          submit.disabled = false;
+          if (res.error) return toast(B.errText(res.error), true);
+          if (authMode === 'register' && !res.data.session) {
+            renderGuest('Poslali smo link za potvrdu na ' + email.value.trim() + '. Klikni ga i vratićeš se ovdje, već prijavljen.');
+          }
+          // kad prijava uspije, onAuthStateChange ispod učita korisnike
+        });
+        box.append(f);
+      }
+      panel.replaceChildren(header(settings.chat_title || 'Postavi upit', 'bashlab chat'), box);
+      const first = box.querySelector('input'); if (first) setTimeout(() => first.focus(), 30);
     }
 
     function userItem(u) {
@@ -433,8 +506,25 @@ a{color:inherit;text-decoration:none}
     if (settings.chat_enabled === false && !staff) { fab.hidden = true; return; }
     // na stranici s punim chatom widget nije potreban
     if (/\/racun\/chat\.html$/.test(location.pathname)) fab.hidden = true;
-    if (!m) return;
+    let userStarted = false;
+    sb.auth.onAuthStateChange((ev) => {
+      if (ev === 'SIGNED_IN' && !userStarted) {
+        setTimeout(async () => {
+          const mm = await B.me();
+          if (!mm || !mm.profile || mm.profile.banned || userStarted) return;
+          m = mm;
+          await startUser();
+          toast('Dobro došao, ' + B.name(m.profile) + '!');
+          if (panel.hidden) toggle(); else render();
+        }, 0);
+      }
+      if (ev === 'SIGNED_OUT') { m = null; meId = null; render(); }
+    });
+    if (m) await startUser();
 
+    async function startUser() {
+    if (userStarted) return;
+    userStarted = true;
     meId = m.user.id;
     B.track(m);
     await Promise.all([loadUsers(), loadMeta()]);
@@ -477,6 +567,8 @@ a{color:inherit;text-decoration:none}
     const target = want && users.find(u => u.id === want);
     if (target) { toggle(); openConv(target); }
     window.BashChat = { open: id => { const u = users.find(x => x.id === id); if (panel.hidden) toggle(); if (u) openConv(u); } };
+    if (!panel.hidden) render();
+    }
   }
 
   const go = () => ('requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 2500 }) : setTimeout(start, 800));
