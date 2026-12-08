@@ -16,6 +16,20 @@
     if (ev === 'PASSWORD_RECOVERY') { recovering = true; renderReset(); }
   });
 
+  // ---------- Google prijava (dugme se vidi samo ako je Google uključen u Supabaseu) ----------
+  let googleOn = false, lastSocial = null;
+  const cfg = window.BASH_SUPABASE;
+  fetch(cfg.url + '/auth/v1/settings', { headers: { apikey: cfg.key } })
+    .then(r => r.ok ? r.json() : null)
+    .then(s => { googleOn = !!(s && s.external && s.external.google); if (lastSocial) lastSocial.hidden = !googleOn; })
+    .catch(() => {});
+
+  async function googleLogin() {
+    const back = here + (next ? '?next=' + encodeURIComponent(next) : '');
+    const { error } = await B.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back } });
+    if (error) toast(B.errText(error), true);
+  }
+
   function busy(form, on) {
     form.querySelectorAll('button, input').forEach(x => { x.disabled = on; });
   }
@@ -79,7 +93,12 @@
         toast('Ako nalog postoji, link je poslan na e-mail.');
       };
     }
-    view.replaceChildren(h('h1', {}, 'Račun'), h('p', { class: 'muted' }, 'Prijavi se da koristiš chat i ostale funkcije.'), tabs, form);
+    const social = mode === 'forgot' ? null : h('div', { class: 'social', hidden: !googleOn },
+      h('button', { class: 'btn gbtn', type: 'button', onclick: googleLogin },
+        h('span', { class: 'g', 'aria-hidden': 'true' }), mode === 'register' ? 'Registruj se preko Googlea' : 'Nastavi s Google nalogom'),
+      h('div', { class: 'or' }, h('span', {}, 'ili e-mailom')));
+    view.replaceChildren(h('h1', {}, 'Račun'), h('p', { class: 'muted' }, 'Prijavi se da koristiš chat i ostale funkcije.'), tabs, social, form);
+    lastSocial = social;
     const first = form.querySelector('input'); if (first) first.focus();
   }
 
