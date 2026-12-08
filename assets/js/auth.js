@@ -110,16 +110,30 @@
     if (!m.profile) { toast('Profil nije pronađen. Je li pokrenut supabase/setup.sql?', true); return null; }
     if (m.profile.banned) { toast('Tvoj nalog je blokiran.', true); return null; }
     if (opts && opts.admin && m.profile.role !== 'admin') return { ...m, denied: true };
+    if (opts && opts.roles && !hasRole(m.profile, opts.roles)) return { ...m, denied: true };
     return m;
   }
 
+  // uloge: user < announcer < dev < admin (admin može sve)
+  const ROLES = {
+    user: 'Korisnik',
+    announcer: 'Announcer',
+    dev: 'Dev',
+    admin: 'Admin'
+  };
+  const STAFF = ['announcer', 'dev', 'admin'];
+  const hasRole = (p, roles) => !!p && !p.banned && (p.role === 'admin' || roles.includes(p.role));
+  const isStaff = p => hasRole(p, STAFF);
+
   // ---------- praćenje aktivnosti (last_seen + posjećene stranice) ----------
-  let beatTimer = null;
+  let beatTimer = null, tracked = false;
   async function touch(uid) {
     await sb.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', uid);
   }
+  // jednom po učitavanju stranice, i kad je zovu i stranica i widget
   async function track(m) {
-    if (!sb || !m || !m.profile || m.profile.banned) return;
+    if (!sb || !m || !m.profile || m.profile.banned || tracked) return;
+    tracked = true;
     const uid = m.user.id;
     touch(uid);
     sb.from('page_views').insert({ path: (location.pathname + location.hash).slice(0, 300) }).then(() => {});
@@ -151,8 +165,8 @@
       h('a', { class: 'kbtn' + (active === 'racun' ? ' on' : ''), href: RACUN, title: 'Moj račun' }, '@' + m.profile.username),
       h('a', { class: 'kbtn' + (active === 'chat' ? ' on' : ''), href: RACUN + 'chat.html' }, 'Chat', chatBadge)
     );
-    if (m.profile.role === 'admin') {
-      el.append(h('a', { class: 'kbtn' + (active === 'admin' ? ' on' : ''), href: RACUN + 'admin.html' }, 'Admin'));
+    if (isStaff(m.profile)) {
+      el.append(h('a', { class: 'kbtn' + (active === 'admin' ? ' on' : ''), href: RACUN + 'admin.html' }, 'Panel'));
     }
     el.append(h('button', { class: 'kbtn', type: 'button', onclick: signOut }, 'Odjava'));
     unreadCount(m.user.id).then(n => { if (n) { chatBadge.textContent = n > 99 ? '99+' : n; chatBadge.hidden = false; } });
@@ -166,5 +180,24 @@
     );
   }
 
-  window.Bash = { sb, configured, PERMS, h, toast, ago, dateTime, isOnline, name, errText, me, can, safeNext, requireLogin, track, signOut, nav, notConfigured, RACUN };
+  // ko je online na sajtu (Realtime Presence) – jedan kanal po stranici, dijele ga widget i panel
+  let presCh = null, onlineSet = new Set();
+  const presSubs = new Set();
+  function presence(uid, username, cb) {
+    if (!sb || !uid) return;
+    if (cb) { presSubs.add(cb); cb(onlineSet); }
+    if (presCh) return;
+    presCh = sb.channel('site-online', { config: { presence: { key: uid } } });
+    presCh.on('presence', { event: 'sync' }, () => {
+      onlineSet = new Set(Object.keys(presCh.presenceState()));
+      presSubs.forEach(f => f(onlineSet));
+    }).subscribe(st => { if (st === 'SUBSCRIBED') presCh.track({ u: username }); });
+  }
+
+  // jedan zajednički upit za profil po učitavanju (stranica i widget ga dijele)
+  let mePromise = null;
+  const meOnce = () => (mePromise = mePromise || me());
+  if (sb) sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'USER_UPDATED') mePromise = null; });
+
+  window.Bash = { sb, configured, PERMS, ROLES, STAFF, hasRole, isStaff, h, toast, ago, dateTime, isOnline, name, errText, me, meOnce, presence, can, safeNext, requireLogin, track, signOut, nav, notConfigured, RACUN };
 })();
