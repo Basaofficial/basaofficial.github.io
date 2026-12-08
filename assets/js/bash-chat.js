@@ -387,6 +387,41 @@ a{color:inherit;text-decoration:none}
       }
     }
     fab.addEventListener('click', toggle);
+
+    // podigni dugme iznad donjih traka aplikacije (navigacija, polje za poruku…)
+    const ME_TAG = document.querySelector('script[src*="bash-chat.js"]');
+    const fixedBottom = ME_TAG && ME_TAG.dataset.bottom;
+    function liftAboveBars() {
+      let lift = 0;
+      if (fixedBottom) lift = +fixedBottom || 0;
+      else {
+        const vh = window.innerHeight, vw = window.innerWidth;
+        const probes = [[vw - 40, vh - 12], [vw - 120, vh - 12], [vw - 40, vh - 40], [vw / 2, vh - 8]];
+        for (const [x, y] of probes) {
+          for (const el of document.elementsFromPoint(x, y)) {
+            if (el === host || el === document.body || el === document.documentElement) continue;
+            let n = el;
+            while (n && n !== document.body) {
+              const cs = getComputedStyle(n);
+              if (cs.position === 'fixed' || cs.position === 'sticky') {
+                const r = n.getBoundingClientRect();
+                if (r.bottom >= vh - 2 && r.height < vh * 0.4 && r.width > 120) lift = Math.max(lift, vh - r.top);
+                break;
+              }
+              n = n.parentElement;
+            }
+          }
+        }
+      }
+      const base = window.innerWidth <= 560 ? 12 : 20;
+      fab.style.bottom = (base + lift) + 'px';
+      panel.style.bottom = (base + lift + 64) + 'px';
+      if (lift) panel.style.maxHeight = `calc(100vh - ${base + lift + 140}px)`;
+      anns.dataset.lift = lift;
+    }
+    liftAboveBars();
+    window.addEventListener('resize', liftAboveBars);
+    [800, 2500, 6000].forEach(t => setTimeout(liftAboveBars, t));
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) toggle(); });
 
     // ---------- start ----------
