@@ -1,8 +1,77 @@
 {
-  "v": 1796137247969,
+  "v": 1797025692459,
   "posts": [],
   "apps": [],
   "hidden": [],
-  "edits": {},
+  "edits": {
+    "deutsch": {
+      "f": {
+        "name": "Bash Deutsch",
+        "platform": "Web",
+        "group": "apps",
+        "cat": "edu",
+        "status": "live",
+        "icon": "book",
+        "c": [
+          "#58cc02",
+          "#1cb0f6"
+        ],
+        "web": "https://basaofficial.github.io/deutsch/",
+        "shots": [
+          "deutsch-1",
+          "deutsch-2",
+          "deutsch-3"
+        ],
+        "isNew": false,
+        "tags": [
+          "web"
+        ]
+      },
+      "t": {
+        "bs": {
+          "sub": "Njemački od A1 do B2",
+          "short": "Uči njemački kroz kratke lekcije.",
+          "long": "32 jedinice od A1 do B2 i trener vokabulara s cijelim A1 rječnikom: ukupno preko 1.000 riječi i 200 rečenica. Svaka lekcija ima zadatke: prevod, slušanje, slaganje rečenica, pisanje, spajanje parova i der/die/das.",
+          "feats": [
+            "A1, A2, B1 i B2",
+            "Probni ispiti po Goethe formatu",
+            "9 vrsta zadataka",
+            "Izgovor svake riječi i rečenice",
+            "Gramatika za svaku jedinicu",
+            "Trener vokabulara s ponavljanjem",
+            "Niz dana, XP i dnevni cilj"
+          ]
+        },
+        "de": {
+          "sub": "Deutsch von A1 bis B2",
+          "short": "Deutsch lernen in kurzen, spielerischen Lektionen.",
+          "long": "32 Einheiten von A1 bis B2 und ein Vokabeltrainer mit dem kompletten A1-Wortschatz: insgesamt über 1.000 Wörter und 200 Sätze. Jede Lektion hat Aufgaben: Übersetzen, Hören, Sätze bauen, Schreiben, Paare verbinden und der/die/das.",
+          "feats": [
+            "A1, A2, B1 und B2",
+            "Probeprüfungen im Goethe-Format",
+            "9 Aufgabentypen",
+            "Aussprache jedes Wortes und Satzes",
+            "Grammatik zu jeder Einheit",
+            "Vokabeltrainer mit Wiederholung",
+            "Serie, XP und Tagesziel"
+          ]
+        },
+        "en": {
+          "sub": "German from A1 to B2",
+          "short": "Learn German in short, game-like lessons.",
+          "long": "32 units from A1 to B2 plus a vocabulary trainer with the full A1 word list: over 1,000 words and 200 sentences in total. Every lesson has exercises: translating, listening, building sentences, typing, matching pairs and der/die/das.",
+          "feats": [
+            "A1, A2, B1 and B2",
+            "Mock exams in Goethe format",
+            "9 exercise types",
+            "Pronunciation of every word and sentence",
+            "Grammar for every unit",
+            "Spaced-repetition vocab trainer",
+            "Streak, XP and daily goal"
+          ]
+        }
+      }
+    }
+  },
   "liveClear": 1796137247969
 }
