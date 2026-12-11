@@ -13,8 +13,11 @@ Ekran telefona je potpuno crn (AMOLED), pa ne troši bateriju i ne smeta u mraku
 Bez aplikacije može i preko Chrome-a: otvori link koji piše u prozoru na PC-u.
 
 ## Olovka
-- lebdenje pomjera kursor, dodir je lijevi klik i povlačenje
-- dugme na olovci je desni klik, gumica srednji
+- **Pokazivač** (zadano): vučeš olovkom po ekranu i kursor ide za njom, tap je klik, dva tapa dupli klik
+- prevlačenje: tap pa vuci, ili drži olovku mirno pola sekunde pa vuci (pojavi se zeleni krug)
+- dugme na olovci + tap je desni klik
+- **Crtanje**: dodir olovkom drži lijevi klik (za Paint i slično)
+- radi i S Pen bez Bluetootha (Galaxy S25/S26 Ultra), jer ne treba lebdenje
 - način Tablet (ekran telefona = ekran PC-a) ili Touchpad (relativno)
 - prsti: touchpad, a s dva prsta scroll i desni klik; dok je olovka blizu, dlan se ignoriše
 

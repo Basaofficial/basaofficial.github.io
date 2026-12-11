@@ -13,6 +13,7 @@
   #pad{position:fixed;inset:0;background:#000;touch-action:none}
   #area{position:fixed;border:1px solid #141414;box-sizing:border-box;pointer-events:none}
   #dot{position:fixed;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#2a2a2a;pointer-events:none;display:none}
+  #dot.drag{width:16px;height:16px;margin:-8px 0 0 -8px;background:none;border:2px solid #1d6b3f}
   #hint{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
     color:#2a2a2a;pointer-events:none;transition:opacity 1s;line-height:1.6;padding:20px}
   #gear{position:fixed;top:max(6px,env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left));
@@ -39,7 +40,7 @@
 <div id="pad"></div>
 <div id="area"></div>
 <div id="dot"></div>
-<div id="hint">Olovka = miš &nbsp;·&nbsp; dodir = lijevi klik &nbsp;·&nbsp; dugme na olovci = desni klik<br>⚙ gore lijevo za postavke i fullscreen</div>
+<div id="hint">Vuci olovkom po ekranu = pomjeraš kursor &nbsp;·&nbsp; tap = klik<br>tap pa vuci (ili drži mirno) = prevlačenje &nbsp;·&nbsp; dugme na olovci + tap = desni klik<br>⚙ gore lijevo za postavke</div>
 <div id="gear">⚙</div>
 <div id="status"></div>
 
@@ -51,6 +52,12 @@
   <div class="row">
     <button data-mode="abs">Tablet<br><span style="font-size:11px;opacity:.6">ekran = ekran</span></button>
     <button data-mode="rel">Touchpad<br><span style="font-size:11px;opacity:.6">relativno</span></button>
+  </div>
+
+  <label>Dodir olovkom</label>
+  <div class="row">
+    <button data-pen="point">Pokazivač<br><span style="font-size:11px;opacity:.6">dodir pomjera · tap = klik</span></button>
+    <button data-pen="draw">Crtanje<br><span style="font-size:11px;opacity:.6">dodir = drži klik</span></button>
   </div>
 
   <label>Monitor</label>
@@ -75,7 +82,8 @@
 
   <button id="close" style="width:100%;margin-top:10px">Zatvori</button>
   <small>
-    Olovka: dodir = lijevi klik / povlačenje · dugme na olovci + dodir = desni klik · gumica = srednji klik.<br>
+    Pokazivač: vučeš olovkom po ekranu i kursor ide za njom · tap = klik · dva tapa = dupli klik · tap pa vuci, ili drži mirno pola sekunde pa vuci = prevlačenje (zeleni krug) · dugme na olovci + tap = desni klik.<br>
+    Crtanje: dodir olovkom = drži lijevi klik (za Paint i sl.).<br>
     Prsti (touchpad): 1 prst pomjera · tap = klik · tap sa 2 prsta = desni klik · 2 prsta povlačenje = scroll.<br>
     Dok je olovka blizu ekrana, prsti/dlan se ignorišu.
   </small>
@@ -83,7 +91,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const S = Object.assign({mode:'abs', mon:0, finger:'pad', sens:2, scroll:3, hover:true, stretch:false, frame:true, dot:false},
+const S = Object.assign({mode:'abs', pen:'point', mon:0, finger:'pad', sens:2, scroll:3, hover:true, stretch:false, frame:true, dot:false},
   JSON.parse(localStorage.penmouse || '{}'));
 const save = () => localStorage.penmouse = JSON.stringify(S);
 
@@ -137,13 +145,30 @@ function layout(){
 }
 addEventListener('resize', layout);
 
-/* ---------------- olovka ---------------- */
+/* ---------------- olovka ----------------
+   Dva nacina dodira olovkom (S Pen na S25/S26 Ultra lebdenje hvata samo par mm iznad ekrana):
+   'point' Pokazivac: dodir POMJERA kursor; kratki tap = klik; tap pa povuci ili drzi mirno = prevlacenje
+   'draw'  Crtanje:   dodir = drzanje lijevog klika (Paint, Photoshop...) */
 const pad = $('pad'), dot = $('dot');
 let penBtn = null, last = null, penNear = false, penNearTimer = 0, hintGone = false;
+let P = null, lastTap = {t: 0, x: 0, y: 0};
+const MOVE_PX = 10, HOLD_MS = 450, DBL_MS = 320;
 const clamp = v => Math.min(1, Math.max(0, v));
+const btnOf = e => (e.button === 5 || (e.buttons & 32)) ? 'm' : (e.button === 2 || (e.buttons & 2)) ? 'r' : 'l';
+
+function startDrag(){
+  if (!P || P.drag) return;
+  clearTimeout(P.timer);
+  P.drag = true; lastTap.t = 0;
+  tx('d,l');
+  dot.classList.add('drag'); dot.style.display = 'block';
+  dot.style.left = P.cx + 'px'; dot.style.top = P.cy + 'px';
+}
+function endDragFeedback(){ dot.classList.remove('drag'); if (!S.dot) dot.style.display = 'none'; }
 
 function penPos(e){
-  if (S.dot){ dot.style.display = 'block'; dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px'; }
+  if (P){ P.cx = e.clientX; P.cy = e.clientY; }
+  if (S.dot || dot.classList.contains('drag')){ dot.style.display = 'block'; dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px'; }
   if (S.mode === 'abs'){
     tx(`m,${clamp((e.clientX-A.x)/A.w).toFixed(5)},${clamp((e.clientY-A.y)/A.h).toFixed(5)},${S.mon}`);
   } else {
@@ -167,20 +192,39 @@ pad.addEventListener('pointerdown', e => {
     penIsNear();
     pad.setPointerCapture(e.pointerId);
     if (S.mode === 'rel' && !S.hover) last = null;
+    const b = btnOf(e);
+    if (S.pen === 'draw'){ penPos(e); penBtn = b; tx('d,' + b); return; }
+    const now = performance.now();
+    P = {b, t: now, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, moved: false, drag: false, timer: 0};
     penPos(e);
-    penBtn = (e.button === 5 || (e.buttons & 32)) ? 'm' : (e.button === 2 || (e.buttons & 2)) ? 'r' : 'l';
-    tx('d,' + penBtn);
+    if (b === 'l'){
+      if (now - lastTap.t < DBL_MS && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) startDrag(); // tap pa povuci
+      else P.timer = setTimeout(() => { if (P && !P.moved) startDrag(); }, HOLD_MS);              // drzi mirno
+    }
   } else fingerDown(e);
 });
 pad.addEventListener('pointermove', e => {
   if (e.pointerType === 'pen' || e.pointerType === 'mouse'){
     penIsNear();
-    if (penBtn || S.hover) penPos(e);
+    if (S.pen === 'draw'){ if (penBtn || S.hover) penPos(e); return; }
+    if (P){
+      if (!P.moved && Math.hypot(e.clientX - P.x, e.clientY - P.y) > MOVE_PX){ P.moved = true; clearTimeout(P.timer); }
+      penPos(e);
+    } else if (S.hover) penPos(e);
   } else fingerMove(e);
 });
 function penUp(e){
   if (e.pointerType === 'pen' || e.pointerType === 'mouse'){
     if (penBtn){ tx('u,' + penBtn); penBtn = null; }
+    if (P){
+      clearTimeout(P.timer);
+      if (P.drag){ tx('u,l'); endDragFeedback(); }
+      else if (!P.moved && e.type === 'pointerup'){
+        tx('d,' + P.b); tx('u,' + P.b);
+        if (P.b === 'l') lastTap = {t: performance.now(), x: P.x, y: P.y};
+      }
+      P = null;
+    }
     if (!S.hover) last = null;
   } else fingerUp(e);
 }
@@ -239,6 +283,7 @@ $('mon').onchange = e => { S.mon = +e.target.value; save(); layout(); };
 function refresh(){
   document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
   document.querySelectorAll('[data-finger]').forEach(b => b.classList.toggle('on', b.dataset.finger === S.finger));
+  document.querySelectorAll('[data-pen]').forEach(b => b.classList.toggle('on', b.dataset.pen === S.pen));
   $('sens').value = S.sens; $('sensv').textContent = (+S.sens).toFixed(1);
   $('scroll').value = S.scroll; $('scrollv').textContent = (+S.scroll).toFixed(1);
   $('hover').checked = S.hover; $('stretch').checked = S.stretch; $('frame').checked = S.frame; $('dotchk').checked = S.dot;
@@ -247,6 +292,7 @@ function refresh(){
 }
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { S.mode = b.dataset.mode; refresh(); });
 document.querySelectorAll('[data-finger]').forEach(b => b.onclick = () => { S.finger = b.dataset.finger; refresh(); });
+document.querySelectorAll('[data-pen]').forEach(b => b.onclick = () => { S.pen = b.dataset.pen; refresh(); });
 $('sens').oninput = e => { S.sens = +e.target.value; refresh(); };
 $('scroll').oninput = e => { S.scroll = +e.target.value; refresh(); };
 $('hover').onchange = e => { S.hover = e.target.checked; refresh(); };

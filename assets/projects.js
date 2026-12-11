@@ -234,23 +234,23 @@ window.PROJECTS = [
   exe: "tools/penmouse/PenMouse.exe",
   code: "https://github.com/Basaofficial/basaofficial.github.io/tree/main/tools/penmouse",
   shots: [],
-  platform: "Android + Windows 10/11", version: "1.0",
+  platform: "Android + Windows 10/11", version: "1.1",
   t: {
     bs: { sub: "Telefon i olovka kao miš za PC",
           short: "Telefon s olovkom postaje miš ili grafički tablet za računar, na potpuno crnom ekranu.",
-          long: "Na PC-u pokreneš PenMouse.exe, a na telefonu aplikaciju koja sama nađe računar na Wi-Fi-ju. Olovka kad lebdi pomjera kursor, dodir je klik i povlačenje, a dugme na olovci desni klik. Ekran je čisto crn, pa na AMOLED-u ništa ne svijetli.",
+          long: "Na PC-u pokreneš PenMouse.exe, a na telefonu aplikaciju koja sama nađe računar na Wi-Fi-ju. Vučeš olovkom po ekranu i kursor ide za njom, tap je klik, a dugme na olovci desni klik. Radi i sa S Pen-om bez Bluetootha (S25/S26 Ultra). Ekran je čisto crn, pa na AMOLED-u ništa ne svijetli.",
           more: "Način Tablet preslika ekran telefona na ekran PC-a kao Wacom, a Touchpad pomjera kursor relativno. Prsti rade kao touchpad, s dva prsta scroll i desni klik, a dok je olovka blizu ekrana dlan se ignoriše. Veza je zaštićena kodom koji se upiše samo prvi put. Radi i bez aplikacije, preko Chrome-a.",
-          feats: ["Olovka kao miš: lebdenje, klik, povlačenje", "Dugme na olovci = desni klik", "Tablet (apsolutno) ili Touchpad način", "Prsti: touchpad, scroll i desni klik", "Dlan se ignoriše dok je olovka blizu", "Više monitora", "Crni AMOLED ekran koji se ne gasi", "Sama nađe PC na Wi-Fi-ju"] },
+          feats: ["Vučeš olovkom po ekranu, tap = klik", "Dugme na olovci = desni klik", "Tablet (apsolutno) ili Touchpad način", "Prsti: touchpad, scroll i desni klik", "Dlan se ignoriše dok je olovka blizu", "Više monitora", "Crni AMOLED ekran koji se ne gasi", "Sama nađe PC na Wi-Fi-ju"] },
     de: { sub: "Handy und Stift als Maus für den PC",
           short: "Dein Handy mit Stift wird zur Maus oder zum Grafiktablett für den PC, auf komplett schwarzem Bildschirm.",
-          long: "Am PC startest du PenMouse.exe, am Handy die App, die den Rechner im WLAN selbst findet. Schwebt der Stift, bewegt er den Cursor, Berühren ist Klick und Ziehen, die Stifttaste ist Rechtsklick. Der Bildschirm ist reines Schwarz, auf AMOLED leuchtet nichts.",
+          long: "Am PC startest du PenMouse.exe, am Handy die App, die den Rechner im WLAN selbst findet. Ziehst du den Stift übers Display, folgt der Cursor, Tippen ist Klick und die Stifttaste Rechtsklick. Geht auch mit dem S Pen ohne Bluetooth (S25/S26 Ultra). Der Bildschirm ist reines Schwarz, auf AMOLED leuchtet nichts.",
           more: "Der Tablet-Modus bildet das Handy-Display auf den PC-Bildschirm ab wie ein Wacom, der Touchpad-Modus bewegt den Cursor relativ. Finger funktionieren als Touchpad mit Zwei-Finger-Scrollen und Rechtsklick, und solange der Stift nah ist, wird die Handfläche ignoriert. Die Verbindung ist mit einem Code geschützt, den du nur einmal eingibst. Geht auch ohne App über Chrome.",
-          feats: ["Stift als Maus: Schweben, Klick, Ziehen", "Stifttaste = Rechtsklick", "Tablet- (absolut) oder Touchpad-Modus", "Finger: Touchpad, Scrollen, Rechtsklick", "Handflächenerkennung bei Stift in der Nähe", "Mehrere Monitore", "Schwarzer AMOLED-Bildschirm, bleibt an", "Findet den PC im WLAN selbst"] },
+          feats: ["Stift übers Display ziehen, Tippen = Klick", "Stifttaste = Rechtsklick", "Tablet- (absolut) oder Touchpad-Modus", "Finger: Touchpad, Scrollen, Rechtsklick", "Handflächenerkennung bei Stift in der Nähe", "Mehrere Monitore", "Schwarzer AMOLED-Bildschirm, bleibt an", "Findet den PC im WLAN selbst"] },
     en: { sub: "Phone and stylus as a PC mouse",
           short: "Your phone and stylus become a mouse or drawing tablet for your PC, on a pure black screen.",
-          long: "Run PenMouse.exe on the PC and the app on your phone finds the computer on Wi-Fi by itself. Hovering the pen moves the cursor, a touch is click and drag, and the pen button is right click. The screen is pure black, so nothing lights up on AMOLED.",
+          long: "Run PenMouse.exe on the PC and the app on your phone finds the computer on Wi-Fi by itself. Drag the pen across the screen and the cursor follows, a tap is a click and the pen button is right click. Works with the S Pen without Bluetooth (S25/S26 Ultra) too. The screen is pure black, so nothing lights up on AMOLED.",
           more: "Tablet mode maps the phone screen to the PC screen like a Wacom, Touchpad mode moves the cursor relatively. Fingers work as a touchpad with two-finger scroll and right click, and while the pen is near the screen your palm is ignored. The connection is protected by a code you enter only once. Also works without the app, through Chrome.",
-          feats: ["Pen as mouse: hover, click, drag", "Pen button = right click", "Tablet (absolute) or Touchpad mode", "Fingers: touchpad, scroll, right click", "Palm ignored while the pen is near", "Multiple monitors", "Black AMOLED screen that stays on", "Finds the PC on Wi-Fi by itself"] }
+          feats: ["Drag the pen on screen, tap = click", "Pen button = right click", "Tablet (absolute) or Touchpad mode", "Fingers: touchpad, scroll, right click", "Palm ignored while the pen is near", "Multiple monitors", "Black AMOLED screen that stays on", "Finds the PC on Wi-Fi by itself"] }
   }
 },
 {
