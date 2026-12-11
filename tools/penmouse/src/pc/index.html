@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<title>PenMouse</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;
+    font:15px system-ui,sans-serif;color:#888}
+  #pad{position:fixed;inset:0;background:#000;touch-action:none}
+  #area{position:fixed;border:1px solid #141414;box-sizing:border-box;pointer-events:none}
+  #dot{position:fixed;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#2a2a2a;pointer-events:none;display:none}
+  #hint{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
+    color:#2a2a2a;pointer-events:none;transition:opacity 1s;line-height:1.6;padding:20px}
+  #gear{position:fixed;top:max(6px,env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left));
+    width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+    color:#262626;font-size:20px;z-index:3;touch-action:none}
+  #status{position:fixed;top:max(21px,calc(env(safe-area-inset-top) + 15px));left:max(46px,calc(env(safe-area-inset-left) + 40px));
+    width:6px;height:6px;border-radius:50%;background:#400;z-index:3;pointer-events:none}
+  #panel{position:fixed;top:0;left:0;bottom:0;width:min(330px,88vw);background:#070707;border-right:1px solid #1a1a1a;
+    padding:16px 18px;box-sizing:border-box;overflow-y:auto;transform:translateX(-102%);transition:transform .15s;
+    z-index:5;color:#999;touch-action:pan-y}
+  #panel.open{transform:none}
+  #panel h2{margin:0 0 12px;font-size:17px;color:#bbb;font-weight:600}
+  #panel label{display:block;margin:12px 0 4px;font-size:13px;color:#777}
+  #panel .row{display:flex;gap:6px}
+  #panel button,#panel select{background:#111;color:#aaa;border:1px solid #222;border-radius:8px;padding:9px 10px;font:inherit;flex:1}
+  #panel button.on{background:#1c2a1c;color:#cfc;border-color:#2c4a2c}
+  #panel input[type=range]{width:100%;accent-color:#3a6}
+  #panel .chk{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:14px;color:#999}
+  #panel .chk input{width:20px;height:20px;accent-color:#3a6}
+  #panel small{display:block;color:#555;font-size:12px;line-height:1.5;margin-top:14px}
+</style>
+</head>
+<body>
+<div id="pad"></div>
+<div id="area"></div>
+<div id="dot"></div>
+<div id="hint">Olovka = miš &nbsp;·&nbsp; dodir = lijevi klik &nbsp;·&nbsp; dugme na olovci = desni klik<br>⚙ gore lijevo za postavke i fullscreen</div>
+<div id="gear">⚙</div>
+<div id="status"></div>
+
+<div id="panel">
+  <h2>PenMouse</h2>
+  <button id="fs" style="width:100%">⛶ Fullscreen (crni ekran)</button>
+
+  <label>Način rada olovke</label>
+  <div class="row">
+    <button data-mode="abs">Tablet<br><span style="font-size:11px;opacity:.6">ekran = ekran</span></button>
+    <button data-mode="rel">Touchpad<br><span style="font-size:11px;opacity:.6">relativno</span></button>
+  </div>
+
+  <label>Monitor</label>
+  <select id="mon"></select>
+
+  <label>Prsti</label>
+  <div class="row">
+    <button data-finger="ignore">Ignoriši<br><span style="font-size:11px;opacity:.6">samo olovka</span></button>
+    <button data-finger="pad">Touchpad<br><span style="font-size:11px;opacity:.6">1 prst / 2 prsta</span></button>
+  </div>
+
+  <label>Osjetljivost (touchpad): <span id="sensv"></span></label>
+  <input type="range" id="sens" min="0.5" max="6" step="0.1">
+
+  <label>Brzina scrolla (2 prsta): <span id="scrollv"></span></label>
+  <input type="range" id="scroll" min="0.5" max="8" step="0.1">
+
+  <div class="chk"><input type="checkbox" id="hover"> Lebdenje olovke pomjera kursor</div>
+  <div class="chk"><input type="checkbox" id="stretch"> Tablet: koristi cijeli ekran telefona (rastegni)</div>
+  <div class="chk"><input type="checkbox" id="frame"> Prikaži tamni okvir područja</div>
+  <div class="chk"><input type="checkbox" id="dotchk"> Prikaži tačku olovke</div>
+
+  <button id="close" style="width:100%;margin-top:10px">Zatvori</button>
+  <small>
+    Olovka: dodir = lijevi klik / povlačenje · dugme na olovci + dodir = desni klik · gumica = srednji klik.<br>
+    Prsti (touchpad): 1 prst pomjera · tap = klik · tap sa 2 prsta = desni klik · 2 prsta povlačenje = scroll.<br>
+    Dok je olovka blizu ekrana, prsti/dlan se ignorišu.
+  </small>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const S = Object.assign({mode:'abs', mon:0, finger:'pad', sens:2, scroll:3, hover:true, stretch:false, frame:true, dot:false},
+  JSON.parse(localStorage.penmouse || '{}'));
+const save = () => localStorage.penmouse = JSON.stringify(S);
+
+/* ---------------- veza sa PC-om ---------------- */
+// WebSocket (najbrze); ako ga nesto blokira (antivirus, proxy) -> automatski HTTP nacin
+let ws, ready = false, mons = [[0,0,1920,1080]], queue = [], net = 'ws', wsFails = 0, inflight = false;
+function hello(m){ if (m.type === 'hello'){ mons = m.monitors; fillMon(); layout(); } }
+function connect(){
+  if (net === 'http') return httpHello();
+  let opened = false;
+  const w = ws = new WebSocket(`ws://${location.host}/ws${location.search}`);
+  const timer = setTimeout(() => { if (!opened){ w.onclose(); w.onclose = null; try { w.close(); } catch (_) {} } }, 2500);
+  ws.onopen = () => { opened = true; wsFails = 0; ready = true; $('status').style.background = '#064'; };
+  ws.onmessage = e => hello(JSON.parse(e.data));
+  ws.onclose = () => {
+    clearTimeout(timer);
+    ready = false; $('status').style.background = '#500';
+    if (!opened && ++wsFails >= 2) net = 'http';
+    setTimeout(connect, 700);
+  };
+}
+async function httpHello(){
+  try {
+    const r = await fetch('/hello' + location.search, {cache: 'no-store'});
+    hello(await r.json()); ready = true; $('status').style.background = '#640';
+  } catch (_) { ready = false; $('status').style.background = '#500'; setTimeout(httpHello, 1000); }
+}
+setInterval(() => { if (net === 'http' && ready) tx('p'); }, 1000); // "ziv sam" za HTTP nacin
+// poruke iz istog trenutka se salju zajedno
+function tx(s){ queue.push(s); if (queue.length === 1) queueMicrotask(flush); }
+function flush(){
+  if (!ready || !queue.length){ queue = []; return; }
+  if (net === 'ws'){ if (ws.readyState === 1) ws.send(queue.join(';')); queue = []; return; }
+  if (inflight) return; // salje se kad stigne odgovor na prethodni
+  const body = queue.join(';'); queue = []; inflight = true;
+  fetch('/in' + location.search, {method: 'POST', body})
+    .catch(() => { ready = false; setTimeout(httpHello, 1000); })
+    .finally(() => { inflight = false; if (queue.length) flush(); });
+}
+connect();
+
+/* ---------------- podrucje tableta ---------------- */
+let A = {x:0, y:0, w:1, h:1};
+function layout(){
+  const W = innerWidth, H = innerHeight, m = mons[S.mon] || mons[0], ar = m[2] / m[3];
+  let w = W, h = W / ar;
+  if (h > H){ h = H; w = H * ar; }
+  A = S.stretch ? {x:0, y:0, w:W, h:H} : {x:(W-w)/2, y:(H-h)/2, w, h};
+  Object.assign($('area').style, {left:A.x+'px', top:A.y+'px', width:A.w+'px', height:A.h+'px',
+    display: S.mode === 'abs' && S.frame && !S.stretch ? 'block' : 'none'});
+}
+addEventListener('resize', layout);
+
+/* ---------------- olovka ---------------- */
+const pad = $('pad'), dot = $('dot');
+let penBtn = null, last = null, penNear = false, penNearTimer = 0, hintGone = false;
+const clamp = v => Math.min(1, Math.max(0, v));
+
+function penPos(e){
+  if (S.dot){ dot.style.display = 'block'; dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px'; }
+  if (S.mode === 'abs'){
+    tx(`m,${clamp((e.clientX-A.x)/A.w).toFixed(5)},${clamp((e.clientY-A.y)/A.h).toFixed(5)},${S.mon}`);
+  } else {
+    if (last) tx(`r,${((e.clientX-last.x)*S.sens).toFixed(2)},${((e.clientY-last.y)*S.sens).toFixed(2)}`);
+    last = {x:e.clientX, y:e.clientY};
+  }
+}
+function penIsNear(){
+  penNear = true; clearTimeout(penNearTimer);
+  if (!hintGone){ hintGone = true; $('hint').style.opacity = 0; }
+}
+function penGone(){
+  last = null; dot.style.display = 'none';
+  clearTimeout(penNearTimer); penNearTimer = setTimeout(() => penNear = false, 400);
+}
+
+pad.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if ($('panel').classList.contains('open')){ togglePanel(false); return; }
+  if (e.pointerType === 'pen' || e.pointerType === 'mouse'){
+    penIsNear();
+    pad.setPointerCapture(e.pointerId);
+    if (S.mode === 'rel' && !S.hover) last = null;
+    penPos(e);
+    penBtn = (e.button === 5 || (e.buttons & 32)) ? 'm' : (e.button === 2 || (e.buttons & 2)) ? 'r' : 'l';
+    tx('d,' + penBtn);
+  } else fingerDown(e);
+});
+pad.addEventListener('pointermove', e => {
+  if (e.pointerType === 'pen' || e.pointerType === 'mouse'){
+    penIsNear();
+    if (penBtn || S.hover) penPos(e);
+  } else fingerMove(e);
+});
+function penUp(e){
+  if (e.pointerType === 'pen' || e.pointerType === 'mouse'){
+    if (penBtn){ tx('u,' + penBtn); penBtn = null; }
+    if (!S.hover) last = null;
+  } else fingerUp(e);
+}
+pad.addEventListener('pointerup', penUp);
+pad.addEventListener('pointercancel', penUp);
+pad.addEventListener('pointerleave', e => { if (e.pointerType === 'pen') penGone(); });
+addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------------- prsti kao touchpad ---------------- */
+const T = new Map();
+let tStart = 0, moved = false, maxT = 0, sAcc = 0, hAcc = 0;
+function fingerDown(e){
+  if (S.finger !== 'pad' || penNear || penBtn) return;
+  pad.setPointerCapture(e.pointerId);
+  if (T.size === 0){ tStart = performance.now(); moved = false; maxT = 0; sAcc = hAcc = 0; }
+  T.set(e.pointerId, {x:e.clientX, y:e.clientY, sx:e.clientX, sy:e.clientY});
+  maxT = Math.max(maxT, T.size);
+}
+function fingerMove(e){
+  const p = T.get(e.pointerId);
+  if (!p) return;
+  if (penNear){ T.clear(); return; }
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  if (Math.hypot(p.x - p.sx, p.y - p.sy) > 10) moved = true;
+  if (T.size === 1 && maxT === 1){
+    tx(`r,${(dx*S.sens).toFixed(2)},${(dy*S.sens).toFixed(2)}`);
+  } else if (T.size === 2){
+    // prirodni scroll: sadrzaj prati prste (pola pomaka po prstu jer se zbraja za oba)
+    sAcc += dy * S.scroll / 2; hAcc -= dx * S.scroll / 2;
+    const s = Math.trunc(sAcc), h = Math.trunc(hAcc);
+    if (s){ tx('s,' + s); sAcc -= s; }
+    if (h){ tx('h,' + h); hAcc -= h; }
+  }
+}
+function fingerUp(e){
+  if (!T.delete(e.pointerId) || T.size) return;
+  if (!moved && performance.now() - tStart < 250){
+    const b = maxT >= 2 ? 'r' : 'l';
+    tx('d,' + b); tx('u,' + b);
+  }
+}
+
+/* ---------------- postavke ---------------- */
+function togglePanel(open){ $('panel').classList.toggle('open', open); }
+$('gear').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); togglePanel(!$('panel').classList.contains('open')); });
+$('close').onclick = () => togglePanel(false);
+
+function fillMon(){
+  $('mon').innerHTML = mons.map((m,i) => `<option value="${i}">Monitor ${i+1} — ${m[2]}×${m[3]}${i===0?' (glavni)':''}</option>`).join('');
+  if (S.mon >= mons.length) S.mon = 0;
+  $('mon').value = S.mon;
+}
+$('mon').onchange = e => { S.mon = +e.target.value; save(); layout(); };
+
+function refresh(){
+  document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
+  document.querySelectorAll('[data-finger]').forEach(b => b.classList.toggle('on', b.dataset.finger === S.finger));
+  $('sens').value = S.sens; $('sensv').textContent = (+S.sens).toFixed(1);
+  $('scroll').value = S.scroll; $('scrollv').textContent = (+S.scroll).toFixed(1);
+  $('hover').checked = S.hover; $('stretch').checked = S.stretch; $('frame').checked = S.frame; $('dotchk').checked = S.dot;
+  if (!S.dot) dot.style.display = 'none';
+  last = null; save(); layout();
+}
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { S.mode = b.dataset.mode; refresh(); });
+document.querySelectorAll('[data-finger]').forEach(b => b.onclick = () => { S.finger = b.dataset.finger; refresh(); });
+$('sens').oninput = e => { S.sens = +e.target.value; refresh(); };
+$('scroll').oninput = e => { S.scroll = +e.target.value; refresh(); };
+$('hover').onchange = e => { S.hover = e.target.checked; refresh(); };
+$('stretch').onchange = e => { S.stretch = e.target.checked; refresh(); };
+$('frame').onchange = e => { S.frame = e.target.checked; refresh(); };
+$('dotchk').onchange = e => { S.dot = e.target.checked; refresh(); };
+
+/* ---------------- fullscreen + ekran ne gasi ---------------- */
+let wake = null;
+async function keepAwake(){
+  try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen'); } catch (_) {}
+}
+document.addEventListener('visibilitychange', keepAwake);
+$('fs').onclick = async () => {
+  try {
+    await document.documentElement.requestFullscreen({navigationUI: 'hide'});
+    try { await screen.orientation.lock('landscape'); } catch (_) {}
+  } catch (_) {}
+  keepAwake(); togglePanel(false);
+};
+
+// u Android aplikaciji je ekran vec fullscreen i ne gasi se
+if (/PenMouseApp/.test(navigator.userAgent)) $('fs').style.display = 'none';
+fillMon(); refresh(); keepAwake();
+</script>
+</body>
+</html>
