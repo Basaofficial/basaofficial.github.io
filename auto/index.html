@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bash Auto — Dash ekran za Android Auto | bashlab</title>
+<meta name="description" content="Muzika, mini navigacija i radari na ekranu auta. Ekran auta u stilu instrument table: lijevo strelice skretanja iz Google Mapsa, brzinomjer i trip…">
+<link rel="canonical" href="https://basaofficial.github.io/auto/">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bash Auto · bashlab">
+<meta property="og:description" content="Muzika, mini navigacija i radari na ekranu auta.">
+<meta property="og:url" content="https://basaofficial.github.io/auto/">
+<meta property="og:image" content="https://basaofficial.github.io/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%2300e676'/%3E%3Cg fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' transform='translate%283 3%29 scale%28.75%29'%3E%3Cpath d='M5 17h14v-5l-2-5H7l-2 5z'/%3E%3Cpath d='M5 12h14'/%3E%3Ccircle cx='8' cy='15' r='1.2' fill='currentColor'/%3E%3Ccircle cx='16' cy='15' r='1.2' fill='currentColor'/%3E%3Cpath d='M6 17v2M18 17v2'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="../assets/icons/apple-180.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/landing.css?v=1">
+<style>:root{--a:#00e676;--b:#0b3d2a}</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i></div>
+<main>
+  <a class="back" href="../">← bashlab</a>
+  <section class="hero">
+    <div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 17h14v-5l-2-5H7l-2 5z"/><path d="M5 12h14"/><circle cx="8" cy="15" r="1.2" fill="currentColor"/><circle cx="16" cy="15" r="1.2" fill="currentColor"/><path d="M6 17v2M18 17v2"/></svg></div>
+    <div class="ey">Android 8+ · Android Auto</div>
+    <h1>Bash Auto</h1>
+    <div class="sub">Dash ekran za Android Auto</div>
+    <p class="lead">Ekran auta u stilu instrument table: lijevo strelice skretanja iz Google Mapsa, brzinomjer i trip kilometri, u sredini player sa slikom albuma, a desno sve tvoje pjesme. Isti izgled radi i na telefonu u držaču.</p>
+    <div class="cta"><a class="btn pri" id="dl" href="../#/p/auto"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Preuzmi APK</a><a class="btn" href="#kako">Kako instalirati</a></div>
+    <div class="meta" id="meta">Besplatno · Android 8+ · Android Auto</div>
+  </section>
+  <div class="gal"><img src="../assets/shots/auto-1.webp" alt="Bash Auto – slika 1" loading="lazy"><img src="../assets/shots/auto-2.webp" alt="Bash Auto – slika 2" loading="lazy"></div>
+  <h2>Šta sve radi</h2>
+  <div class="glass more">Pušta MP3 s telefona i ex-YU radio stanice iz BiH, Srbije, Hrvatske i Crne Gore, a upravlja i pjesmama iz YMusica. Dugme CILJ pokreće rutu u Google Mapsu i pamti nedavne ciljeve. Fiksni radari iz OpenStreetMapa vide se na kompasu i javljaju se zvukom (u Njemačkoj ih u vožnji isključi). Aplikacija se sama ažurira.</div>
+  <div class="feats"><div class="glass f">Izgled instrument table: crno i zeleno</div><div class="glass f">Strelice i metri iz Google Maps navigacije</div><div class="glass f">Brzinomjer, trip km i smjer</div><div class="glass f">MP3, ex-YU radio i kontrola YMusica</div><div class="glass f">CILJ s nedavnim ciljevima</div><div class="glass f">Radari na kompasu sa zvučnim upozorenjem</div><div class="glass f">Radi na ekranu auta i na telefonu</div><div class="glass f">Sama se ažurira</div></div>
+  <h2 id="kako">Kako instalirati</h2><div class="steps"><div class="glass step"><p><strong>Preuzmi APK</strong> dugmetom gore, direktno na telefon.</p></div><div class="glass step"><p><strong>Otvori fajl</strong> i dozvoli instalaciju iz ovog izvora kad telefon pita.</p></div><div class="glass step"><p><strong>Pokreni aplikaciju</strong> i daj dozvole koje traži.</p></div></div>
+  <footer><a href="../">← bashlab</a> · basaofficial dev</footer>
+</main>
+<script>
+fetch('https://api.github.com/repos/Basaofficial/bashauto/releases/latest',{headers:{Accept:'application/vnd.github+json'}})
+ .then(function(r){if(!r.ok)throw 0;return r.json()})
+ .then(function(rel){var a=(rel.assets||[]).filter(function(x){return /\.apk$/i.test(x.name)})[0];if(!a)return;
+  var b=document.getElementById('dl');b.href=a.browser_download_url;b.setAttribute('download','');
+  var m=document.getElementById('meta');m.textContent=m.textContent+' · '+(a.size/1048576).toFixed(1).replace('.',',')+' MB';})
+ .catch(function(){});
+</script>
+<script src="/assets/js/bash-chat.js?v=3" defer></script>
+</body>
+</html>

@@ -243,11 +243,13 @@ const isFile = u => /\.apk$/i.test(u);
 /* APK s GitHub Releasesa: na sajtu se ne vidi GitHub link, klik odmah skida najnoviji .apk */
 const ghApk = u => /github\.com\/.+\/releases\//i.test(u || '');
 async function goExe(p){ const d = await info(p); location.href = (d && d.apkUrl) || p.exe; }
-const apkHref = p => ghApk(p.apk) ? `./#/p/${p.id}` : p.apk;
+/* aplikacije sa svojom stranicom (/rok/, /auto/ …) imaju čist link bez #/p/ */
+const pHref = p => p.page || '#/p/' + p.id;
+const apkHref = p => ghApk(p.apk) ? pHref(p) : p.apk;
 const apkAttrs = p => isFile(p.apk) ? 'download type="application/vnd.android.package-archive"' : ghApk(p.apk) ? 'data-gh-apk' : 'target="_blank" rel="noopener"';
 async function goApk(p){ const d = ghApk(p.apk) ? await info(p) : null; location.href = (d && d.apkUrl) || p.apk; }
 const exeBtn = (p, cls, label) => ghApk(p.exe)
-  ? `<a class="btn ${cls}" href="./#/p/${p.id}" data-gh-exe data-apk="${p.id}">${label}</a>`
+  ? `<a class="btn ${cls}" href="${esc(pHref(p))}" data-gh-exe data-apk="${p.id}">${label}</a>`
   : `<a class="btn ${cls}" href="${esc(p.exe)}" download data-exe="${p.id}" data-apk="${p.id}">${label}</a>`;
 /* .exe link uvijek pokazuje na najnoviji build iz GitHub Releasesa */
 async function fillExe(p){ if (!p.exe || !p.gh) return; const d = await info(p); if (d && d.apkUrl) $$(`[data-exe="${p.id}"]`).forEach(a => a.href = d.apkUrl); }
@@ -273,7 +275,7 @@ function actions(p, small){
   if (p.exe) a.push(exeBtn(p, p.apk ? '' : 'pri', `${I_DL}${t('get')} .exe`));
   if (p.web) a.push(`<a class="btn ${p.apk || p.exe ? '' : 'pri'}" href="${esc(p.web)}" ${/^https?:/.test(p.web) ? 'target="_blank" rel="noopener"' : ''}>${p.apk ? I_ARR : I_PLAY}${webLabel(p)}${p.apk && p.id === 'armory' ? ' (demo)' : ''}</a>`);
   if (!p.apk && !p.web && !p.exe) a.push(`<span class="btn dis">${t('apkSoon')}</span>`, `<a class="btn" href="#/kontakt">${t('tellMe')}</a>`);
-  if (small) a.push(`<a class="btn" href="#/p/${p.id}">${t('details')}</a>`);
+  if (small) a.push(`<a class="btn" href="${esc(pHref(p))}">${t('details')}</a>`);
   else {
     if (p.alt) a.push(`<a class="btn" href="${esc(p.alt.href)}">${esc(p.alt.label[L] || p.alt.label.bs)}</a>`);
     a.push(`<button class="btn" type="button" data-ask="${esc(p.name)}">${I_MAIL}${t('fAsk')}</button>`);
@@ -299,8 +301,8 @@ function homeHtml(){
   const napk = P.filter(p => p.apk).length, live = P.filter(p => p.status === 'live');
   const games = live.filter(p => p.group === 'games'), apps = live.filter(p => p.group === 'apps'), soon = P.filter(p => p.status === 'soon');
   const tabs = [['all', t('fAllT'), live.length + soon.length], ['games', t('games'), games.length], ['apps', t('apps'), apps.length], ['soonH', t('soonH'), soon.length]].filter(x => x[2]);
-  const ls = live.map((p, k) => `<a href="#/p/${p.id}" style="--k:${k};--c1:${p.c[0]};--c2:${p.c[1]}"><i></i>${esc(p.id)}</a>`).join('');
-  const tk1 = live.map(p => `<a href="#/p/${p.id}">${appIc(p, 'sm')}${esc(p.name)}</a>`).join('');
+  const ls = live.map((p, k) => `<a href="${esc(pHref(p))}" style="--k:${k};--c1:${p.c[0]};--c2:${p.c[1]}"><i></i>${esc(p.id)}</a>`).join('');
+  const tk1 = live.map(p => `<a href="${esc(pHref(p))}">${appIc(p, 'sm')}${esc(p.name)}</a>`).join('');
   const tk2 = ['HTML', 'CSS', 'JavaScript', 'Android', 'Kotlin', 'Firebase', 'WebGL', 'Three.js', 'PWA', 'Android Auto', 'GitHub Actions', 'Offline-first'].map(x => `<span><b>$</b>${x}</span>`).join('');
   const BI = ['wrench', 'food', 'tablet', 'cloud'];
   return `
@@ -419,7 +421,7 @@ function footHtml(){
     <div class="foot">
       <div class="about-f"><a href="#/" class="logo" aria-label="bashlab"><svg class="lg" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="15"/><path d="M29 20v9L19.5 46.5Q17.6 52 23 52H41Q46.4 52 44.5 46.5L35 29v-9M26.5 20H37.5"/><path class="g" d="M25.5 39.5l4 3-4 3M31 45.3h7"/></svg><span>bashlab</span></a><p>${esc(t('footTag'))}</p>
         <button class="btn install${deferredInstall ? ' on' : ''}" id="inst" type="button">${t('installApp')}</button></div>
-      <div><h2>${t('projects')}</h2><ul>${live.map(p => `<li><a href="#/p/${p.id}">${esc(p.name)}</a></li>`).join('')}</ul></div>
+      <div><h2>${t('projects')}</h2><ul>${live.map(p => `<li><a href="${esc(pHref(p))}">${esc(p.name)}</a></li>`).join('')}</ul></div>
       <div><h2>${t('footLinks')}</h2><ul>
         <li data-admin-only><a href="ponuda/">${t('bizEy')}</a></li>
         <li><a href="#/kontakt" data-go="kontakt">${t('contact')}</a></li>
@@ -609,7 +611,7 @@ addEventListener('hashchange', () => {
   if (/^#(projekti|biznis|o-meni|kontakt)$/.test(location.hash)) return; // obična sidra
   render(true);
 });
-function openProject(id){ lastHomeScroll = scrollY; location.hash = '#/p/' + id; }
+function openProject(id){ const p = P.find(x => x.id === id); if (p && p.page) { location.href = p.page; return; } lastHomeScroll = scrollY; location.hash = '#/p/' + id; }
 
 /* ---------------- punjenje podacima ---------------- */
 // GitHub pozivi (~20 zahtjeva) tek kad je stranica učitana i mirna
@@ -630,7 +632,7 @@ async function fillHome(){
 }
 async function fillProject(p){
   if (isLocked(p)) { const f = $('#unlockF'); if (f) setTimeout(() => $('#unlockP').focus(), 50); return; }
-  const target = ghApk(p.apk) ? SITE + '#/p/' + p.id : (p.apk || p.web);
+  const target = ghApk(p.apk) ? SITE + pHref(p) : (p.apk || p.web);
   if (target) qr(abs(target));
   if (!p.gh) return;
   const d = await info(p);

@@ -4,7 +4,7 @@ window.PROJECTS = [
 {
   id: "rok", name: "Bash Rok", tags: ["apk"], status: "live", isNew: true,
   group: "apps", cat: "prod", icon: "clock", c: ["#8a5cff", "#ff5c9a"],
-  apk: "https://github.com/Basaofficial/bashrok/releases/latest", web: "rok/", code: "https://github.com/Basaofficial/bashrok",
+  apk: "https://github.com/Basaofficial/bashrok/releases/latest", page: "rok/", code: "https://github.com/Basaofficial/bashrok",
   gh: { repo: "Basaofficial/bashrok", release: true },
   shots: [],
   platform: "Android 8+",
@@ -53,6 +53,7 @@ window.PROJECTS = [
 },
 {
   id: "auto", name: "Bash Auto", tags: ["apk"], status: "live", isNew: true,
+  page: "auto/",
   group: "apps", cat: "tools", icon: "car", c: ["#00e676", "#0b3d2a"],
   apk: "https://github.com/Basaofficial/bashauto/releases/latest", code: "https://github.com/Basaofficial/bashauto",
   gh: { repo: "Basaofficial/bashauto", release: true },
@@ -229,6 +230,7 @@ window.PROJECTS = [
 },
 {
   id: "aktivnost", name: "Aktivnost Widget", tags: ["exe"], status: "live", isNew: true,
+  page: "aktivnost/",
   group: "apps", cat: "tools", icon: "battery", c: ["#3ddc84", "#1b1d24"],
   exe: "tools/aktivnost-widget/AktivnostWidget-Setup.exe",
   code: "https://github.com/Basaofficial/basaofficial.github.io/tree/main/tools/aktivnost-widget",
@@ -254,6 +256,7 @@ window.PROJECTS = [
 },
 {
   id: "penmouse", name: "Bash PenMouse", tags: ["apk", "exe"], status: "live", isNew: true,
+  page: "penmouse/",
   group: "apps", cat: "tools", icon: "pen", c: ["#33aa66", "#0b0f0c"],
   apk: "tools/penmouse/PenMouse.apk",
   exe: "tools/penmouse/PenMouse.exe",
@@ -379,6 +382,7 @@ window.PROJECTS = [
 },
 {
   id: "bashmouse", name: "BashMouse", tags: ["apk"], status: "soon",
+  page: "bashmouse/",
   group: "apps", cat: "tools", icon: "hand", c: ["#a78bfa", "#ec4899"],
   shots: [],
   platform: "Android",

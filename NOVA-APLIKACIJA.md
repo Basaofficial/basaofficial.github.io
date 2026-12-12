@@ -120,6 +120,7 @@ Svaka aplikacija je jedan objekat u nizu `window.PROJECTS`. Redoslijed u nizu je
 | `c` | dvije hex boje za ikonu |
 | `lock` | sha256 šifre malim slovima, ako je aplikacija zaključana šifrom |
 | `wide` | `true` ako su slike ekrana široke (PC) |
+| `page` | čista adresa stranice aplikacije bez `#/p/`, npr. `"auto/"`. Obavezno za APK/EXE aplikacije koje nemaju web verziju: napravi folder `/<id>/` sa stranicom (stil `assets/landing.css`, primjer `/auto/` ili `/rok/`). Svi linkovi na sajtu tada vode tamo. |
 
 Pravila:
 - **Sva tri jezika** (`bs`, `de`, `en`) moraju biti popunjena, sa istim brojem `feats` stavki.
