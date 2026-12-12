@@ -304,7 +304,7 @@ function homeHtml(){
       <p class="ah-lead">${esc(t('lead'))}</p>
       <div class="cta">
         <a class="btn pri" href="#/projekti" data-go="projekti">${t('seeProj')}</a>
-        <a class="btn" href="#/biznis" data-go="biznis">${t('bizBtn')}</a>
+        <a class="btn" href="#/biznis" data-go="biznis" data-admin-only>${t('bizBtn')}</a>
       </div>
     </div>
     <div class="ah-hint" aria-hidden="true"></div>
@@ -341,7 +341,7 @@ function homeHtml(){
     ${groupHtml('soonH', soon, t('soonSub'))}
   </div></section>
 
-  <section class="sec" id="biznis"><div class="container">
+  <section class="sec" id="biznis" data-admin-only><div class="container">
     <div class="biz rv">
       <div><span class="eyebrow">${t('bizEy')}</span><h2><span class="mk"><span>${t('bizH')}</span></span></h2><p>${esc(t('bizP'))}</p>
         <div class="cta"><a class="btn pri" href="ponuda/">${t('bizCta')}${I_ARR}</a><button class="btn" type="button" data-ask="Ponuda">${I_MAIL}${t('bizAsk')}</button></div></div>
@@ -382,7 +382,7 @@ function contactHtml(n){
       </div>
       <div class="req-l">${esc(t('fType'))}</div>
       <div class="req-chips">${t('fTypes').map((x, i) => `<label class="chip"><input type="radio" name="vrsta" value="${esc(x)}" ${i === 0 ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>
-      <label><span>${esc(t('fAbout'))}</span><select name="app"><option value="">${esc(t('fNew'))}</option><option value="Ponuda">Ponuda · ${esc(t('bizEy'))}</option>${P.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('')}</select></label>
+      <label><span>${esc(t('fAbout'))}</span><select name="app"><option value="">${esc(t('fNew'))}</option><option value="Ponuda" data-admin-only>Ponuda · ${esc(t('bizEy'))}</option>${P.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('')}</select></label>
       <label><span>${esc(t('fMsg'))} *</span><textarea name="poruka" required rows="5" maxlength="3000" placeholder="${esc(t('fMsgPh'))}"></textarea></label>
       <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="req-st" role="status" aria-live="polite"></div>
@@ -412,7 +412,7 @@ function footHtml(){
         <button class="btn install${deferredInstall ? ' on' : ''}" id="inst" type="button">${t('installApp')}</button></div>
       <div><h2>${t('projects')}</h2><ul>${live.map(p => `<li><a href="#/p/${p.id}">${esc(p.name)}</a></li>`).join('')}</ul></div>
       <div><h2>${t('footLinks')}</h2><ul>
-        <li><a href="ponuda/">${t('bizEy')}</a></li>
+        <li data-admin-only><a href="ponuda/">${t('bizEy')}</a></li>
         <li><a href="#/kontakt" data-go="kontakt">${t('contact')}</a></li>
         <li><a href="https://instagram.com/basa.gtm" target="_blank" rel="noopener">Instagram</a></li>
         <li><button type="button" data-pal>${t('search')} · ⌘K</button></li></ul></div>
