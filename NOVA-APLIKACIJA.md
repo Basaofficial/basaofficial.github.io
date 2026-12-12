@@ -68,6 +68,7 @@ Pravila:
   <a href="../">← bashlab</a>   <!-- uvijek povratak na početnu -->
 
 <script src="<slug>.js?v=1"></script>
+<script src="/assets/js/dl-toast.js?v=1"></script>        <!-- obavijest "Preuzimanje je počelo" (stranice s dugmetom Preuzmi) -->
 <script src="/assets/js/bash-chat.js?v=3" defer></script>   <!-- chat widget, na svakoj stranici -->
 </body>
 </html>
@@ -140,7 +141,7 @@ Pravila:
 ## 6. APK ili .exe
 
 Postoje dvije mogućnosti:
-1. **Iz posebnog repoa (GitHub Releases)**, za veće aplikacije: `apk: "https://github.com/Basaofficial/<repo>/releases/latest"` i `gh: { repo: "Basaofficial/<repo>", release: true }`. Sajt sam sakrije GitHub: dugme vodi na `/#/p/<id>`, a klik skida najnoviji `.apk` iz zadnjeg izdanja. Uz izdanje mora biti zakačen `.apk` fajl.
+1. **Iz posebnog repoa (GitHub Releases)**, za veće aplikacije: `apk: "https://github.com/Basaofficial/<repo>/releases/latest"` i `gh: { repo: "Basaofficial/<repo>", release: true, asset: "<Ime>.apk" }`. `asset` je tačno ime APK fajla u izdanju: s njim dugme vodi direktno na `…/releases/latest/download/<Ime>.apk` i klik odmah skida fajl. Sajt sam sakrije GitHub: dugme vodi na `/#/p/<id>`, a klik skida najnoviji `.apk` iz zadnjeg izdanja. Uz izdanje mora biti zakačen `.apk` fajl.
 2. **Direktno sa sajta**, za male APK-ove: fajl ide u `<slug>/BashIme.apk`, a u `projects.js` stoji `apk: "<slug>/BashIme.apk"`.
 
 ---

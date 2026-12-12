@@ -32,7 +32,7 @@
     <h1>Bash Auto</h1>
     <div class="sub">Dash ekran za Android Auto</div>
     <p class="lead">Ekran auta u stilu instrument table: lijevo strelice skretanja iz Google Mapsa, brzinomjer i trip kilometri, u sredini player sa slikom albuma, a desno sve tvoje pjesme. Isti izgled radi i na telefonu u držaču.</p>
-    <div class="cta"><a class="btn pri" id="dl" href="../#/p/auto"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Preuzmi APK</a><a class="btn" href="#kako">Kako instalirati</a></div>
+    <div class="cta"><a class="btn pri" id="dl" href="https://github.com/Basaofficial/bashauto/releases/latest/download/BashAuto.apk" data-dl="BashAuto.apk" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Preuzmi APK</a><a class="btn" href="#kako">Kako instalirati</a></div>
     <div class="meta" id="meta">Besplatno · Android 8+ · Android Auto</div>
   </section>
   <div class="gal"><img src="../assets/shots/auto-1.webp" alt="Bash Auto – slika 1" loading="lazy"><img src="../assets/shots/auto-2.webp" alt="Bash Auto – slika 2" loading="lazy"></div>
@@ -46,10 +46,10 @@
 fetch('https://api.github.com/repos/Basaofficial/bashauto/releases/latest',{headers:{Accept:'application/vnd.github+json'}})
  .then(function(r){if(!r.ok)throw 0;return r.json()})
  .then(function(rel){var a=(rel.assets||[]).filter(function(x){return /\.apk$/i.test(x.name)})[0];if(!a)return;
-  var b=document.getElementById('dl');b.href=a.browser_download_url;b.setAttribute('download','');
   var m=document.getElementById('meta');m.textContent=m.textContent+' · '+(a.size/1048576).toFixed(1).replace('.',',')+' MB';})
  .catch(function(){});
 </script>
+<script src="/assets/js/dl-toast.js?v=1"></script>
 <script src="/assets/js/bash-chat.js?v=3" defer></script>
 </body>
 </html>

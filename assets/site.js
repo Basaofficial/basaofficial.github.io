@@ -242,12 +242,15 @@ const abs = u => /^https?:/.test(u) ? u : SITE + u.replace(/^\.?\//, '');
 const isFile = u => /\.apk$/i.test(u);
 /* APK s GitHub Releasesa: na sajtu se ne vidi GitHub link, klik odmah skida najnoviji .apk */
 const ghApk = u => /github\.com\/.+\/releases\//i.test(u || '');
-async function goExe(p){ const d = await info(p); location.href = (d && d.apkUrl) || p.exe; }
+async function goExe(p){ if (window.blDownload) window.blDownload((p.exe || '').split('/').pop()); const d = await info(p); location.href = (d && d.apkUrl) || p.exe; }
 /* aplikacije sa svojom stranicom (/rok/, /auto/ …) imaju čist link bez #/p/ */
 const pHref = p => p.page || '#/p/' + p.id;
-const apkHref = p => ghApk(p.apk) ? pHref(p) : p.apk;
-const apkAttrs = p => isFile(p.apk) ? 'download type="application/vnd.android.package-archive"' : ghApk(p.apk) ? 'data-gh-apk' : 'target="_blank" rel="noopener"';
-async function goApk(p){ const d = ghApk(p.apk) ? await info(p) : null; location.href = (d && d.apkUrl) || p.apk; }
+/* direktan link na najnoviji APK iz izdanja: klik odmah skida fajl, bez čekanja i bez otvaranja GitHuba */
+const directApk = p => ghApk(p.apk) && p.gh && p.gh.asset ? `https://github.com/${p.gh.repo}/releases/latest/download/${p.gh.asset}` : null;
+const dlName = p => (p.gh && p.gh.asset) || (p.apk || '').split('/').pop();
+const apkHref = p => directApk(p) || (ghApk(p.apk) ? pHref(p) : p.apk);
+const apkAttrs = p => isFile(p.apk) ? `download type="application/vnd.android.package-archive" data-dl="${esc(dlName(p))}"` : directApk(p) ? `data-dl="${esc(dlName(p))}" rel="noopener"` : ghApk(p.apk) ? 'data-gh-apk' : 'target="_blank" rel="noopener"';
+async function goApk(p){ if (window.blDownload) window.blDownload(dlName(p)); const u = directApk(p); if (u) { location.href = u; return; } const d = ghApk(p.apk) ? await info(p) : null; location.href = (d && d.apkUrl) || p.apk; }
 const exeBtn = (p, cls, label) => ghApk(p.exe)
   ? `<a class="btn ${cls}" href="${esc(pHref(p))}" data-gh-exe data-apk="${p.id}">${label}</a>`
   : `<a class="btn ${cls}" href="${esc(p.exe)}" download data-exe="${p.id}" data-apk="${p.id}">${label}</a>`;

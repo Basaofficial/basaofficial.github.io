@@ -5,7 +5,7 @@ window.PROJECTS = [
   id: "rok", name: "Bash Rok", tags: ["apk"], status: "live", isNew: true,
   group: "apps", cat: "prod", icon: "clock", c: ["#8a5cff", "#ff5c9a"],
   apk: "https://github.com/Basaofficial/bashrok/releases/latest", page: "rok/", code: "https://github.com/Basaofficial/bashrok",
-  gh: { repo: "Basaofficial/bashrok", release: true },
+  gh: { repo: "Basaofficial/bashrok", release: true, asset: "BashRok.apk" },
   shots: [],
   platform: "Android 8+",
   t: {
@@ -56,7 +56,7 @@ window.PROJECTS = [
   page: "auto/",
   group: "apps", cat: "tools", icon: "car", c: ["#00e676", "#0b3d2a"],
   apk: "https://github.com/Basaofficial/bashauto/releases/latest", code: "https://github.com/Basaofficial/bashauto",
-  gh: { repo: "Basaofficial/bashauto", release: true },
+  gh: { repo: "Basaofficial/bashauto", release: true, asset: "BashAuto.apk" },
   shots: ["auto-1", "auto-2"],
   platform: "Android 8+ · Android Auto",
   t: {
@@ -180,7 +180,7 @@ window.PROJECTS = [
   id: "zvucnik", name: "Bash Zvučnik", tags: ["web", "apk"], status: "live", isNew: true,
   group: "apps", cat: "tools", icon: "speaker", c: ["#ff4d6d", "#4cc9ff"],
   apk: "https://github.com/Basaofficial/bashzvucnik/releases/latest", web: "zvucnik/", code: "https://github.com/Basaofficial/bashzvucnik",
-  gh: { repo: "Basaofficial/bashzvucnik", release: true },
+  gh: { repo: "Basaofficial/bashzvucnik", release: true, asset: "BashZvucnik.apk" },
   shots: ["zvucnik-1", "zvucnik-2", "zvucnik-3"],
   platform: "Android 7+ · Web",
   t: {
@@ -309,7 +309,7 @@ window.PROJECTS = [
   id: "electro", name: "bash-electro", tags: ["web", "apk"], status: "live",
   group: "apps", cat: "prod", icon: "bolt", c: ["#fbbf24", "#f97316"],
   apk: "https://github.com/Basaofficial/bash-electro/releases/latest", web: "https://basaofficial.github.io/bash-electro/", code: "https://github.com/Basaofficial/bash-electro",
-  gh: { repo: "Basaofficial/bash-electro", release: true },
+  gh: { repo: "Basaofficial/bash-electro", release: true, asset: "bash-electro.apk" },
   shots: ["electro-1", "electro-2"],
   platform: "Web · Android",
   t: {
@@ -334,7 +334,7 @@ window.PROJECTS = [
   id: "bashtalk", name: "Bash Talk", tags: ["web", "apk"], status: "live",
   group: "apps", cat: "social", icon: "radio", c: ["#22d3ee", "#2563eb"],
   apk: "https://github.com/Basaofficial/bashtalk/releases/latest", web: "bashtalk/", code: "https://github.com/Basaofficial/bashtalk",
-  gh: { repo: "Basaofficial/bashtalk", release: true },
+  gh: { repo: "Basaofficial/bashtalk", release: true, asset: "BashTalk.apk" },
   shots: ["bashtalk-1"],
   platform: "Android · Web",
   t: {

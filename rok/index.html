@@ -102,7 +102,7 @@ footer a{color:var(--t);text-decoration:none}
       <h1>Bash <span>Rok</span></h1>
       <p class="lead">Upiši rok jednom, a app broji umjesto tebe. Viza, TÜV, ugovor ili garancija: na dan isteka zazvoni alarm, a može te upozoriti i ranije.</p>
       <div class="cta">
-        <a class="btn pri" id="dl" href="../#/p/rok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Preuzmi APK</a>
+        <a class="btn pri" id="dl" href="https://github.com/Basaofficial/bashrok/releases/latest/download/BashRok.apk" data-dl="BashRok.apk" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Preuzmi APK</a>
         <a class="btn" href="#kako">Kako instalirati</a>
       </div>
       <div class="meta" id="meta">Besplatno · Android 8+ · bez reklama i naloga</div>
@@ -190,13 +190,12 @@ footer a{color:var(--t);text-decoration:none}
     .then(function(rel){
       var a = (rel.assets || []).filter(function(x){ return /\.apk$/i.test(x.name); })[0];
       if (!a) return;
-      $('dl').href = a.browser_download_url;
-      $('dl').setAttribute('download', 'BashRok.apk');
       $('meta').textContent = 'Besplatno · Android 8+ · ' + (a.size / 1048576).toFixed(1).replace('.', ',') + ' MB · verzija ' + String(rel.tag_name || '').replace(/^v/, '');
     })
     .catch(function(){});
 })();
 </script>
+<script src="/assets/js/dl-toast.js?v=1"></script>
 <script src="/assets/js/bash-chat.js?v=3" defer></script>
 </body>
 </html>
