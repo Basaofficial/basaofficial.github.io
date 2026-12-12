@@ -239,7 +239,15 @@ function ago(iso){
 const mb = b => b ? (b / 1048576 >= 1 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB') : '';
 const abs = u => /^https?:/.test(u) ? u : SITE + u.replace(/^\.?\//, '');
 const isFile = u => /\.apk$/i.test(u);
-const exeBtn = (p, cls, label) => `<a class="btn ${cls}" href="${esc(p.exe)}" download data-exe="${p.id}" data-apk="${p.id}">${label}</a>`;
+/* APK s GitHub Releasesa: na sajtu se ne vidi GitHub link, klik odmah skida najnoviji .apk */
+const ghApk = u => /github\.com\/.+\/releases\//i.test(u || '');
+async function goExe(p){ const d = await info(p); location.href = (d && d.apkUrl) || p.exe; }
+const apkHref = p => ghApk(p.apk) ? `./#/p/${p.id}` : p.apk;
+const apkAttrs = p => isFile(p.apk) ? 'download type="application/vnd.android.package-archive"' : ghApk(p.apk) ? 'data-gh-apk' : 'target="_blank" rel="noopener"';
+async function goApk(p){ const d = ghApk(p.apk) ? await info(p) : null; location.href = (d && d.apkUrl) || p.apk; }
+const exeBtn = (p, cls, label) => ghApk(p.exe)
+  ? `<a class="btn ${cls}" href="./#/p/${p.id}" data-gh-exe data-apk="${p.id}">${label}</a>`
+  : `<a class="btn ${cls}" href="${esc(p.exe)}" download data-exe="${p.id}" data-apk="${p.id}">${label}</a>`;
 /* .exe link uvijek pokazuje na najnoviji build iz GitHub Releasesa */
 async function fillExe(p){ if (!p.exe || !p.gh) return; const d = await info(p); if (d && d.apkUrl) $$(`[data-exe="${p.id}"]`).forEach(a => a.href = d.apkUrl); }
 
@@ -255,12 +263,12 @@ function mainAct(p){
   if (p.status === 'soon' && !p.web && !p.apk && !p.exe) return `<span class="btn sm dis">${t('soon')}</span>`;
   if (p.web) return `<a class="btn sm pri" href="${esc(p.web)}" ${/^https?:/.test(p.web) ? 'target="_blank" rel="noopener"' : ''}>${webLabel(p)}</a>`;
   if (p.exe && !p.apk) return exeBtn(p, 'sm pri', t('get'));
-  return `<a class="btn sm pri" href="${esc(p.apk)}" ${isFile(p.apk) ? 'download type="application/vnd.android.package-archive"' : 'target="_blank" rel="noopener"'} data-apk="${p.id}">${t('get')}</a>`;
+  return `<a class="btn sm pri" href="${esc(apkHref(p))}" ${apkAttrs(p)} data-apk="${p.id}">${t('get')}</a>`;
 }
 function actions(p, small){
   const a = [];
   if (isLocked(p)) return '';
-  if (p.apk) a.push(`<a class="btn pri" href="${esc(p.apk)}" ${isFile(p.apk) ? `download type="application/vnd.android.package-archive"` : 'target="_blank" rel="noopener"'} data-apk="${p.id}">${I_DL}${t('get')} APK</a>`);
+  if (p.apk) a.push(`<a class="btn pri" href="${esc(apkHref(p))}" ${apkAttrs(p)} data-apk="${p.id}">${I_DL}${t('get')} APK</a>`);
   if (p.exe) a.push(exeBtn(p, p.apk ? '' : 'pri', `${I_DL}${t('get')} .exe`));
   if (p.web) a.push(`<a class="btn ${p.apk || p.exe ? '' : 'pri'}" href="${esc(p.web)}" ${/^https?:/.test(p.web) ? 'target="_blank" rel="noopener"' : ''}>${p.apk ? I_ARR : I_PLAY}${webLabel(p)}${p.apk && p.id === 'armory' ? ' (demo)' : ''}</a>`);
   if (!p.apk && !p.web && !p.exe) a.push(`<span class="btn dis">${t('apkSoon')}</span>`, `<a class="btn" href="#/kontakt">${t('tellMe')}</a>`);
@@ -621,7 +629,7 @@ async function fillHome(){
 }
 async function fillProject(p){
   if (isLocked(p)) { const f = $('#unlockF'); if (f) setTimeout(() => $('#unlockP').focus(), 50); return; }
-  const target = p.apk || p.web;
+  const target = ghApk(p.apk) ? SITE + '#/p/' + p.id : (p.apk || p.web);
   if (target) qr(abs(target));
   if (!p.gh) return;
   const d = await info(p);
@@ -664,6 +672,8 @@ function bind(){
   $$('[data-scroll]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); glide(document.getElementById(a.dataset.scroll)); }));
   $$('a[href="#/kontakt"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); glide($('#kontakt')); }));
   $$('[data-apk]').forEach(a => a.addEventListener('click', () => count('apk/' + a.dataset.apk, 'APK ' + a.dataset.apk, true)));
+  $$('[data-gh-apk]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const p = P.find(x => x.id === a.dataset.apk); if (p) goApk(p); }));
+  $$('[data-gh-exe]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const p = P.find(x => x.id === a.dataset.apk); if (p) goExe(p); }));
   $$('[data-mail]').forEach(b => b.addEventListener('click', copyMail));
   $$('[data-ask]').forEach(b => b.addEventListener('click', () => askFor(b.dataset.ask)));
   const rq = $('#req'); if (rq) rq.addEventListener('submit', sendReq);
@@ -758,7 +768,7 @@ function palAll(){
     { i: '✉', l: t('cMail'), k: 'mail email kontakt', run: copyMail });
   if (deferredInstall) A.push({ i: '⤓', l: t('cInst'), k: 'install pwa app instaliraj', run: doInstall });
   A.push({ i: '#', l: 'sudo su', s: 'admin', k: 'sudo admin root', secret: true, run: () => openAdmin() });
-  P.filter(p => p.apk).forEach(p => A.push({ i: '⤓', l: `${p.name} APK`, k: 'apk download ' + p.id, run: () => { count('apk/' + p.id, 'APK ' + p.id, true); location.href = p.apk; } }));
+  P.filter(p => p.apk).forEach(p => A.push({ i: '⤓', l: `${p.name} APK`, k: 'apk download ' + p.id, run: () => { count('apk/' + p.id, 'APK ' + p.id, true); goApk(p); } }));
   return A;
 }
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');

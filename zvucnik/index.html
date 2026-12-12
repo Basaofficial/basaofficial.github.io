@@ -519,7 +519,7 @@ chipGroup($('pttKeys'),'pttKey',[['minus','🔉 Tipka −'],['plus','🔊 Tipka 
 chipGroup($('pttModes'),'pttMode',[['hold','✊ Drži za pričanje'],['click','👆 Klik uklj/isklj']]);
 pttSync();
 // bočne tipke rade samo u APK aplikaciji
-if(!window.BashAndroid){ S.ptt=false; pttSync(); $('pttCard').innerHTML='<h2>Tipka za pričanje (PTT)</h2><div class="note">U Android aplikaciji možeš pričati na bočnu tipku − ili + (drži = pričaš, pusti = utišano). <a href="https://github.com/Basaofficial/bashzvucnik/releases/latest" style="color:var(--acc)">⬇ Skini APK</a></div>'; }
+if(!window.BashAndroid){ S.ptt=false; pttSync(); $('pttCard').innerHTML='<h2>Tipka za pričanje (PTT)</h2><div class="note">U Android aplikaciji možeš pričati na bočnu tipku − ili + (drži = pričaš, pusti = utišano). <a href="/#/p/zvucnik" style="color:var(--acc)">⬇ Skini APK</a></div>'; }
 
 /* ================= MUSIC ================= */
 let list=[], cur=-1;
