@@ -2,6 +2,31 @@
    group: "games" | "apps"   cat: games | health | social | prod | tools   c: boje ikone */
 window.PROJECTS = [
 {
+  id: "rok", name: "Bash Rok", tags: ["apk"], status: "live", isNew: true,
+  group: "apps", cat: "prod", icon: "clock", c: ["#8a5cff", "#ff5c9a"],
+  apk: "https://github.com/Basaofficial/bashrok/releases/latest", code: "https://github.com/Basaofficial/bashrok",
+  gh: { repo: "Basaofficial/bashrok", release: true },
+  shots: [],
+  platform: "Android 8+",
+  t: {
+    bs: { sub: "Rokovi, alarm i bilješke",
+          short: "Odbrojava do isteka vize, registracije ili ugovora i zazvoni na vrijeme.",
+          long: "Upišeš početak i trajanje, npr. 3 godine, a Bash Rok broji godine, mjesece, dane i sekunde do isteka. Na dan isteka zvoni alarm, a može te upozoriti i ranije.",
+          more: "Bilješke imaju listu za štikliranje, glasovne snimke i crtanje sa S Pen-om: pritisak olovke mijenja debljinu linije, a dugme na olovci briše. Sve ostaje na telefonu, bez naloga i interneta.",
+          feats: ["Brojač uživo do isteka roka", "Alarm na dan isteka", "Upozorenje 1–90 dana prije", "Liste za štikliranje", "Glasovne bilješke", "Crtanje sa S Pen-om"] },
+    de: { sub: "Fristen, Alarm und Notizen",
+          short: "Zählt bis zum Ablauf von Visum, TÜV oder Vertrag und klingelt rechtzeitig.",
+          long: "Du gibst Beginn und Dauer ein, z. B. 3 Jahre, und Bash Rok zählt Jahre, Monate, Tage und Sekunden bis zum Ablauf. Am Stichtag klingelt ein Alarm, auf Wunsch auch schon vorher.",
+          more: "Notizen haben Checklisten, Sprachaufnahmen und Zeichnen mit dem S Pen: Der Stiftdruck ändert die Strichstärke, die Stifttaste radiert. Alles bleibt auf dem Handy, ohne Konto und Internet.",
+          feats: ["Live-Countdown bis zur Frist", "Alarm am Stichtag", "Erinnerung 1–90 Tage vorher", "Checklisten", "Sprachnotizen", "Zeichnen mit dem S Pen"] },
+    en: { sub: "Deadlines, alarm and notes",
+          short: "Counts down to your visa, car inspection or contract expiry and rings on time.",
+          long: "Enter a start date and a duration, e.g. 3 years, and Bash Rok counts the years, months, days and seconds until it expires. An alarm rings on the day, and it can warn you earlier too.",
+          more: "Notes have checklists, voice recordings and S Pen drawing: pen pressure changes the line width and the pen button erases. Everything stays on your phone, with no account and no internet.",
+          feats: ["Live countdown to the deadline", "Alarm on the due date", "Reminder 1–90 days before", "Checklists", "Voice notes", "S Pen drawing"] }
+  }
+},
+{
   id: "fpv", name: "Bash FPV", tags: ["web", "game"], status: "live", isNew: true,
   group: "games", cat: "games", icon: "drone", c: ["#ff6a1a", "#2a7fff"],
   web: "fpv/",
