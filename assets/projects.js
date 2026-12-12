@@ -4,7 +4,7 @@ window.PROJECTS = [
 {
   id: "rok", name: "Bash Rok", tags: ["apk"], status: "live", isNew: true,
   group: "apps", cat: "prod", icon: "clock", c: ["#8a5cff", "#ff5c9a"],
-  apk: "https://github.com/Basaofficial/bashrok/releases/latest", code: "https://github.com/Basaofficial/bashrok",
+  apk: "https://github.com/Basaofficial/bashrok/releases/latest", web: "rok/", code: "https://github.com/Basaofficial/bashrok",
   gh: { repo: "Basaofficial/bashrok", release: true },
   shots: [],
   platform: "Android 8+",

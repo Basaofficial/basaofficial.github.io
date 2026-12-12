@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bash Rok — odbrojavanje rokova s alarmom | bashlab</title>
+<meta name="description" content="Bash Rok broji do isteka vize, TÜV-a ili ugovora i zazvoni na vrijeme. Uz to bilješke s listama, glasovnim snimcima i S Pen crtanjem. Besplatan Android APK.">
+<link rel="canonical" href="https://basaofficial.github.io/rok/">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bash Rok · bashlab">
+<meta property="og:description" content="Odbrojavanje rokova s alarmom, bilješke, audio i S Pen crtanje. Android APK.">
+<meta property="og:url" content="https://basaofficial.github.io/rok/">
+<meta property="og:image" content="https://basaofficial.github.io/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%238a5cff'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='none' stroke='white' stroke-width='2'/%3E%3Cpath d='M12 8.5V12l2.5 1.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="../assets/icons/apple-180.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+:root{--a:#8a5cff;--b:#ff5c9a;--c:#3dd6f5;--t:#f5f5f7;--t2:#a1a1a6;--gl:rgba(255,255,255,.07);--gb:rgba(255,255,255,.16)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:#000;color:var(--t);font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100svh;overflow-x:hidden;position:relative}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.bg i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:fl 18s ease-in-out infinite alternate}
+.bg i:nth-child(1){width:60vmax;height:60vmax;left:-20vmax;top:-25vmax;background:var(--a)}
+.bg i:nth-child(2){width:45vmax;height:45vmax;right:-20vmax;top:30vh;background:var(--c);opacity:.3;animation-duration:24s}
+.bg i:nth-child(3){width:55vmax;height:55vmax;left:5vw;bottom:-35vmax;background:var(--b);opacity:.35;animation-duration:21s}
+@keyframes fl{to{transform:translate(8vw,6vh) scale(1.1)}}
+main{max-width:980px;margin:0 auto;padding:max(1.25rem,env(safe-area-inset-top)) 1.25rem 4rem}
+.top{display:flex;justify-content:space-between;align-items:center}
+.back{color:var(--t2);text-decoration:none;font-size:.95rem;font-weight:500;padding:.5rem .9rem;border-radius:99px;background:var(--gl);border:1px solid var(--gb);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.glass{background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:1px solid var(--gb);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border-radius:1.6rem}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:2.5rem;align-items:center;padding:3.5rem 0 2rem}
+.ic{width:84px;height:84px;border-radius:22px;background:linear-gradient(135deg,var(--a),#4b2c9e 55%,var(--b));display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.ic svg{width:48px;height:48px}
+.ey{margin-top:1.4rem;color:var(--t2);font-weight:600;font-size:1.05rem}
+h1{font-size:clamp(3rem,2rem + 6vw,5.5rem);font-weight:800;letter-spacing:-.05em;line-height:.95;margin-top:.3rem}
+h1 span{background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:clamp(1.1rem,1rem + .5vw,1.35rem);color:var(--t2);line-height:1.5;margin-top:1rem;max-width:32rem}
+.cta{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.8rem;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:.55rem;font-weight:600;font-size:1.05rem;padding:.95rem 1.6rem;border-radius:99px;text-decoration:none;color:var(--t);border:1px solid var(--gb);background:var(--gl);transition:transform .15s}
+.btn:active{transform:scale(.96)}
+.btn.pri{background:#f5f5f7;color:#000;border-color:#f5f5f7}
+.btn svg{width:20px;height:20px}
+.meta{color:var(--t2);font-size:.9rem;margin-top:.9rem}
+.phone{justify-self:center;width:min(300px,82vw);border-radius:2.6rem;padding:10px;background:#0d0d12;border:1px solid var(--gb)}
+.scr{border-radius:2.1rem;overflow:hidden;position:relative;background:#07070d;padding:2.2rem 1rem 1.2rem;min-height:520px}
+.scr::before{content:"";position:absolute;width:360px;height:360px;left:-140px;top:-150px;border-radius:50%;background:radial-gradient(circle,rgba(138,92,255,.6),transparent 65%)}
+.scr::after{content:"";position:absolute;width:360px;height:360px;right:-160px;bottom:-140px;border-radius:50%;background:radial-gradient(circle,rgba(255,92,154,.45),transparent 65%)}
+.scr>*{position:relative;z-index:1}
+.lb{font-size:.68rem;letter-spacing:.12em;color:rgba(255,255,255,.5);font-weight:700}
+.st{font-size:1.9rem;font-weight:800;letter-spacing:-.03em}
+.card{border-radius:1.4rem;padding:1rem;margin-top:.9rem;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2)}
+.card.h{background:rgba(138,92,255,.2)}
+.row{display:flex;align-items:center;gap:.6rem}
+.ring{position:relative;width:104px;height:104px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:1.35rem;font-weight:800;line-height:1}
+.ring b small{font-size:.65rem;color:rgba(255,255,255,.6);font-weight:500;margin-top:3px}
+.pills{display:grid;grid-template-columns:repeat(3,1fr);gap:.35rem;flex:1}
+.pl{text-align:center;padding:.35rem 0;border-radius:.75rem;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18)}
+.pl b{display:block;font-size:.95rem;font-variant-numeric:tabular-nums}
+.pl span{font-size:.6rem;color:rgba(255,255,255,.55)}
+.bar{height:5px;border-radius:9px;background:rgba(255,255,255,.1);margin-top:.7rem;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px}
+.mi{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:1rem;flex:none}
+.sm{font-size:.72rem;color:rgba(255,255,255,.55)}
+h2{font-size:clamp(2rem,1.5rem + 2.5vw,3.2rem);font-weight:800;letter-spacing:-.04em;line-height:1.05;margin:4rem 0 1.4rem}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.f{padding:1.4rem}
+.f .e{font-size:1.6rem}
+.f h3{font-size:1.1rem;font-weight:700;margin-top:.7rem;letter-spacing:-.01em}
+.f p{color:var(--t2);font-size:.95rem;line-height:1.5;margin-top:.35rem}
+.steps{display:grid;gap:.8rem;counter-reset:s}
+.step{display:flex;gap:1rem;align-items:flex-start;padding:1.1rem 1.3rem}
+.step::before{counter-increment:s;content:counter(s);flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:linear-gradient(135deg,var(--a),var(--b))}
+.step p{color:var(--t2);line-height:1.5}.step strong{color:var(--t)}
+.priv{margin-top:2.5rem;padding:1.4rem 1.5rem;color:var(--t2);line-height:1.55}
+.priv strong{color:var(--t)}
+footer{text-align:center;margin-top:3rem;color:var(--t2);font-size:.9rem}
+footer a{color:var(--t);text-decoration:none}
+@media (max-width:760px){.hero{grid-template-columns:1fr;padding-top:2rem}.feats{grid-template-columns:1fr 1fr}.phone{margin-top:1rem}}
+@media (max-width:460px){.feats{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.bg i{animation:none}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+<main>
+  <div class="top">
+    <a class="back" href="../">← bashlab</a>
+  </div>
+
+  <section class="hero">
+    <div>
+      <div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8" stroke-opacity=".35"/><path d="M12 4a8 8 0 1 1-8 8"/><path d="M12 8.5V12l2.8 1.8"/></svg></div>
+      <div class="ey">Android aplikacija</div>
+      <h1>Bash <span>Rok</span></h1>
+      <p class="lead">Upiši rok jednom, a app broji umjesto tebe. Viza, TÜV, ugovor ili garancija: na dan isteka zazvoni alarm, a može te upozoriti i ranije.</p>
+      <div class="cta">
+        <a class="btn pri" id="dl" href="../#/p/rok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Preuzmi APK</a>
+        <a class="btn" href="#kako">Kako instalirati</a>
+      </div>
+      <div class="meta" id="meta">Besplatno · Android 8+ · bez reklama i naloga</div>
+    </div>
+
+    <div class="phone" aria-label="Izgled aplikacije">
+      <div class="scr">
+        <div class="lb" id="today">DANAS</div>
+        <div class="st">Rokovi</div>
+        <div class="card h">
+          <div class="row"><span style="font-size:1.3rem">🛂</span><div><div class="lb">SLJEDEĆI ROK</div><div style="font-weight:700">Viza</div></div></div>
+          <div class="row" style="margin-top:.8rem;gap:.8rem">
+            <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="8"/><circle id="arc" cx="50" cy="50" r="42" fill="none" stroke="#8a5cff" stroke-width="8" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="200"/></svg><b><span id="d">—</span><small>dana</small></b></div>
+            <div class="pills">
+              <div class="pl"><b id="y">0</b><span>god</span></div><div class="pl"><b id="mo">0</b><span>mj</span></div><div class="pl"><b id="dd">0</b><span>dana</span></div>
+              <div class="pl"><b id="h">00</b><span>sati</span></div><div class="pl"><b id="mi">00</b><span>min</span></div><div class="pl"><b id="s">00</b><span>sek</span></div>
+            </div>
+          </div>
+          <div class="sm" style="margin-top:.7rem" id="end">Ističe za 3 godine</div>
+        </div>
+        <div class="card">
+          <div class="row"><div class="mi" style="background:rgba(61,214,245,.3)">🚗</div><div style="flex:1"><div style="font-weight:600;font-size:.9rem">TÜV</div><div class="sm">za 111 dana</div></div><b>111</b></div>
+          <div class="bar"><i style="width:78%;background:#3dd6f5"></i></div>
+        </div>
+        <div class="card">
+          <div class="row"><div class="mi" style="background:rgba(74,222,128,.3)">📝</div><div style="flex:1"><div style="font-weight:600;font-size:.9rem">Razvodna kutija</div><div class="sm">2/3 · 🎙 1 · ✏️ 1</div></div></div>
+          <div class="bar"><i style="width:66%;background:#4ade80"></i></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <h2>Sve na jednom mjestu</h2>
+  <div class="feats">
+    <div class="glass f"><div class="e">⏳</div><h3>Brojač uživo</h3><p>Godine, mjeseci, dani, sati i sekunde do isteka, uz prsten koji pokazuje koliko je vremena prošlo.</p></div>
+    <div class="glass f"><div class="e">🔔</div><h3>Alarm na dan isteka</h3><p>Zvoni u vrijeme koje izabereš i ne prestaje dok ga ne otvoriš. Radi i nakon restarta telefona.</p></div>
+    <div class="glass f"><div class="e">📅</div><h3>Upozorenje prije</h3><p>Podsjetnik 1, 7, 30 ili 90 dana ranije, da stigneš sve srediti na vrijeme.</p></div>
+    <div class="glass f"><div class="e">☑️</div><h3>Liste za štikliranje</h3><p>Bilješke s listom zadataka i trakom napretka. Kad sve štikliraš, bilješka ide u završene.</p></div>
+    <div class="glass f"><div class="e">🎙</div><h3>Glasovne bilješke</h3><p>Snimi objašnjenje glasom umjesto kucanja i preslušaj ga kad ti zatreba.</p></div>
+    <div class="glass f"><div class="e">✏️</div><h3>Crtanje sa S Pen-om</h3><p>Pritisak olovke mijenja debljinu linije, a dugme na olovci briše. Olovka, marker, papir ili kockice.</p></div>
+  </div>
+
+  <h2 id="kako">Kako instalirati</h2>
+  <div class="steps">
+    <div class="glass step"><p><strong>Preuzmi APK</strong> dugmetom gore, direktno na telefon.</p></div>
+    <div class="glass step"><p><strong>Otvori fajl</strong> i dozvoli instalaciju iz ovog izvora kad telefon pita.</p></div>
+    <div class="glass step"><p><strong>Dozvoli obavijesti</strong> pri prvom pokretanju, da alarm može zazvoniti.</p></div>
+    <div class="glass step"><p><strong>Dodaj prvi rok</strong> i probaj dugme „Testiraj alarm”.</p></div>
+  </div>
+
+  <div class="glass priv"><strong>Privatnost:</strong> rokovi, bilješke, snimci i crteži ostaju samo na tvom telefonu. Nema naloga, reklama ni slanja podataka na internet.</div>
+
+  <footer><a href="../">← bashlab</a> · basaofficial dev</footer>
+</main>
+
+<script>
+(function(){
+  var $ = function(i){ return document.getElementById(i); };
+  var two = function(n){ return String(n).padStart(2,'0'); };
+  var now = new Date();
+  var DANI = ['nedjelja','ponedjeljak','utorak','srijeda','četvrtak','petak','subota'];
+  var MJ = ['januar','februar','mart','april','maj','juni','juli','august','septembar','oktobar','novembar','decembar'];
+  var fd = function(x){ return two(x.getDate()) + '.' + two(x.getMonth() + 1) + '.' + x.getFullYear() + '.'; };
+  $('today').textContent = (DANI[now.getDay()] + ', ' + now.getDate() + '. ' + MJ[now.getMonth()]).toUpperCase();
+  var start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 40, 9, 0, 0);
+  var end = new Date(start.getFullYear() + 3, start.getMonth(), start.getDate(), 9, 0, 0);
+  $('end').textContent = 'Ističe ' + fd(end) + ' u 09:00';
+  function tick(){
+    var n = new Date(), ms = end - n; if (ms < 0) ms = 0;
+    var e = new Date(end), d = new Date(n), y = e.getFullYear() - d.getFullYear(), m = e.getMonth() - d.getMonth(), dd = e.getDate() - d.getDate();
+    var secs = (e.getHours()*3600 + e.getMinutes()*60) - (d.getHours()*3600 + d.getMinutes()*60 + d.getSeconds());
+    if (secs < 0) { secs += 86400; dd -= 1; }
+    if (dd < 0) { m -= 1; dd += new Date(e.getFullYear(), e.getMonth(), 0).getDate(); }
+    if (m < 0) { y -= 1; m += 12; }
+    $('d').textContent = Math.floor(ms / 864e5);
+    $('y').textContent = y; $('mo').textContent = m; $('dd').textContent = dd;
+    $('h').textContent = two(Math.floor(secs/3600)); $('mi').textContent = two(Math.floor(secs%3600/60)); $('s').textContent = two(secs%60);
+    var p = (n - start) / (end - start); $('arc').setAttribute('stroke-dashoffset', String(264 - 264 * Math.min(1, Math.max(0, p))));
+  }
+  tick(); setInterval(tick, 1000);
+
+  // najnoviji APK iz zadnjeg izdanja (dugme ostaje na stranici projekta ako ovo ne uspije)
+  fetch('https://api.github.com/repos/Basaofficial/bashrok/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+    .then(function(r){ if (!r.ok) throw 0; return r.json(); })
+    .then(function(rel){
+      var a = (rel.assets || []).filter(function(x){ return /\.apk$/i.test(x.name); })[0];
+      if (!a) return;
+      $('dl').href = a.browser_download_url;
+      $('dl').setAttribute('download', 'BashRok.apk');
+      $('meta').textContent = 'Besplatno · Android 8+ · ' + (a.size / 1048576).toFixed(1).replace('.', ',') + ' MB · verzija ' + String(rel.tag_name || '').replace(/^v/, '');
+    })
+    .catch(function(){});
+})();
+</script>
+<script src="/assets/js/bash-chat.js?v=3" defer></script>
+</body>
+</html>
