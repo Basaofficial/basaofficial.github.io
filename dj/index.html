@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bash DJ — slušaj muziku zajedno, svako dođe na red | bashlab</title>
+<meta name="description" content="Online klub: jedan DJ za pultom, ostali u publici. Uđeš u red, dođe ti red i pustiš svoju pjesmu, a svi je slušaju u isto vrijeme.">
+<link rel="canonical" href="https://basaofficial.github.io/dj/">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bash DJ · bashlab">
+<meta property="og:description" content="Jedan DJ, svi ostali publika. Uđi u red i pusti svoju pjesmu cijeloj sobi.">
+<meta property="og:url" content="https://basaofficial.github.io/dj/">
+<meta property="og:image" content="https://basaofficial.github.io/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23ff3df2' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%237cff01'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="../assets/icons/apple-180.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/apple.css?v=2">
+<link rel="stylesheet" href="dj.css?v=1">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <a class="back" href="../">← bashlab</a>
+    <div class="brand"><b>Bash DJ</b><span id="roomName">#bashlab</span></div>
+    <div class="hdr-r">
+      <span id="net" class="net" title="Veza"></span>
+      <span class="cnt" title="U sobi"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c2 .6 3.2 2.4 3.5 5.2"/></svg><b id="cnt">0</b></span>
+      <button id="invite" class="gbtn sm">Pozovi</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="left">
+      <div class="stage" id="stage">
+        <div class="wall"></div>
+        <div class="beams"><i></i><i></i><i></i><i></i></div>
+        <div class="truss"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="spk l"><i></i><i></i><b></b></div>
+        <div class="spk r"><i></i><i></i><b></b></div>
+        <div class="screen" id="screen">
+          <div id="yt"></div>
+          <div class="scr-empty" id="scrEmpty"><div class="eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span>Pult je slobodan</span><small>Uđi u red i pusti prvu pjesmu</small></div>
+        </div>
+        <div class="floor"></div>
+        <div class="djslot" id="djslot"></div>
+        <div class="booth">
+          <div class="deck d1"><i></i></div><div class="deck d2"><i></i></div>
+          <div class="mixer"></div>
+          <div class="front"><span>#bash</span><div class="leds"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        </div>
+        <div class="crowd" id="crowd"></div>
+        <div class="more" id="more"></div>
+        <div class="haze"></div>
+      </div>
+
+      <div class="now glass">
+        <div class="np">
+          <div class="np-t">
+            <small id="npDj">Niko ne pušta</small>
+            <strong id="npTitle">Tišina u klubu</strong>
+          </div>
+          <button id="sound" class="gbtn icon" title="Zvuk" aria-label="Zvuk"></button>
+        </div>
+        <div class="prog"><div class="bar"><i id="pbar"></i></div><span id="ptime">0:00 / 0:00</span></div>
+        <div class="acts">
+          <button id="woot" class="vbtn woot"><span>🔥</span> Vatra <b id="wc">0</b></button>
+          <button id="meh" class="vbtn meh"><span>👎</span> Meh <b id="mc">0</b></button>
+          <button id="grab" class="vbtn grab"><span>＋</span> Uzmi</button>
+          <button id="skip" class="vbtn skip" hidden>Preskoči</button>
+        </div>
+        <div class="vol"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><input id="vol" type="range" min="0" max="100" value="80" aria-label="Jačina"></div>
+      </div>
+    </section>
+
+    <aside class="side glass">
+      <button id="qbtn" class="qbtn">Uđi u red za DJ-a</button>
+      <div id="qinfo" class="qinfo">Kad dođe tvoj red, pušta se prva pjesma iz tvoje liste.</div>
+      <nav class="tabs" role="tablist">
+        <button data-tab="red" class="on">Red <b id="wlc"></b></button>
+        <button data-tab="pjesme">Moje pjesme <b id="plc"></b></button>
+        <button data-tab="chat">Chat <b id="chc"></b></button>
+        <button data-tab="hist">Puštano</button>
+      </nav>
+      <div class="tab on" id="t-red"><ol id="wl" class="list"></ol></div>
+      <div class="tab" id="t-pjesme">
+        <form id="addf" class="row">
+          <input id="url" type="url" inputmode="url" placeholder="Zalijepi YouTube link" autocomplete="off">
+          <button class="gbtn">Dodaj</button>
+        </form>
+        <div class="hint">Nađi pjesmu na <a id="ytsearch" href="https://www.youtube.com" target="_blank" rel="noopener">YouTube</a>, kopiraj link i zalijepi ga ovdje. Prva pjesma u listi ide sljedeća.</div>
+        <ul id="pl" class="list"></ul>
+      </div>
+      <div class="tab" id="t-chat">
+        <div id="msgs" class="msgs"></div>
+        <form id="chatf" class="row">
+          <input id="chatin" maxlength="200" placeholder="Poruka…" autocomplete="off">
+          <button class="gbtn">Pošalji</button>
+        </form>
+      </div>
+      <div class="tab" id="t-hist"><ol id="hist" class="list"></ol></div>
+    </aside>
+  </main>
+</div>
+
+<div class="sheet" id="welcome">
+  <div class="card glass">
+    <h1>Bash DJ</h1>
+    <p class="lead">Jedan DJ za pultom, svi ostali u publici. Uđeš u red, dođe ti red i pustiš svoju pjesmu, a cijela soba je sluša u isto vrijeme.</p>
+    <label>Nadimak<input id="nick" maxlength="16" placeholder="npr. Basa" autocomplete="nickname"></label>
+    <div class="lbl">Tvoj lik</div>
+    <div id="avgrid" class="avgrid"></div>
+    <label>Soba<input id="room" maxlength="24" placeholder="bashlab"></label>
+    <button id="enter" class="enter">Uđi u klub</button>
+    <small class="fine">Muzika ide s YouTubea. Ništa se ne snima i ne treba nalog.</small>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script src="../igre/net.js?v=20261130a"></script>
+<script src="dj.js?v=1"></script>
+<script src="/assets/js/bash-chat.js?v=3" defer></script>
+</body>
+</html>

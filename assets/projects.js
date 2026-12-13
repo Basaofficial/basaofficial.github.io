@@ -2,6 +2,31 @@
    group: "games" | "apps"   cat: games | health | social | prod | tools   c: boje ikone */
 window.PROJECTS = [
 {
+  id: "dj", name: "Bash DJ", tags: ["web"], status: "live", isNew: true,
+  group: "apps", cat: "social", icon: "music", c: ["#ff3df2", "#2de2ff"],
+  web: "dj/",
+  shots: [],
+  gh: { repo: "Basaofficial/basaofficial.github.io", path: "dj" },
+  platform: "Web · telefon i PC",
+  t: {
+    bs: { sub: "Online klub, svako dođe na red",
+          short: "Jedan DJ za pultom, ostali u publici – pustiš pjesmu i svi je slušaju u isto vrijeme.",
+          long: "Uđeš u sobu kao crtani lik i staneš u publiku. Kad dođe tvoj red, staješ za pult i pušta se prva pjesma iz tvoje liste, a cijela soba je čuje na istoj sekundi.",
+          more: "Pjesme dodaješ YouTube linkom. Red ide u krug: kad tvoja pjesma završi, ideš na kraj reda. Publika daje Vatru ili Meh, i ako većina da Meh, ide sljedeći DJ. Svoju sobu napraviš jednim imenom i pozoveš ljude linkom. Bez naloga.",
+          feats: ["Scena s pultom, ekranom i svjetlima", "12 crtanih likova koji plešu", "Red za DJ-a koji ide u krug", "Svi slušaju istu sekundu pjesme", "Vatra, Meh i Uzmi pjesmu", "Chat i vlastite sobe"] },
+    de: { sub: "Online-Club, jeder kommt dran",
+          short: "Ein DJ am Pult, alle anderen im Publikum – du spielst einen Song und alle hören ihn gleichzeitig.",
+          long: "Du betrittst den Raum als Cartoon-Figur und stehst im Publikum. Bist du an der Reihe, gehst du ans Pult und der erste Song deiner Liste läuft – der ganze Raum hört ihn auf die Sekunde gleich.",
+          more: "Songs fügst du per YouTube-Link hinzu. Die Warteschlange läuft im Kreis: Ist dein Song vorbei, stellst du dich hinten an. Das Publikum vergibt Feuer oder Meh – bei mehrheitlich Meh kommt der nächste DJ. Eigene Räume mit einem Namen, Einladung per Link. Ohne Konto.",
+          feats: ["Bühne mit Pult, Leinwand und Licht", "12 tanzende Cartoon-Figuren", "DJ-Warteschlange im Kreis", "Alle hören dieselbe Sekunde", "Feuer, Meh und Song übernehmen", "Chat und eigene Räume"] },
+    en: { sub: "Online club, everyone gets a turn",
+          short: "One DJ at the decks, everyone else in the crowd – play a song and the whole room hears it at once.",
+          long: "Join the room as a cartoon character and stand in the crowd. When your turn comes, you step up to the decks and the first song on your list plays for everyone, in sync to the second.",
+          more: "Add songs with a YouTube link. The queue goes round: when your song ends, you move to the back of the line. The crowd votes Fire or Meh, and if most say Meh the next DJ steps up. Make your own room with a name and invite people with a link. No account needed.",
+          feats: ["Stage with decks, screen and lights", "12 dancing cartoon characters", "Rotating DJ queue", "Everyone hears the same second", "Fire, Meh and grab a song", "Chat and private rooms"] }
+  }
+},
+{
   id: "rok", name: "Bash Rok", tags: ["apk"], status: "live", isNew: true,
   group: "apps", cat: "prod", icon: "clock", c: ["#8a5cff", "#ff5c9a"],
   apk: "https://github.com/Basaofficial/bashrok/releases/latest", page: "rok/", code: "https://github.com/Basaofficial/bashrok",
