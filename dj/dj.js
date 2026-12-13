@@ -166,7 +166,7 @@ function onMsg(o) {
     case 'meta':
       if (amHost && st.cur && st.cur.k === o.k) {
         let ch = false;
-        if (!st.cur.d && o.d > 0) { st.cur.d = +o.d; ch = true; }
+        if (+o.d > (st.cur.d || 0) + 2 && +o.d < 4 * 3600) { st.cur.d = +o.d; ch = true; }   // najveće javljeno trajanje (reklama je kraća)
         if (!st.cur.ti && o.ti) { st.cur.ti = String(o.ti).slice(0, 140); ch = true; }
         if (ch) broadcast();
       }
@@ -386,12 +386,13 @@ function floatRx(id, e) {
 }
 
 /* ---------------- YouTube player ---------------- */
+let ytLoadAt = 0, ytStart = 0, ytOk = false, ytSeekAt = 0, ytPlayAt = 0, ytMetaAt = 0;
 let player = null, pReady = false, ytK = null, mpK = null, metaK = null, muted = LS.get('muted', false), vol = LS.get('vol', 80), checkT = 0, grabbed = false;
 let aonly = LS.get('aonly', false);
 function loadYT() {
   window.onYouTubeIframeAPIReady = () => {
     player = new YT.Player('yt', {
-      host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%',
+      host: 'https://www.youtube.com', width: '100%', height: '100%',
       playerVars: { playsinline: 1, controls: 0, disablekb: 1, rel: 0, fs: 0, iv_load_policy: 3, modestbranding: 1, origin: location.origin },
       events: {
         onReady: () => { pReady = true; try { player.setVolume(vol); muted ? player.mute() : player.unMute(); } catch (e) {} syncPlayer(); },
@@ -409,14 +410,15 @@ function onPlaying() {
   if (!st.cur || st.cur.s !== 'yt' || ytK !== st.cur.k) return;
   let d = 0, ti = '';
   try { d = Math.round(player.getDuration() || 0); ti = (player.getVideoData() || {}).title || ''; } catch (e) {}
+  if (!ytOk) d = 0;   // dok ne znamo da ide prava pjesma (a ne reklama), ne javljaj trajanje
   if (ti && !st.cur.ti) { st.cur.ti = ti; renderNow(); }
   if (st.cur.id === ME.id) {
     const p = playlist.find(x => x.v === st.cur.vid);
     if (p && ((!p.t && ti) || (!p.d && d))) { if (ti && !p.t) p.t = ti; if (d && !p.d) p.d = d; savePL(); renderPL(); }
   }
-  if (metaK !== st.cur.k && ((d > 0 && !st.cur.d) || (ti && !st.cur.ti))) {
-    metaK = st.cur.k;
-    if (amHost) { if (!st.cur.d) st.cur.d = d; broadcast(); } else pub({ t: 'meta', k: st.cur.k, d, ti });
+  if (((d > (st.cur.d || 0) + 2) || (ti && !st.cur.ti)) && (metaK !== st.cur.k || Date.now() - ytMetaAt > 5000)) {
+    metaK = st.cur.k; ytMetaAt = Date.now();
+    if (amHost) { if (d > (st.cur.d || 0)) st.cur.d = d; broadcast(); } else pub({ t: 'meta', k: st.cur.k, d, ti });
   }
 }
 function syncPlayer() {
@@ -430,12 +432,21 @@ function syncPlayer() {
   if (pReady) try {
     if (!c || c.s !== 'yt') { if (ytK) { player.stopVideo(); ytK = null; } }
     else if (pos < 0) { clearTimeout(checkT); checkT = setTimeout(syncPlayer, -pos * 1000 + 30); }
-    else if (ytK !== c.k) { ytK = c.k; player.loadVideoById({ videoId: c.vid, startSeconds: pos }); muted ? player.mute() : player.unMute(); }
+    else if (ytK !== c.k) { ytK = c.k; ytLoadAt = Date.now(); ytStart = pos; ytOk = false; player.loadVideoById({ videoId: c.vid, startSeconds: pos }); muted ? player.mute() : player.unMute(); }
     else {
-      const ps = player.getPlayerState();
-      if (ps === 1) { const t = player.getCurrentTime(); if (Math.abs(t - pos) > 2.5 && (!c.d || pos < c.d - 1)) player.seekTo(pos, true); }
-      else if ((ps === 2 || ps === 5 || ps === -1) && (!c.d || pos < c.d - 1)) { player.seekTo(pos, true); player.playVideo(); }
+      // Dok traje reklama ne diramo player: svako premotavanje ili ponovno pokretanje može dovesti novu reklamu.
+      const ps = player.getPlayerState(), now = Date.now();
+      let t = 0, dur = 0; try { t = player.getCurrentTime() || 0; dur = player.getDuration() || 0; } catch (e) {}
+      const durOk = c.d ? Math.abs(dur - c.d) <= 4 : true;
+      if (ps === 1 && durOk && t >= ytStart - 1.5) ytOk = true;         // ide prava pjesma
+      if (ps === 1 && c.d && dur > 0 && Math.abs(dur - c.d) > 4) ytOk = false;   // reklama usred pjesme
+      const live = !c.d || pos < c.d - 1;
+      if (ytOk && live) {
+        if (ps === 1 && Math.abs(t - pos) > 3 && now - ytSeekAt > 10000) { ytSeekAt = now; player.seekTo(pos, true); }
+        else if ((ps === 2 || ps === 5 || ps === -1) && now - ytPlayAt > 5000) { ytPlayAt = now; player.playVideo(); }
+      } else if (!ytOk && live && (ps === 2 || ps === 5) && now - ytLoadAt > 4000 && now - ytPlayAt > 8000) { ytPlayAt = now; player.playVideo(); }
     }
+    $('#stage').classList.toggle('ytwait', !!c && c.s === 'yt' && !ytOk && Date.now() - ytLoadAt > 1500);
   } catch (e) {}
   // MP3
   if (AE.ctx) try {

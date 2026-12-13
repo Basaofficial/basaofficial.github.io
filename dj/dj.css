@@ -335,3 +335,8 @@ header.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:
 .mp3row .hint{flex:1;min-width:160px}
 .list li.up{opacity:.6}
 .list li.up small::after{content:" · šaljem…";color:var(--c)}
+
+/* dok ide reklama ili se pjesma učitava, pokaži video i u "samo audio" načinu (da se vidi dugme Preskoči) */
+.aonly.mode-yt.ytwait .cover{opacity:0}
+.ytwait .screen::after{content:"Reklama ili učitavanje… muzika kreće odmah poslije";position:absolute;left:50%;bottom:4%;transform:translateX(-50%);z-index:3;pointer-events:none;
+  white-space:nowrap;font-size:clamp(9px,2cqw,13px);font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.72);border:1px solid var(--gb);color:var(--t2)}
