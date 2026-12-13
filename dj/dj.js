@@ -123,29 +123,32 @@ const cleanRoom = s => (s || '').toLowerCase().replace(/đ/g, 'dj').normalize('N
 let ROOM = cleanRoom(qs.get('soba')) || cleanRoom(LS.get('room', '')) || 'bashlab';
 let TOPIC = '';
 const ME = { id: uid() + uid().slice(0, 3), n: LS.get('name', ''), a: LS.get('av', Math.floor(Math.random() * AV.length)), s: 0 };
-let playlist = LS.get('pl', []);           // [{v, t, d}]
-let wantQ = false, myVote = null;           // myVote = {k, val}
+let playlist = LS.get('pl', []).map(p => Object.assign({ s: 'yt' }, p));   // [{s:'yt'|'mp3', v, p?, t, d}]
+let wantQ = false, myVote = null;
 let joined = false, joinedAt = 0;
-const members = new Map();                  // id -> {id,n,a,s,nx,q,v,seen}
-let st = { wl: [], cur: null, hist: [] };   // cur.lat = lokalno vrijeme početka (ms)
+const members = new Map();
+let st = { wl: [], cur: null, hist: [] };   // cur: {k,id,s,vid,ti,d,lat,p0,r,fx}
 let amHost = false, hostId = null, hostSeen = 0, offBest = -Infinity, lastBC = 0, lastHello = 0, lastCurK = null, rotatedK = null;
+const FX0 = { b: 0, m: 0, h: 0, p: 0, f: 0, e: 0 };
 
-const nextTrack = () => playlist[0] ? { v: playlist[0].v, t: playlist[0].t || '', d: playlist[0].d || 0 } : null;
+const nextTrack = () => { const p = playlist.find(x => !x.up); return p ? { s: p.s, v: p.v, t: p.t || '', d: p.d || 0 } : null; };
 const selfRec = () => ({ id: ME.id, n: ME.n, a: ME.a, s: ME.s, nx: nextTrack(), q: wantQ, v: myVote, seen: Date.now() });
 const mem = id => id === ME.id ? selfRec() : members.get(id);
 const all = () => [selfRec(), ...members.values()];
 const nameOf = id => { const m = mem(id); return m ? m.n : 'Neko'; };
 const less = (a, b) => a.s < b.s || (a.s === b.s && a.id < b.id);
+const posOf = (c, now = Date.now()) => c ? (c.p0 || 0) + (now - c.lat) / 1000 * (c.r || 1) : 0;   // sekunda u pjesmi
 function votes() {
   const r = { woot: 0, meh: 0 }; if (!st.cur) return r;
   all().forEach(m => { if (m.v && m.v.k === st.cur.k && m.id !== st.cur.id) { if (m.v.val > 0) r.woot++; else r.meh++; } });
   return r;
 }
-const savePL = () => LS.set('pl', playlist);
+const savePL = () => LS.set('pl', playlist.filter(p => !p.up));
 
 /* ---------------- mreža ---------------- */
-function pub(o) { if (joined && typeof BUS !== "undefined") BUS.pub(TOPIC, o); }
+function pub(o) { if (joined && typeof BUS !== 'undefined') BUS.pub(TOPIC, o); }
 function hello() { lastHello = Date.now(); pub({ t: 'hi', id: ME.id, n: ME.n, a: ME.a, s: ME.s, nx: nextTrack(), q: wantQ, v: myVote }); }
+const lastSfx = new Map();
 
 function onMsg(o) {
   if (!o || o.id === ME.id || o.from === ME.id) return;
@@ -170,6 +173,16 @@ function onMsg(o) {
       break;
     case 'bad': if (amHost && st.cur && st.cur.k === o.k) { sysMsg('Ova pjesma se ne može pustiti, ide sljedeća'); advance(); } break;
     case 'skip': if (amHost && st.cur && st.cur.k === o.k && o.id === st.cur.id) advance(); break;
+    case 'fx': if (amHost && st.cur && st.cur.k === o.k && o.id === st.cur.id) { setFx(o.fx); broadcast(); } break;
+    case 'sfx': {
+      if (!st.cur || o.id !== st.cur.id || !SFX[o.x]) break;              // zvučne efekte pušta samo DJ
+      const l = lastSfx.get(o.id) || 0; if (Date.now() - l < 350) break; lastSfx.set(o.id, Date.now());
+      playSfx(o.x); break;
+    }
+    case 'rx': {
+      const l = lastSfx.get('rx' + o.id) || 0; if (Date.now() - l < 300) break; lastSfx.set('rx' + o.id, Date.now());
+      if (typeof o.e === 'string' && RX.includes(o.e)) floatRx(o.id, o.e); break;
+    }
   }
 }
 
@@ -181,9 +194,13 @@ function onState(o) {
   if (hostId !== o.from) { hostId = o.from; offBest = -Infinity; }
   hostSeen = Date.now();
   const est = o.now - Date.now(); if (est > offBest) offBest = est;
-  st = { wl: Array.isArray(o.wl) ? o.wl : [], hist: Array.isArray(o.hist) ? o.hist : [], cur: o.cur ? Object.assign({}, o.cur, { lat: o.cur.at - offBest }) : null };
+  const prev = st.cur;
+  st = { wl: Array.isArray(o.wl) ? o.wl : [], hist: Array.isArray(o.hist) ? o.hist : [],
+    cur: o.cur ? Object.assign({ s: 'yt', p0: 0, r: 1 }, o.cur, { lat: o.cur.at - offBest, fx: Object.assign({}, FX0, o.cur.fx || {}) }) : null };
+  // DJ-u ne vraćaj klizače unazad dok ih pomjera
+  if (st.cur && prev && prev.k === st.cur.k && st.cur.id === ME.id && Date.now() - fxTouched < 1500) { st.cur.fx = prev.fx; st.cur.p0 = prev.p0; st.cur.lat = prev.lat; st.cur.r = prev.r; }
   if (Array.isArray(o.mem)) o.mem.forEach(x => { if (x && x.id && x.id !== ME.id && !members.has(x.id)) members.set(x.id, { id: x.id, n: String(x.n || 'Gost').slice(0, 16), a: x.a | 0, s: +x.s || 0, nx: null, q: false, v: null, seen: Date.now() - 6000 }); });
-  curChanged(); dirty(); syncPlayer();
+  curChanged(); dirty(); syncPlayer(); applyFx();
 }
 
 function computeHost() {
@@ -200,9 +217,9 @@ function broadcast() {
   lastBC = Date.now(); hostId = ME.id; hostSeen = lastBC;
   const c = st.cur;
   pub({ t: 'st', from: ME.id, s: ME.s, now: lastBC, wl: st.wl, hist: st.hist,
-    cur: c ? { k: c.k, id: c.id, vid: c.vid, ti: c.ti, d: c.d, at: c.lat } : null,
+    cur: c ? { k: c.k, id: c.id, s: c.s, vid: c.vid, ti: c.ti, d: c.d, at: c.lat, p0: c.p0, r: c.r, fx: c.fx } : null,
     mem: all().map(m => ({ id: m.id, n: m.n, a: m.a, s: m.s })) });
-  curChanged(); dirty(); syncPlayer();
+  curChanged(); dirty(); syncPlayer(); applyFx();
 }
 
 function hostTick(force) {
@@ -215,8 +232,8 @@ function hostTick(force) {
   if (st.cur) {
     const d = by.get(st.cur.id);
     if (!d || !d.q) { advance(); return; }
-    const el = now - st.cur.lat, dur = st.cur.d > 0 ? st.cur.d * 1000 : 15 * 60000;
-    if (el > dur + 2500) { advance(); return; }
+    const pos = posOf(st.cur, now), dur = st.cur.d > 0 ? st.cur.d : 15 * 60;
+    if (pos > dur + 2.5) { advance(); return; }
     const v = votes(), aud = A.length - 1;
     if (aud >= 2 && v.meh * 2 > aud) { sysMsg('Publika je rekla <b>meh</b>, ide sljedeći DJ'); advance(); return; }
   } else if (st.wl.length) { advance(); return; }
@@ -227,16 +244,26 @@ function advance() {
   const now = Date.now(), A = all(), by = new Map(A.map(m => [m.id, m]));
   if (st.cur) {
     const v = votes(), p = by.get(st.cur.id);
-    st.hist.unshift({ ti: st.cur.ti || 'YouTube video', n: p ? p.n : 'Neko', w: v.woot, m: v.meh, vid: st.cur.vid });
+    st.hist.unshift({ ti: st.cur.ti || 'Pjesma', n: p ? p.n : 'Neko', w: v.woot, m: v.meh, s: st.cur.s, vid: st.cur.vid, d: st.cur.d });
     st.hist = st.hist.slice(0, 20);
     if (p && p.q && p.nx && !st.wl.includes(p.id)) st.wl.push(p.id);   // DJ ide na kraj reda (u krug)
   }
   st.cur = null;
   while (st.wl.length) {
     const id = st.wl.shift(), m = by.get(id);
-    if (m && m.q && m.nx && m.nx.v) { st.cur = { k: uid(), id, vid: m.nx.v, ti: m.nx.t || '', d: m.nx.d || 0, lat: now + 1500 }; break; }
+    if (m && m.q && m.nx && m.nx.v) { st.cur = { k: uid(), id, s: m.nx.s === 'mp3' ? 'mp3' : 'yt', vid: m.nx.v, ti: m.nx.t || '', d: m.nx.d || 0, lat: now + 1500, p0: 0, r: 1, fx: Object.assign({}, FX0) }; break; }
   }
   broadcast();
+}
+
+/* efekti DJ-a: bas, sredina, visoki, pitch, filter, eho */
+const clampN = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v || 0)));
+function setFx(fx) {
+  const c = st.cur; if (!c || !fx) return;
+  const n = { b: clampN(fx.b, -12, 12), m: clampN(fx.m, -12, 12), h: clampN(fx.h, -12, 12), p: clampN(fx.p, -16, 16), f: clampN(fx.f, -100, 100), e: clampN(fx.e, 0, 100) };
+  if (c.s !== 'mp3') n.p = 0;
+  if (n.p !== (c.fx ? c.fx.p : 0)) { const now = Date.now(); c.p0 = posOf(c, now); c.lat = now; c.r = 1 + n.p / 100; }
+  c.fx = n;
 }
 
 function curChanged() {
@@ -254,6 +281,7 @@ function curChanged() {
       toast('Ti si DJ! Pušta se tvoja pjesma');
     }
   }
+  fillFxUI();
 }
 
 function tick() {
@@ -267,8 +295,99 @@ function tick() {
   syncPlayer(); progress();
 }
 
+/* ---------------- audio motor (MP3 + efekti) ---------------- */
+const AE = { ctx: null };
+function initAudio() {
+  if (AE.ctx) { if (AE.ctx.state !== 'running') AE.ctx.resume().catch(() => {}); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  const ctx = new AC(); AE.ctx = ctx;
+  const el = new Audio(); el.crossOrigin = 'anonymous'; el.preload = 'auto'; el.playsInline = true;
+  ['preservesPitch', 'mozPreservesPitch', 'webkitPreservesPitch'].forEach(k => { try { el[k] = false; } catch (e) {} });
+  AE.el = el;
+  const g = () => ctx.createGain(), bq = (type, f, q) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; return b; };
+  AE.src = ctx.createMediaElementSource(el);
+  AE.bass = bq('lowshelf', 110); AE.mid = bq('peaking', 1000, .9); AE.high = bq('highshelf', 5500);
+  AE.filt = bq('allpass', 1000, .7);
+  AE.dry = g(); AE.wet = g(); AE.wet.gain.value = 0;
+  AE.delay = ctx.createDelay(2); AE.delay.delayTime.value = .32; AE.fb = g(); AE.fb.gain.value = 0;
+  AE.music = g(); AE.master = g(); AE.sfx = g(); AE.sfx.gain.value = .9;
+  AE.an = ctx.createAnalyser(); AE.an.fftSize = 256; AE.an.smoothingTimeConstant = .78; AE.bins = new Uint8Array(AE.an.frequencyBinCount);
+  AE.src.connect(AE.bass); AE.bass.connect(AE.mid); AE.mid.connect(AE.high); AE.high.connect(AE.filt);
+  AE.filt.connect(AE.dry); AE.dry.connect(AE.music);
+  AE.filt.connect(AE.delay); AE.delay.connect(AE.fb); AE.fb.connect(AE.delay); AE.delay.connect(AE.wet); AE.wet.connect(AE.music);
+  AE.music.connect(AE.an); AE.music.connect(AE.master); AE.sfx.connect(AE.master); AE.master.connect(ctx.destination);
+  AE.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const nd = AE.noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  el.addEventListener('error', () => { const c = st.cur; if (c && c.s === 'mp3' && mpK === c.k) { if (amHost) { sysMsg('MP3 se ne može učitati, ide sljedeća'); advance(); } else pub({ t: 'bad', id: ME.id, k: c.k }); } });
+  el.addEventListener('loadedmetadata', () => { const c = st.cur; if (c && c.s === 'mp3' && mpK === c.k && !c.d && isFinite(el.duration)) { const d = Math.round(el.duration); if (amHost) { c.d = d; broadcast(); } else pub({ t: 'meta', k: c.k, d }); } });
+  // otključaj zvuk na iOS-u: tišina u istom dodiru
+  try { const b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0); } catch (e) {}
+  el.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+  el.play().then(() => el.pause()).catch(() => {});
+  setMaster(); applyFx();
+}
+function setMaster() { if (AE.ctx) AE.master.gain.setTargetAtTime(muted ? 0 : vol / 100, AE.ctx.currentTime, .03); }
+function applyFx() {
+  const c = st.cur, fx = c && c.s === 'mp3' ? c.fx || FX0 : FX0;
+  renderFxChips();
+  if (!AE.ctx) return;
+  const t = AE.ctx.currentTime, set = (p, v) => p.setTargetAtTime(v, t, .04);
+  set(AE.bass.gain, fx.b); set(AE.mid.gain, fx.m); set(AE.high.gain, fx.h);
+  if (fx.f < -3) { AE.filt.type = 'lowpass'; set(AE.filt.frequency, 18000 * Math.pow(250 / 18000, -fx.f / 100)); AE.filt.Q.value = 6; }
+  else if (fx.f > 3) { AE.filt.type = 'highpass'; set(AE.filt.frequency, 40 * Math.pow(6000 / 40, fx.f / 100)); AE.filt.Q.value = 6; }
+  else { AE.filt.type = 'allpass'; AE.filt.Q.value = .7; }
+  set(AE.wet.gain, fx.e / 100 * .7); set(AE.fb.gain, fx.e / 100 * .55);
+  if (c && c.s === 'mp3') { const r = c.r || 1; if (Math.abs(AE.el.playbackRate - r) > .001) AE.el.playbackRate = r; }
+}
+
+/* zvučni efekti (sintetizovani, bez fajlova) */
+function env(t, a, peak, hold, rel) { const g = AE.ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(.0001, t + a + hold + rel); g.connect(AE.sfx); return g; }
+function osc(type, f, t, d, dest) { const o = AE.ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.connect(dest); o.start(t); o.stop(t + d); return o; }
+function noise(t, d, dest) { const s = AE.ctx.createBufferSource(); s.buffer = AE.noise; s.loop = true; s.connect(dest); s.start(t); s.stop(t + d); return s; }
+function bqf(type, f, q, dest) { const b = AE.ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q || 1; b.connect(dest); return b; }
+const SFX = {
+  horn(t) { [[0, .13], [.17, .13], [.34, .6]].forEach(([o, d]) => { const g = env(t + o, .01, .32, d, .08), lp = bqf('lowpass', 2600, .8, g); [466, 470, 700].forEach(f => { const x = osc('sawtooth', f * .9, t + o, d + .1, lp); x.frequency.linearRampToValueAtTime(f, t + o + .05); }); }); },
+  siren(t) { const g = env(t, .05, .16, 1.9, .2), lp = bqf('lowpass', 3200, .7, g), o = osc('square', 650, t, 2.2, lp); for (let i = 0; i < 4; i++) { o.frequency.linearRampToValueAtTime(1350, t + i * .5 + .25); o.frequency.linearRampToValueAtTime(650, t + i * .5 + .5); } },
+  scratch(t) { const g = env(t, .005, .5, .55, .05), bp = bqf('bandpass', 400, 3, g); noise(t, .65, bp); [[0, 300], [.12, 2600], [.22, 500], [.34, 2300], [.46, 350], [.6, 1800]].forEach(([o, f]) => bp.frequency.linearRampToValueAtTime(f, t + o)); },
+  laser(t) { for (let i = 0; i < 3; i++) { const s = t + i * .15, g = env(s, .005, .22, .02, .22), o = osc('square', 2400, s, .3, bqf('lowpass', 4000, .7, g)); o.frequency.exponentialRampToValueAtTime(140, s + .24); } },
+  clap(t) { for (let i = 0; i < 46; i++) { const s = t + Math.random() * 1.6, g = env(s, .002, .12 + Math.random() * .1, .005, .06); noise(s, .1, bqf('bandpass', 1200 + Math.random() * 1400, 1.2, g)); } },
+  drop(t) { const g = env(t, .005, .95, .05, 1.4), o = osc('sine', 95, t, 1.6, g); o.frequency.exponentialRampToValueAtTime(32, t + 1.2);
+    const g2 = env(t, .002, .5, .01, .3); noise(t, .35, bqf('lowpass', 900, .7, g2));
+    const g3 = env(t, .002, .25, .01, .9); osc('triangle', 55, t, 1, g3); }
+};
+function playSfx(x) {
+  if (AE.ctx && SFX[x]) { if (AE.ctx.state !== 'running') AE.ctx.resume().catch(() => {}); try { SFX[x](AE.ctx.currentTime + .02); } catch (e) {} }
+  const stg = $('#stage'), cls = 'fx-' + x;
+  stg.classList.remove(cls); void stg.offsetWidth; stg.classList.add(cls);
+  clearTimeout(playSfx['t' + x]); playSfx['t' + x] = setTimeout(() => stg.classList.remove(cls), 2100);
+  if (x === 'drop') confetti();
+}
+function confetti() {
+  const stg = $('#stage'), cols = ['#ff3df2', '#2de2ff', '#7cff01', '#ffd400', '#ff8a00', '#fff'];
+  for (let i = 0; i < 46; i++) {
+    const c = document.createElement('i'); c.className = 'confetti';
+    c.style.left = Math.random() * 100 + '%'; c.style.background = cols[i % cols.length];
+    c.style.setProperty('--dx', (Math.random() * 30 - 15) + 'cqw'); c.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg'); c.style.setProperty('--t', (1.8 + Math.random() * 1.4) + 's');
+    c.style.animationDelay = Math.random() * .4 + 's';
+    stg.appendChild(c); setTimeout(() => c.remove(), 4000);
+  }
+}
+
+/* reakcije publike */
+const RX = ['🔥', '❤️', '😂', '👏', '🙌', '💃', '🤯'];
+function floatRx(id, e) {
+  const stg = $('#stage'), el = (st.cur && st.cur.id === id) ? $('#djslot .fig') : figs.get(id);
+  const sr = stg.getBoundingClientRect();
+  let x = 50, y = 60;
+  if (el) { const r = el.getBoundingClientRect(); x = (r.left + r.width / 2 - sr.left) / sr.width * 100; y = (r.top + r.height * .15 - sr.top) / sr.height * 100; }
+  const s = document.createElement('span'); s.textContent = e;
+  s.style.left = x + '%'; s.style.top = y + '%'; s.style.setProperty('--dx', (Math.random() * 40 - 20) + 'px');
+  $('#rxl').appendChild(s); setTimeout(() => s.remove(), 2300);
+}
+
 /* ---------------- YouTube player ---------------- */
-let player = null, pReady = false, loadedK = null, metaK = null, muted = LS.get('muted', false), vol = LS.get('vol', 80), checkT = 0, grabbed = false;
+let player = null, pReady = false, ytK = null, mpK = null, metaK = null, muted = LS.get('muted', false), vol = LS.get('vol', 80), checkT = 0, grabbed = false;
+let aonly = LS.get('aonly', false);
 function loadYT() {
   window.onYouTubeIframeAPIReady = () => {
     player = new YT.Player('yt', {
@@ -277,21 +396,21 @@ function loadYT() {
       events: {
         onReady: () => { pReady = true; try { player.setVolume(vol); muted ? player.mute() : player.unMute(); } catch (e) {} syncPlayer(); },
         onStateChange: e => { if (e.data === 1) onPlaying(); },
-        onError: e => { if (st.cur && loadedK === st.cur.k && [2, 5, 100, 101, 150].includes(e.data)) { if (amHost) { sysMsg('Ova pjesma se ne može pustiti, ide sljedeća'); advance(); } else pub({ t: 'bad', id: ME.id, k: st.cur.k, code: e.data }); } }
+        onError: e => { if (st.cur && st.cur.s === 'yt' && ytK === st.cur.k && [2, 5, 100, 101, 150].includes(e.data)) { if (amHost) { sysMsg('Ova pjesma se ne može pustiti, ide sljedeća'); advance(); } else pub({ t: 'bad', id: ME.id, k: st.cur.k, code: e.data }); } }
       }
     });
   };
   const s = document.createElement('script');
   s.src = 'https://www.youtube.com/iframe_api';
-  s.onerror = () => toast('YouTube se ne može učitati. Provjeri internet.');
+  s.onerror = () => toast('YouTube se ne može učitati. MP3 pjesme i dalje rade.');
   document.head.append(s);
 }
 function onPlaying() {
-  if (!st.cur || loadedK !== st.cur.k) return;
+  if (!st.cur || st.cur.s !== 'yt' || ytK !== st.cur.k) return;
   let d = 0, ti = '';
   try { d = Math.round(player.getDuration() || 0); ti = (player.getVideoData() || {}).title || ''; } catch (e) {}
   if (ti && !st.cur.ti) { st.cur.ti = ti; renderNow(); }
-  if (st.cur.id === ME.id) {     // zapamti naslov i trajanje u svojoj listi
+  if (st.cur.id === ME.id) {
     const p = playlist.find(x => x.v === st.cur.vid);
     if (p && ((!p.t && ti) || (!p.d && d))) { if (ti && !p.t) p.t = ti; if (d && !p.d) p.d = d; savePL(); renderPL(); }
   }
@@ -301,31 +420,77 @@ function onPlaying() {
   }
 }
 function syncPlayer() {
-  $('#stage').classList.toggle('has-track', !!st.cur);
-  if (!pReady || !joined) return;
-  const c = st.cur;
-  try {
-    if (!c) { if (loadedK) { player.stopVideo(); loadedK = null; } return; }
-    const el = (Date.now() - c.lat) / 1000;
-    if (el < 0) { clearTimeout(checkT); checkT = setTimeout(syncPlayer, -el * 1000 + 30); return; }
-    if (loadedK !== c.k) {
-      loadedK = c.k;
-      player.loadVideoById({ videoId: c.vid, startSeconds: el });
-      muted ? player.mute() : player.unMute();
-      return;
+  const stg = $('#stage'), c = st.cur;
+  stg.classList.toggle('has-track', !!c);
+  stg.classList.toggle('mode-mp3', !!c && c.s === 'mp3');
+  stg.classList.toggle('mode-yt', !!c && c.s === 'yt');
+  if (!joined) return;
+  const pos = posOf(c);
+  // YouTube
+  if (pReady) try {
+    if (!c || c.s !== 'yt') { if (ytK) { player.stopVideo(); ytK = null; } }
+    else if (pos < 0) { clearTimeout(checkT); checkT = setTimeout(syncPlayer, -pos * 1000 + 30); }
+    else if (ytK !== c.k) { ytK = c.k; player.loadVideoById({ videoId: c.vid, startSeconds: pos }); muted ? player.mute() : player.unMute(); }
+    else {
+      const ps = player.getPlayerState();
+      if (ps === 1) { const t = player.getCurrentTime(); if (Math.abs(t - pos) > 2.5 && (!c.d || pos < c.d - 1)) player.seekTo(pos, true); }
+      else if ((ps === 2 || ps === 5 || ps === -1) && (!c.d || pos < c.d - 1)) { player.seekTo(pos, true); player.playVideo(); }
     }
-    const ps = player.getPlayerState();
-    if (ps === 1) { const t = player.getCurrentTime(); if (Math.abs(t - el) > 2.5 && (!c.d || el < c.d - 1)) player.seekTo(el, true); }
-    else if ((ps === 2 || ps === 5 || ps === -1) && (!c.d || el < c.d - 1)) { player.seekTo(el, true); player.playVideo(); }
   } catch (e) {}
+  // MP3
+  if (AE.ctx) try {
+    const el = AE.el;
+    if (!c || c.s !== 'mp3') { if (mpK) { el.pause(); mpK = null; } }
+    else if (pos < 0) { if (mpK !== c.k) { mpK = c.k; el.src = c.vid; el.load(); } clearTimeout(checkT); checkT = setTimeout(syncPlayer, -pos * 1000 + 30); }
+    else {
+      if (mpK !== c.k) { mpK = c.k; el.src = c.vid; el.load(); }
+      if (c.d && pos > c.d) { el.pause(); return; }
+      if (el.readyState >= 1 && Math.abs(el.currentTime - pos) > .45) el.currentTime = pos;
+      if (el.paused) { if (AE.ctx.state !== 'running') AE.ctx.resume().catch(() => {}); el.play().catch(() => {}); }
+      applyFx();
+    }
+  } catch (e) {}
+  updateCover();
 }
 function setSound(m) {
   muted = m; LS.set('muted', m);
-  try { if (pReady) { if (m) player.mute(); else { player.unMute(); player.setVolume(vol); player.playVideo(); } } } catch (e) {}
+  try { if (pReady) { if (m) player.mute(); else { player.unMute(); player.setVolume(vol); if (st.cur && st.cur.s === 'yt') player.playVideo(); } } } catch (e) {}
+  if (!m && joined) initAudio();
+  setMaster();
   $('#sound').classList.toggle('off', m);
   $('#sound').innerHTML = m
     ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 5M22 9l-5 5"/></svg>'
     : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 6a9 9 0 0 1 0 12"/></svg>';
+}
+function setAonly(v) { aonly = v; LS.set('aonly', v); $('#stage').classList.toggle('aonly', v); $('#aonly').classList.toggle('on', v); }
+function updateCover() {
+  const c = st.cur;
+  $('#coverTi').textContent = c ? (c.ti || 'Pjesma') : '';
+  $('#coverSrc').textContent = c ? (c.s === 'mp3' ? 'MP3 · ' + nameOf(c.id) : 'Samo audio · ' + nameOf(c.id)) : '';
+  const v = $('#vinyl i'), bg = c && c.s === 'yt' ? `url(https://i.ytimg.com/vi/${encodeURIComponent(c.vid)}/mqdefault.jpg)` : '';
+  if (v.dataset.bg !== bg) { v.dataset.bg = bg; v.style.backgroundImage = bg || ''; }
+}
+
+/* vizualizer na LED ekranu + svjetla prema basu */
+function vizLoop() {
+  requestAnimationFrame(vizLoop);
+  const stg = $('#stage'), c = st.cur, cv = $('#viz');
+  const show = c && (c.s === 'mp3' || aonly) && stg.classList.contains('playing');
+  const live = !!(c && c.s === 'mp3' && AE.ctx && AE.el && !AE.el.paused);
+  stg.classList.toggle('live', live);
+  if (!show) return;
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext('2d'), n = 40; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  let vals = [];
+  if (live) { AE.an.getByteFrequencyData(AE.bins); for (let i = 0; i < n; i++) vals.push(AE.bins[Math.floor(Math.pow(i / n, 1.6) * AE.bins.length * .85)] / 255); }
+  else { const t = performance.now() / 1000, beat = Math.pow(Math.abs(Math.sin(t * Math.PI / .48)), 6); for (let i = 0; i < n; i++) vals.push(Math.max(.05, (.35 + .35 * Math.sin(t * 3 + i * .55) * Math.sin(t * 1.3 + i * .21)) * (1 - i / n * .5) + beat * .35 * (1 - i / n))); }
+  if (live) { const bass = (vals[0] + vals[1] + vals[2]) / 3; stg.style.setProperty('--pulse', Math.max(0, (bass - .45) / .55).toFixed(3)); }
+  const bw = W / n, grad = g.createLinearGradient(0, H, 0, 0); grad.addColorStop(0, '#ff3df2'); grad.addColorStop(1, '#2de2ff');
+  g.fillStyle = grad; g.globalAlpha = .85;
+  vals.forEach((v, i) => { const h = Math.max(2, v * H * .78); g.fillRect(i * bw + bw * .18, H - h, bw * .64, h); });
+  g.globalAlpha = .18; vals.forEach((v, i) => { const h = v * H * .25; g.fillRect(i * bw + bw * .18, 0, bw * .64, h); });
+  g.globalAlpha = 1;
 }
 
 /* ---------------- prikaz ---------------- */
@@ -343,14 +508,12 @@ function renderStage() {
   const stage = $('#stage'), crowd = $('#crowd');
   const c = st.cur;
   stage.classList.toggle('playing', !!c && Date.now() >= c.lat);
-  // DJ
   const dj = c ? mem(c.id) : null;
   const key = dj ? dj.id + ':' + dj.a + ':' + dj.n : '';
   if (key !== djKey) {
     djKey = key;
     $('#djslot').innerHTML = dj ? `<div class="fig dj${dj.id === ME.id ? ' me' : ''}"><span class="nm">${esc(dj.n)}</span>${avatarSVG(dj.a, true)}</div>` : '';
   }
-  // publika
   const aud = joined ? all().filter(m => !c || m.id !== c.id).sort((a, b) => less(a, b) ? -1 : 1) : [];
   const keep = new Set();
   aud.slice(0, SLOTS.length).forEach((m, i) => {
@@ -379,7 +542,7 @@ function renderStage() {
 function renderNow() {
   const c = st.cur, v = votes();
   $('#npTitle').textContent = c ? (c.ti || 'Učitava se…') : 'Tišina u klubu';
-  $('#npDj').innerHTML = c ? `DJ <b>${esc(nameOf(c.id))}</b>${c.id === ME.id ? ' (ti)' : ''}` : (st.wl.length ? 'DJ se sprema…' : 'Niko ne pušta');
+  $('#npDj').innerHTML = c ? `DJ <b>${esc(nameOf(c.id))}</b>${c.id === ME.id ? ' (ti)' : ''}${c.s === 'mp3' ? ' · MP3' : ''}` : (st.wl.length ? 'DJ se sprema…' : 'Niko ne pušta');
   $('#wc').textContent = v.woot; $('#mc').textContent = v.meh;
   const mine = c && c.id === ME.id;
   $('#woot').disabled = $('#meh').disabled = !c || mine;
@@ -388,23 +551,39 @@ function renderNow() {
   $('#meh').classList.toggle('on', !!(myVote && c && myVote.k === c.k && myVote.val < 0));
   $('#grab').classList.toggle('on', grabbed);
   $('#skip').hidden = !mine;
-  // dugme za red
+  const pnl = $('#djpanel'), wasHidden = pnl.hidden;
+  pnl.hidden = !mine;
+  if (mine) { pnl.classList.toggle('yt', c.s !== 'mp3'); $('#fxnote').textContent = c.s === 'mp3' ? 'Svi čuju tvoje efekte' : 'EQ i pitch rade na MP3 pjesmama. Zvučni efekti rade uvijek.'; if (wasHidden) fillFxUI(); }
   const qb = $('#qbtn'), qi = $('#qinfo'), pos = st.wl.indexOf(ME.id);
   qb.classList.toggle('in', wantQ && !mine); qb.classList.toggle('dj', !!mine);
   if (mine) { qb.textContent = 'Siđi s pulta'; qi.innerHTML = 'Ti si DJ. Kad pjesma završi, ideš na kraj reda.'; }
   else if (wantQ) { qb.textContent = 'Izađi iz reda'; qi.innerHTML = pos >= 0 ? `Ti si <b>${pos + 1}.</b> u redu` : 'Ulaziš u red…'; }
   else { qb.textContent = 'Uđi u red za DJ-a'; qi.innerHTML = 'Kad dođe tvoj red, pušta se prva pjesma iz tvoje liste.'; }
   $('#wlc').textContent = st.wl.length || '';
+  renderFxChips();
+}
+function renderFxChips() {
+  const c = st.cur, el = $('#fxchips');
+  if (!c || c.s !== 'mp3' || !c.fx) { el.innerHTML = ''; return; }
+  const f = c.fx, ch = [], sg = v => (v > 0 ? '+' : '') + v;
+  if (f.p) ch.push('Pitch ' + sg(f.p) + '%');
+  if (f.b) ch.push('Bas ' + sg(f.b));
+  if (f.m) ch.push('Sredina ' + sg(f.m));
+  if (f.h) ch.push('Visoki ' + sg(f.h));
+  if (f.f < -3) ch.push('Filter LP'); else if (f.f > 3) ch.push('Filter HP');
+  if (f.e) ch.push('Eho ' + f.e + '%');
+  el.innerHTML = ch.map(x => `<span>${x}</span>`).join('');
 }
 function progress() {
   const c = st.cur;
   if (!c) { $('#pbar').style.width = '0'; $('#ptime').textContent = '0:00 / 0:00'; return; }
-  const el = Math.max(0, (Date.now() - c.lat) / 1000);
-  $('#pbar').style.width = c.d ? Math.min(100, el / c.d * 100) + '%' : '0';
-  $('#ptime').textContent = fmt(el) + ' / ' + (c.d ? fmt(c.d) : '–:––');
+  const p = Math.max(0, posOf(c));
+  $('#pbar').style.width = c.d ? Math.min(100, p / c.d * 100) + '%' : '0';
+  $('#ptime').textContent = fmt(p) + ' / ' + (c.d ? fmt(c.d) : '–:––');
   $('#stage').classList.toggle('playing', Date.now() >= c.lat);
 }
 const mini = a => `<span class="mini">${avatarSVG(a)}</span>`;
+const thumb = (s, v) => s === 'mp3' ? '<span class="thumb mp3">♪</span>' : `<img class="thumb" loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(v)}/mqdefault.jpg">`;
 function renderQueue() {
   const ul = $('#wl'); let h = '';
   if (st.cur) { const d = mem(st.cur.id); h += `<li class="dj${st.cur.id === ME.id ? ' me' : ''}"><span class="n">♪</span>${mini(d ? d.a : 0)}<span class="tx"><b>${esc(nameOf(st.cur.id))}</b><small>${esc(st.cur.ti || 'pušta')}</small></span><span class="tag">DJ</span></li>`; }
@@ -414,12 +593,29 @@ function renderQueue() {
 function renderPL() {
   const ul = $('#pl');
   $('#plc').textContent = playlist.length || '';
-  if (!playlist.length) { ul.innerHTML = '<li class="empty" style="background:none;border:0;justify-content:center">Još nemaš pjesama. Zalijepi YouTube link gore.</li>'; return; }
-  ul.innerHTML = playlist.map((p, i) => `<li><img class="thumb" loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(p.v)}/mqdefault.jpg"><span class="tx"><b>${esc(p.t || 'YouTube video')}</b><small>${i === 0 ? 'ide sljedeća' : (p.d ? fmt(p.d) : '')}</small></span>${i ? `<button class="ib" data-up="${i}" title="Na vrh" aria-label="Na vrh">↑</button>` : ''}<button class="ib" data-del="${i}" title="Obriši" aria-label="Obriši">✕</button></li>`).join('');
+  if (!playlist.length) { ul.innerHTML = '<li class="empty" style="background:none;border:0;justify-content:center">Još nemaš pjesama. Zalijepi YouTube link ili dodaj MP3.</li>'; return; }
+  const first = playlist.findIndex(p => !p.up);
+  ul.innerHTML = playlist.map((p, i) => `<li class="${p.up ? 'up' : ''}">${thumb(p.s, p.v)}<span class="tx"><b>${esc(p.t || (p.s === 'mp3' ? 'MP3' : 'YouTube video'))}</b><small>${p.s === 'mp3' ? 'MP3 · ' : ''}${i === first ? 'ide sljedeća' : (p.d ? fmt(p.d) : '')}</small></span>${p.up ? '' : (i ? `<button class="ib" data-up="${i}" title="Na vrh" aria-label="Na vrh">↑</button>` : '') + `<button class="ib" data-del="${i}" title="Obriši" aria-label="Obriši">✕</button>`}</li>`).join('');
 }
 function renderHist() {
-  $('#hist').innerHTML = st.hist.length ? st.hist.map(h => `<li><img class="thumb" loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(h.vid)}/mqdefault.jpg"><span class="tx"><b>${esc(h.ti)}</b><small>${esc(h.n)} · 🔥 ${h.w | 0} · 👎 ${h.m | 0}</small></span><button class="ib" data-take="${esc(h.vid)}" data-ti="${esc(h.ti)}" title="Uzmi u moje pjesme" aria-label="Uzmi">＋</button></li>`).join('')
+  $('#hist').innerHTML = st.hist.length ? st.hist.map((h, i) => `<li>${thumb(h.s, h.vid)}<span class="tx"><b>${esc(h.ti)}</b><small>${esc(h.n)} · 🔥 ${h.w | 0} · 👎 ${h.m | 0}</small></span><button class="ib" data-take="${i}" title="Uzmi u moje pjesme" aria-label="Uzmi">＋</button></li>`).join('')
     : '<li class="empty" style="background:none;border:0;justify-content:center">Još ništa nije puštano.</li>';
+}
+
+/* DJ pult: klizači */
+let fxTouched = 0, fxSendT = 0, fxLastSend = 0;
+const FXK = ['b', 'm', 'h', 'p', 'f', 'e'];
+function fxLabel(k, v) { if (k === 'p') return (v > 0 ? '+' : '') + v + '%'; if (k === 'f') return v < -3 ? 'LP ' + (-v) : v > 3 ? 'HP ' + v : 'isklj.'; if (k === 'e') return v + ''; return (v > 0 ? '+' : '') + v; }
+function fillFxUI() { const f = (st.cur && st.cur.fx) || FX0; FXK.forEach(k => { const i = $('#fx-' + k); if (i) { i.value = f[k] || 0; $('#fv-' + k).textContent = fxLabel(k, f[k] || 0); } }); }
+function onFxInput() {
+  const c = st.cur; if (!c || c.id !== ME.id) return;
+  const fx = {}; FXK.forEach(k => { fx[k] = +$('#fx-' + k).value; $('#fv-' + k).textContent = fxLabel(k, fx[k]); });
+  if (Math.abs(fx.f) <= 3 && fx.f !== 0) { /* blizu sredine = isključeno */ }
+  fxTouched = Date.now();
+  setFx(fx); applyFx(); renderFxChips();
+  const send = () => { fxLastSend = Date.now(); if (amHost) broadcast(); else pub({ t: 'fx', id: ME.id, k: c.k, fx: c.fx }); };
+  clearTimeout(fxSendT);
+  if (Date.now() - fxLastSend > 140) send(); else fxSendT = setTimeout(send, 140);
 }
 
 /* chat */
@@ -452,7 +648,7 @@ async function addSong(raw) {
   const v = ytId(raw);
   if (!v) { toast('To nije YouTube link'); return false; }
   if (playlist.some(p => p.v === v)) { toast('Ta pjesma je već u tvojoj listi'); return false; }
-  const item = { v, t: '', d: 0 };
+  const item = { s: 'yt', v, t: '', d: 0 };
   playlist.push(item); savePL(); renderPL(); hello();
   toast('Pjesma dodana');
   try {
@@ -463,6 +659,56 @@ async function addSong(raw) {
   return true;
 }
 
+/* ---------------- MP3 (Supabase spremište "dj") ---------------- */
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.append(s); });
+async function ensureBash() {
+  for (let i = 0; i < 25 && !window.Bash; i++) await new Promise(r => setTimeout(r, 120));
+  if (window.Bash) return window.Bash;
+  if (!window.supabase) await loadScript('../assets/vendor/supabase-js-2.120.0.min.js');
+  if (!window.BASH_SUPABASE) await loadScript('../assets/js/supabase-config.js?v=1');
+  if (!window.Bash) await loadScript('../assets/js/auth.js?v=3');
+  return window.Bash;
+}
+function fileDuration(file) {
+  return new Promise(res => {
+    const a = new Audio(), u = URL.createObjectURL(file); let done = false;
+    const fin = d => { if (done) return; done = true; URL.revokeObjectURL(u); res(d); };
+    a.preload = 'metadata'; a.onloadedmetadata = () => fin(isFinite(a.duration) ? Math.round(a.duration) : 0); a.onerror = () => fin(0);
+    setTimeout(() => fin(0), 6000); a.src = u;
+  });
+}
+async function addMp3s(files) {
+  let B;
+  try { B = await ensureBash(); } catch (e) { toast('Veza sa serverom nije dostupna'); return; }
+  const m = B && B.sb ? await B.me().catch(() => null) : null;
+  const uidS = m && (m.user ? m.user.id : m.id);
+  if (!uidS) { toast('Za MP3 se prijavi na bashlab nalog'); setTimeout(() => { location.href = (B && B.RACUN || '../racun/') + '?next=' + encodeURIComponent(location.pathname + location.search); }, 1400); return; }
+  for (const f of files) {
+    if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|aac|ogg|wav|flac)$/i.test(f.name)) { toast(f.name + ' nije audio fajl'); continue; }
+    if (f.size > 20 * 1024 * 1024) { toast(f.name + ' je veći od 20 MB'); continue; }
+    const t = f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim().slice(0, 140);
+    const item = { s: 'mp3', v: '', t, d: 0, up: true };
+    playlist.push(item); renderPL();
+    try {
+      item.d = await fileDuration(f);
+      const ext = (f.name.match(/\.([a-z0-9]{2,4})$/i) || [, 'mp3'])[1].toLowerCase();
+      const slug = t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'pjesma';
+      const path = `${uidS}/${Date.now()}-${slug}.${ext}`;
+      const { error } = await B.sb.storage.from('dj').upload(path, f, { contentType: f.type || 'audio/mpeg', cacheControl: '31536000', upsert: false });
+      if (error) throw error;
+      item.v = B.sb.storage.from('dj').getPublicUrl(path).data.publicUrl; item.p = path; delete item.up;
+      savePL(); renderPL(); hello(); toast('MP3 dodan: ' + t);
+    } catch (e) {
+      playlist.splice(playlist.indexOf(item), 1); renderPL();
+      const msg = String((e && e.message) || e);
+      toast(/bucket|not found/i.test(msg) ? 'MP3 spremište još nije podešeno' : /row-level|policy|permission/i.test(msg) ? 'Nemaš dozvolu za slanje MP3' : 'Slanje nije uspjelo: ' + msg.slice(0, 60));
+    }
+  }
+}
+async function removeMp3File(p) {
+  try { const B = await ensureBash(); const m = await B.me(); const id = m && (m.user ? m.user.id : m.id); if (id && p.startsWith(id + '/')) await B.sb.storage.from('dj').remove([p]); } catch (e) {}
+}
+
 /* ---------------- akcije ---------------- */
 function vote(val) {
   if (!st.cur || st.cur.id === ME.id) return;
@@ -471,7 +717,7 @@ function vote(val) {
 }
 function toggleQueue() {
   const mine = st.cur && st.cur.id === ME.id;
-  if (!wantQ && !playlist.length) { toast('Prvo dodaj bar jednu pjesmu'); showTab('pjesme'); setTimeout(() => $('#url').focus(), 50); return; }
+  if (!wantQ && !nextTrack()) { toast('Prvo dodaj bar jednu pjesmu'); showTab('pjesme'); setTimeout(() => $('#url').focus(), 50); return; }
   wantQ = !wantQ;
   if (mine && !wantQ) toast('Sišao si s pulta');
   else toast(wantQ ? 'Ušao si u red' : 'Izašao si iz reda');
@@ -481,6 +727,11 @@ function showTab(t) {
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.id === 't-' + t));
   if (t === 'chat') { unread = 0; $('#chc').textContent = ''; const b = $('#msgs'); b.scrollTop = b.scrollHeight; }
+}
+function takeTrack(o) {
+  if (!o || !o.v) return;
+  if (playlist.some(p => p.v === o.v)) { toast('Već je u tvojim pjesmama'); return false; }
+  playlist.push({ s: o.s === 'mp3' ? 'mp3' : 'yt', v: o.v, t: o.t || '', d: o.d || 0 }); savePL(); renderPL(); hello(); toast('Dodano u tvoje pjesme'); return true;
 }
 
 function join() {
@@ -493,9 +744,10 @@ function join() {
   TOPIC = 'bashdj/v1/r/' + ROOM;
   ME.s = Date.now(); joined = true; joinedAt = Date.now();
   $('#welcome').classList.add('hide');
-  setSound(false);   // dodir na "Uđi" otključava zvuk
+  initAudio();       // dodir na "Uđi" otključava zvuk (i za MP3 i za efekte)
+  setSound(false);
   try { if (pReady) { player.unMute(); player.setVolume(vol); } } catch (e) {}
-  if (typeof BUS === "undefined") { toast('Veza nije dostupna'); return; }
+  if (typeof BUS === 'undefined') { toast('Veza nije dostupna'); return; }
   BUS.init(); BUS.sub(TOPIC, onMsg);
   BUS.whenReady(() => { hello(); pub({ t: 'ask', id: ME.id }); });
   sysMsg(`Dobro došao u <b>#${esc(ROOM)}</b>`);
@@ -516,34 +768,52 @@ function initUI() {
 
   $('#woot').onclick = () => vote(1);
   $('#meh').onclick = () => vote(-1);
-  $('#grab').onclick = () => {
-    if (!st.cur) return;
-    if (playlist.some(p => p.v === st.cur.vid)) { grabbed = true; toast('Već je u tvojim pjesmama'); dirty(); return; }
-    playlist.push({ v: st.cur.vid, t: st.cur.ti || '', d: st.cur.d || 0 }); savePL(); renderPL(); hello(); grabbed = true; toast('Dodano u tvoje pjesme'); dirty();
-  };
+  $('#grab').onclick = () => { if (!st.cur) return; takeTrack({ s: st.cur.s, v: st.cur.vid, t: st.cur.ti, d: st.cur.d }); grabbed = true; dirty(); };
   $('#skip').onclick = () => { if (!st.cur || st.cur.id !== ME.id) return; if (amHost) advance(); else pub({ t: 'skip', id: ME.id, k: st.cur.k }); toast('Preskačeš svoju pjesmu'); };
   $('#qbtn').onclick = toggleQueue;
   $('#sound').onclick = () => setSound(!muted);
+  $('#aonly').onclick = () => { setAonly(!aonly); toast(aonly ? 'Samo audio: video je sakriven' : 'Video je uključen'); };
   $('#vol').value = vol;
-  $('#vol').oninput = e => { vol = +e.target.value; LS.set('vol', vol); try { if (pReady) player.setVolume(vol); } catch (er) {} if (muted && vol > 0) setSound(false); };
+  $('#vol').oninput = e => { vol = +e.target.value; LS.set('vol', vol); try { if (pReady) player.setVolume(vol); } catch (er) {} setMaster(); if (muted && vol > 0) setSound(false); };
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+  // DJ pult
+  FXK.forEach(k => $('#fx-' + k).addEventListener('input', onFxInput));
+  $('#fx-f').addEventListener('dblclick', () => { $('#fx-f').value = 0; onFxInput(); });
+  $('#fxreset').onclick = () => { FXK.forEach(k => $('#fx-' + k).value = 0); onFxInput(); };
+  $('#djpanel').addEventListener('click', e => {
+    const b = e.target.closest('[data-sfx]'); if (!b || !st.cur || st.cur.id !== ME.id) return;
+    const l = lastSfx.get(ME.id) || 0; if (Date.now() - l < 350) return; lastSfx.set(ME.id, Date.now());
+    initAudio(); playSfx(b.dataset.sfx); pub({ t: 'sfx', id: ME.id, x: b.dataset.sfx });
+  });
+  // reakcije
+  $('#rxbar').addEventListener('click', e => {
+    const b = e.target.closest('[data-rx]'); if (!b || !joined) return;
+    const l = lastSfx.get('rx' + ME.id) || 0; if (Date.now() - l < 300) return; lastSfx.set('rx' + ME.id, Date.now());
+    floatRx(ME.id, b.dataset.rx); pub({ t: 'rx', id: ME.id, e: b.dataset.rx });
+  });
 
   $('#addf').addEventListener('submit', async e => { e.preventDefault(); const i = $('#url'); if (await addSong(i.value)) i.value = ''; });
   $('#url').addEventListener('input', () => {
     const v = $('#url').value.trim();
     $('#ytsearch').href = v && !ytId(v) ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(v) : 'https://www.youtube.com';
   });
+  $('#mp3btn').onclick = () => $('#mp3in').click();
+  $('#mp3in').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addMp3s(f); };
   $('#pl').addEventListener('click', e => {
     const up = e.target.closest('[data-up]'), del = e.target.closest('[data-del]');
     if (up) { const i = +up.dataset.up; const [p] = playlist.splice(i, 1); playlist.unshift(p); }
-    else if (del) { playlist.splice(+del.dataset.del, 1); if (!playlist.length && wantQ && !(st.cur && st.cur.id === ME.id)) { wantQ = false; toast('Lista je prazna, izašao si iz reda'); } }
+    else if (del) {
+      const [p] = playlist.splice(+del.dataset.del, 1);
+      if (p && p.s === 'mp3' && p.p) removeMp3File(p.p);
+      if (!nextTrack() && wantQ && !(st.cur && st.cur.id === ME.id)) { wantQ = false; toast('Lista je prazna, izašao si iz reda'); }
+    }
     else return;
     savePL(); renderPL(); hello(); dirty();
   });
   $('#hist').addEventListener('click', e => {
     const b = e.target.closest('[data-take]'); if (!b) return;
-    if (playlist.some(p => p.v === b.dataset.take)) { toast('Već je u tvojim pjesmama'); return; }
-    playlist.push({ v: b.dataset.take, t: b.dataset.ti || '', d: 0 }); savePL(); renderPL(); hello(); toast('Dodano u tvoje pjesme');
+    const h = st.hist[+b.dataset.take]; if (h) takeTrack({ s: h.s, v: h.vid, t: h.ti, d: h.d });
   });
   $('#chatf').addEventListener('submit', e => {
     e.preventDefault(); const i = $('#chatin'), x = i.value.trim().slice(0, 200);
@@ -557,9 +827,11 @@ function initUI() {
     try { await navigator.clipboard.writeText(url); toast('Link sobe je kopiran'); } catch (e) { toast(url); }
   };
   addEventListener('pagehide', () => { if (joined) pub({ t: 'bye', id: ME.id }); });
-  setSound(muted);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && AE.ctx && AE.ctx.state !== 'running') AE.ctx.resume().catch(() => {}); });
+  setSound(muted); setAonly(aonly);
   renderPL(); render();
   setInterval(() => { if (joined) progress(); }, 500);
+  requestAnimationFrame(vizLoop);
 }
 initUI();
 loadYT();

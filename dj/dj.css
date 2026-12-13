@@ -258,3 +258,80 @@ header.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:
 @media (prefers-reduced-motion:reduce){
   .beams i,.playing .fig .bd,.playing .fig .hd,.playing .spk i{animation:none!important}
 }
+
+/* ---------- v2: audio, vizualizer, efekti ---------- */
+.viz{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:0;transition:opacity .4s}
+.cover{position:absolute;inset:0;z-index:2;display:flex;align-items:center;gap:4%;padding:0 6%;opacity:0;pointer-events:none;transition:opacity .4s;
+  background:radial-gradient(circle at 25% 50%,rgba(255,61,242,.25),transparent 60%),rgba(5,3,10,.55)}
+.vinyl{position:relative;width:34%;aspect-ratio:1;flex:none;border-radius:50%;background:repeating-radial-gradient(#0b0b0f 0 2px,#1d1d24 2px 4px);box-shadow:0 0 0 3px #000,0 6px 24px rgba(0,0,0,.7)}
+.vinyl i{position:absolute;inset:32%;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--c)) center/cover;box-shadow:0 0 0 2px #000}
+.vinyl::after{content:"";position:absolute;left:50%;top:50%;width:5%;height:5%;margin:-2.5% 0 0 -2.5%;border-radius:50%;background:#000}
+.playing .vinyl{animation:spin 1.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cover .ct{min-width:0;display:flex;flex-direction:column;gap:.4cqh}
+.cover small{color:var(--c);font-weight:700;font-size:clamp(9px,1.8cqw,13px);letter-spacing:.06em;text-transform:uppercase}
+.cover b{font-size:clamp(11px,2.8cqw,20px);line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mode-mp3 .viz,.aonly .viz{opacity:1}
+.mode-mp3 .cover,.aonly.mode-yt .cover{opacity:1}
+.mode-mp3 .cover{background:radial-gradient(circle at 25% 50%,rgba(255,61,242,.18),transparent 60%),transparent}
+.mode-mp3 #yt{visibility:hidden}
+.aonly.mode-yt .cover{background:radial-gradient(circle at 25% 50%,rgba(255,61,242,.25),transparent 60%),rgba(5,3,10,.92)}
+.gbtn.icon.on{color:var(--c);border-color:var(--c);background:rgba(45,226,255,.12)}
+
+/* živa svjetla za MP3 (prema basu) */
+.stage{--pulse:0}
+.live .spk i{animation:none!important;transform:scale(calc(1 + var(--pulse) * .14))}
+.live .beams{opacity:calc(.3 + var(--pulse) * .7)}
+.live .screen{box-shadow:0 0 0 1px #000,0 0 calc(20px + var(--pulse) * 50px) rgba(45,226,255,.45),0 0 calc(40px + var(--pulse) * 80px) rgba(255,61,242,.35)}
+
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.chips:empty{display:none}
+.chips span{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid rgba(45,226,255,.45);color:var(--c);background:rgba(45,226,255,.07)}
+
+/* reakcije */
+.rx{display:flex;gap:6px;justify-content:space-between}
+.rx button{flex:1;padding:7px 0;border-radius:12px;border:1px solid var(--gb);background:rgba(255,255,255,.04);font-size:19px;line-height:1;transition:transform .1s,background .2s}
+.rx button:active{transform:scale(.88);background:rgba(255,255,255,.12)}
+.rxl{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden}
+.rxl span{position:absolute;font-size:clamp(18px,5cqw,36px);transform:translate(-50%,0);animation:floatUp 2.2s ease-out forwards;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,10px) scale(.5)}15%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),-26cqh) scale(1)}}
+
+/* DJ pult */
+.djpanel{border-top:1px solid var(--gb);padding-top:12px;display:flex;flex-direction:column;gap:10px}
+.djh{display:flex;align-items:center;gap:10px}
+.djh b{font-family:"Permanent Marker",sans-serif;font-weight:400;font-size:18px;color:var(--p)}
+.djh small{flex:1;color:var(--t3);font-size:12px}
+.eqs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.eqs label{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.eqs input{writing-mode:vertical-lr;direction:rtl;width:28px;height:96px;accent-color:var(--c)}
+.eqs span{font-size:12px;font-weight:600;color:var(--t2)}
+.eqs em,.sl em{font-style:normal;font-size:12px;font-variant-numeric:tabular-nums;color:var(--c);font-weight:700}
+.sl{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--t2)}
+.sl input{width:100%;accent-color:var(--p)}
+.sl em{text-align:right}
+.djpanel.yt .eqs,.djpanel.yt .sl{opacity:.35;pointer-events:none}
+.pads{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pads button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px;border-radius:14px;font-size:22px;line-height:1;
+  border:1px solid rgba(255,61,242,.35);background:linear-gradient(160deg,rgba(255,61,242,.1),rgba(45,226,255,.05));transition:transform .08s,box-shadow .2s}
+.pads button span{font-size:12px;font-weight:700;color:var(--t2)}
+.pads button:active{transform:scale(.93);box-shadow:0 0 22px rgba(255,61,242,.5)}
+.pads .drop{border-color:#ff8a00;background:linear-gradient(160deg,rgba(255,138,0,.22),rgba(255,61,242,.1))}
+
+/* vizuelni efekti na sceni */
+.fxl{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0}
+.fx-drop .fxl{background:#fff;mix-blend-mode:overlay;animation:strobe .09s steps(2) 10}
+@keyframes strobe{0%{opacity:.85}100%{opacity:0}}
+.fx-siren .fxl{opacity:1;background:linear-gradient(90deg,rgba(255,0,60,.35),transparent 40%,transparent 60%,rgba(0,90,255,.35));animation:siren .5s steps(2) 4}
+@keyframes siren{50%{background:linear-gradient(90deg,rgba(0,90,255,.35),transparent 40%,transparent 60%,rgba(255,0,60,.35))}}
+.fx-laser .fxl{opacity:1;mix-blend-mode:screen;background:repeating-linear-gradient(var(--la,20deg),transparent 0 9%,rgba(124,255,1,.75) 9% 9.4%);animation:laser .9s ease-out forwards}
+@keyframes laser{0%{--la:10deg;opacity:1;transform:skewX(-20deg)}100%{opacity:0;transform:skewX(25deg)}}
+.fx-horn .spk{animation:hornK .15s 4 alternate}
+@keyframes hornK{to{transform:scale(1.05)}}
+.fx-scratch .deck i{animation:spin .25s linear 4 reverse}
+.confetti{position:absolute;top:-4%;width:1.4cqw;height:2.2cqw;z-index:9;pointer-events:none;border-radius:2px;animation:fall var(--t,2.4s) cubic-bezier(.2,.6,.4,1) forwards}
+@keyframes fall{to{transform:translate(var(--dx,0),110cqh) rotate(var(--r,540deg));opacity:.9}}
+.list .thumb.mp3{display:grid;place-items:center;font-size:16px;background:linear-gradient(135deg,rgba(255,61,242,.4),rgba(45,226,255,.3))}
+.mp3row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mp3row .hint{flex:1;min-width:160px}
+.list li.up{opacity:.6}
+.list li.up small::after{content:" · šaljem…";color:var(--c)}

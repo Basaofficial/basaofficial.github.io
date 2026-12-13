@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="../assets/icons/apple-180.png">
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
 <link rel="stylesheet" href="../assets/apple.css?v=2">
-<link rel="stylesheet" href="dj.css?v=1">
+<link rel="stylesheet" href="dj.css?v=2">
 </head>
 <body>
 <div class="app">
@@ -44,6 +44,8 @@
         <div class="spk r"><i></i><i></i><b></b></div>
         <div class="screen" id="screen">
           <div id="yt"></div>
+          <canvas id="viz" class="viz"></canvas>
+          <div class="cover" id="cover"><div class="vinyl" id="vinyl"><i></i></div><div class="ct"><small id="coverSrc">Samo audio</small><b id="coverTi"></b></div></div>
           <div class="scr-empty" id="scrEmpty"><div class="eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span>Pult je slobodan</span><small>Uđi u red i pusti prvu pjesmu</small></div>
         </div>
         <div class="floor"></div>
@@ -56,6 +58,8 @@
         <div class="crowd" id="crowd"></div>
         <div class="more" id="more"></div>
         <div class="haze"></div>
+        <div class="fxl" id="fxl"></div>
+        <div class="rxl" id="rxl"></div>
       </div>
 
       <div class="now glass">
@@ -63,7 +67,9 @@
           <div class="np-t">
             <small id="npDj">Niko ne pušta</small>
             <strong id="npTitle">Tišina u klubu</strong>
+            <div class="chips" id="fxchips"></div>
           </div>
+          <button id="aonly" class="gbtn icon" title="Samo audio" aria-label="Samo audio"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg></button>
           <button id="sound" class="gbtn icon" title="Zvuk" aria-label="Zvuk"></button>
         </div>
         <div class="prog"><div class="bar"><i id="pbar"></i></div><span id="ptime">0:00 / 0:00</span></div>
@@ -72,6 +78,26 @@
           <button id="meh" class="vbtn meh"><span>👎</span> Meh <b id="mc">0</b></button>
           <button id="grab" class="vbtn grab"><span>＋</span> Uzmi</button>
           <button id="skip" class="vbtn skip" hidden>Preskoči</button>
+        </div>
+        <div class="rx" id="rxbar"><button data-rx="🔥">🔥</button><button data-rx="❤️">❤️</button><button data-rx="😂">😂</button><button data-rx="👏">👏</button><button data-rx="🙌">🙌</button><button data-rx="💃">💃</button><button data-rx="🤯">🤯</button></div>
+        <div class="djpanel" id="djpanel" hidden>
+          <div class="djh"><b>DJ pult</b><small id="fxnote"></small><button id="fxreset" class="gbtn sm" type="button">Reset</button></div>
+          <div class="eqs">
+            <label><input type="range" id="fx-b" min="-12" max="12" step="1" value="0"><span>Bas</span><em id="fv-b">0</em></label>
+            <label><input type="range" id="fx-m" min="-12" max="12" step="1" value="0"><span>Sredina</span><em id="fv-m">0</em></label>
+            <label><input type="range" id="fx-h" min="-12" max="12" step="1" value="0"><span>Visoki</span><em id="fv-h">0</em></label>
+          </div>
+          <label class="sl"><span>Pitch</span><input type="range" id="fx-p" min="-16" max="16" step="1" value="0"><em id="fv-p">0%</em></label>
+          <label class="sl"><span>Filter</span><input type="range" id="fx-f" min="-100" max="100" step="1" value="0"><em id="fv-f">isklj.</em></label>
+          <label class="sl"><span>Eho</span><input type="range" id="fx-e" min="0" max="100" step="1" value="0"><em id="fv-e">0</em></label>
+          <div class="pads">
+            <button data-sfx="horn">📯<span>Truba</span></button>
+            <button data-sfx="siren">🚨<span>Sirena</span></button>
+            <button data-sfx="scratch">💿<span>Scratch</span></button>
+            <button data-sfx="laser">⚡<span>Laser</span></button>
+            <button data-sfx="clap">👏<span>Aplauz</span></button>
+            <button data-sfx="drop" class="drop">💥<span>DROP</span></button>
+          </div>
         </div>
         <div class="vol"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><input id="vol" type="range" min="0" max="100" value="80" aria-label="Jačina"></div>
       </div>
@@ -92,6 +118,11 @@
           <input id="url" type="url" inputmode="url" placeholder="Zalijepi YouTube link" autocomplete="off">
           <button class="gbtn">Dodaj</button>
         </form>
+        <div class="mp3row">
+          <button id="mp3btn" class="gbtn" type="button">＋ MP3 s telefona</button>
+          <input id="mp3in" type="file" accept="audio/*,.mp3,.m4a" multiple hidden>
+          <span class="hint">MP3 ide sa efektima: equalizer, pitch, filter, eho.</span>
+        </div>
         <div class="hint">Nađi pjesmu na <a id="ytsearch" href="https://www.youtube.com" target="_blank" rel="noopener">YouTube</a>, kopiraj link i zalijepi ga ovdje. Prva pjesma u listi ide sljedeća.</div>
         <ul id="pl" class="list"></ul>
       </div>
@@ -122,7 +153,7 @@
 <div id="toast" class="toast"></div>
 
 <script src="../igre/net.js?v=20261130a"></script>
-<script src="dj.js?v=1"></script>
+<script src="dj.js?v=2"></script>
 <script src="/assets/js/bash-chat.js?v=3" defer></script>
 </body>
 </html>
