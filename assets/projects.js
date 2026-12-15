@@ -207,7 +207,7 @@ window.PROJECTS = [
   group: "apps", cat: "tools", icon: "music", c: ["#7c5cff", "#22d3a6"],
   exe: "https://github.com/Basaofficial/basaofficial.github.io/releases/latest/download/BashTonal.exe",
   code: "https://github.com/Basaofficial/basaofficial.github.io/tree/main/tonal",
-  gh: { repo: "Basaofficial/basaofficial.github.io", path: "tonal", release: true, tag: "tonal-" },
+  gh: { repo: "Basaofficial/basaofficial.github.io", path: "tonal", release: true, tag: "tonal-", ver: "tonal/app.py" },
   shots: ["tonal-1", "tonal-2", "tonal-3"], wide: true,
   platform: "Windows 10/11",
   t: {

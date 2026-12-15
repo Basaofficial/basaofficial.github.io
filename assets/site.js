@@ -187,12 +187,12 @@ const I_GH = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 
 const I_MAIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 7l9 6 9-6"/></svg>';
 
 /* ---------------- GitHub (verzije, changelog, "ažurirano") ---------------- */
-const TTL = 30 * 60 * 1000, mem = {};
-async function gh(path){
+const TTL = 30 * 60 * 1000, FRESH = 60 * 1000, mem = {};   // početna: do 30 min staro (limit 60 poziva/h), stranica aplikacije: do 1 min
+async function gh(path, ttl = TTL){
   const k = 'bl_gh:' + path;
-  if (mem[k]) return mem[k];
-  try { const c = JSON.parse(localStorage.getItem(k) || 'null'); if (c && Date.now() - c.t < TTL) return (mem[k] = c.d); } catch(e){}
-  mem[k] = (async () => {
+  if (mem[k] && Date.now() - mem[k].t < ttl) return mem[k].d;
+  try { const c = JSON.parse(localStorage.getItem(k) || 'null'); if (c && Date.now() - c.t < ttl) { mem[k] = { t: c.t, d: c.d }; return c.d; } } catch(e){}
+  const d = (async () => {
     try {
       const r = await fetch('https://api.github.com/' + path, { headers: { Accept: 'application/vnd.github+json' } });
       if (!r.ok) throw new Error(r.status);
@@ -204,14 +204,18 @@ async function gh(path){
       return null;
     }
   })();
-  return mem[k];
+  mem[k] = { t: Date.now(), d };
+  return d;
 }
-async function info(p){
+/* verzija iz fajla na samom sajtu (p.gh.ver): radi i kad je GitHub limit potrošen */
+async function fileVer(u){ try { const r = await fetch(u, { cache: 'no-cache' }); return r.ok ? ((await r.text()).match(/VERSION = "(.+?)"/) || [])[1] : null; } catch(e){ return null; } }
+async function info(p, ttl){
   if (!p.gh) return null;
   const { repo, path, release } = p.gh;
-  const [commits, rels] = await Promise.all([
-    gh(`repos/${repo}/commits?per_page=6${path ? '&path=' + encodeURIComponent(path) : ''}`),
-    release ? gh(`repos/${repo}/releases?per_page=${p.gh.tag ? 20 : 1}`) : null
+  const [commits, rels, fv] = await Promise.all([
+    gh(`repos/${repo}/commits?per_page=6${path ? '&path=' + encodeURIComponent(path) : ''}`, ttl),
+    release ? gh(`repos/${repo}/releases?per_page=${p.gh.tag ? 20 : 1}`, ttl) : null,
+    p.gh.ver ? fileVer(p.gh.ver) : null
   ]);
   const out = { log: [], updated: null, version: null, size: null };
   if (Array.isArray(commits)) {
@@ -229,6 +233,7 @@ async function info(p){
   // verzija iz poruke commita (npr. "v1.5.4: …") je ljudskija od build broja
   const vm = out.log.map(c => (c.m.match(/^v?(\d+\.\d+(?:\.\d+)?)\b/) || [])[1]).find(Boolean);
   if (vm) out.version = 'v' + vm;
+  if (fv) out.version = 'v' + fv;
   return out;
 }
 function ago(iso){
@@ -242,7 +247,9 @@ const abs = u => /^https?:/.test(u) ? u : SITE + u.replace(/^\.?\//, '');
 const isFile = u => /\.apk$/i.test(u);
 /* APK s GitHub Releasesa: na sajtu se ne vidi GitHub link, klik odmah skida najnoviji .apk */
 const ghApk = u => /github\.com\/.+\/releases\//i.test(u || '');
-async function goExe(p){ if (window.blDownload) window.blDownload((p.exe || '').split('/').pop()); const d = await info(p); location.href = (d && d.apkUrl) || p.exe; }
+/* link /releases/latest/ uvijek vodi na najnoviji .exe; keširani podaci s API-ja znaju biti stari */
+const latestExe = p => /\/releases\/latest\/download\//i.test(p.exe || '') ? p.exe : null;
+async function goExe(p){ if (window.blDownload) window.blDownload((p.exe || '').split('/').pop()); const u = latestExe(p); if (u) { location.href = u; return; } const d = await info(p); location.href = (d && d.apkUrl) || p.exe; }
 /* aplikacije sa svojom stranicom (/rok/, /auto/ …) imaju čist link bez #/p/ */
 const pHref = p => p.page || '#/p/' + p.id;
 /* direktan link na najnoviji APK iz izdanja: klik odmah skida fajl, bez čekanja i bez otvaranja GitHuba */
@@ -629,7 +636,7 @@ async function fillHome(){
     const d = await info(p);
     $$(`[data-ver="${p.id}"]`).forEach(v => { if (d && d.version) v.textContent = d.version; });
   });
-  const all = (await Promise.all(P.map(info))).filter(Boolean).map(d => d.updated).filter(Boolean).sort().reverse();
+  const all = (await Promise.all(P.map(p => info(p)))).filter(Boolean).map(d => d.updated).filter(Boolean).sort().reverse();
   const n = $('#lastUpd'); if (n) { if (all[0]) n.textContent = ago(all[0]); else n.parentElement.hidden = true; }
   typeStart();
 }
@@ -638,7 +645,7 @@ async function fillProject(p){
   const target = ghApk(p.apk) ? SITE + pHref(p) : (p.apk || p.web);
   if (target) qr(abs(target));
   if (!p.gh) return;
-  const d = await info(p);
+  const d = await info(p, FRESH);
   if (route().id !== p.id) return;
   const put = (attr, v) => $$(`[${attr}="${p.id}"]`).forEach(n => { if (v) n.textContent = v; else (n.closest('.cell,.irow') || n).remove(); });
   put('data-ver', d && d.version);
