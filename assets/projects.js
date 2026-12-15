@@ -203,7 +203,7 @@ window.PROJECTS = [
 },
 {
   id: "tonal", name: "Bash Tonal", tags: ["exe"], status: "live", isNew: true,
-  lock: "37d2b12d5d9abc2a364ef9448767ee03938e383c0284193477dc7618f4b7c6c2",
+  lock: "ca95545e8993b15cd7eb819f7c1cf27af76f288407d5b6f83479e7554f851950",
   group: "apps", cat: "tools", icon: "music", c: ["#7c5cff", "#22d3a6"],
   exe: "https://github.com/Basaofficial/basaofficial.github.io/releases/latest/download/BashTonal.exe",
   code: "https://github.com/Basaofficial/basaofficial.github.io/tree/main/tonal",
