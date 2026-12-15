@@ -27,7 +27,7 @@ import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Bash Tonal"
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 IS_WIN = os.name == "nt"
 FROZEN = getattr(sys, "frozen", False)
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -146,9 +146,18 @@ def sub_env() -> dict:
 TOOLS_JOB = {"running": False, "step": "", "pct": 0, "error": ""}
 
 
-def _download(url: str, dest: str, label: str):
+def _zip_ok(path: str) -> bool:
+    """Cijeli i ispravan zip (prekinuto skidanje nema kraj arhive)."""
+    try:
+        with zipfile.ZipFile(path) as zf:
+            return bool(zf.namelist())
+    except Exception:
+        return False
+
+
+def _dl_urllib(url: str, part: str):
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=60) as r, open(dest + ".part", "wb") as f:
+    with urllib.request.urlopen(req, timeout=20) as r, open(part, "wb") as f:
         total = int(r.headers.get("Content-Length") or 0)
         got = 0
         while True:
@@ -157,9 +166,75 @@ def _download(url: str, dest: str, label: str):
                 break
             f.write(chunk)
             got += len(chunk)
-            TOOLS_JOB["step"] = label
             TOOLS_JOB["pct"] = round(got * 100 / total, 1) if total else 0
-    os.replace(dest + ".part", dest)
+
+
+def _sys_exe(*parts: str) -> str | None:
+    p = os.path.join(os.environ.get("SystemRoot") or r"C:\Windows", "System32", *parts)
+    return p if os.path.isfile(p) else None
+
+
+def _run_dl(cmd: list[str], env=None):
+    r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", env=env,
+                       creationflags=NO_WINDOW, timeout=1800)
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or "").strip()[-300:] or f"izlazni kod {r.returncode}")
+
+
+def _dl_curl(url: str, part: str):
+    """curl.exe koji dolazi uz Windows 10/11."""
+    c = _sys_exe("curl.exe")
+    if not c:
+        raise RuntimeError("nema curl.exe")
+    _run_dl([c, "-fsSL", "--connect-timeout", "20", "--retry", "2", "-o", part, url])
+
+
+def _dl_powershell(url: str, part: str):
+    """PowerShell koristi proxy postavke Windowsa (i automatsku skriptu), što urllib ne zna."""
+    ps = _sys_exe("WindowsPowerShell", "v1.0", "powershell.exe")
+    if not ps:
+        raise RuntimeError("nema powershell.exe")
+    script = ("$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';"
+              "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;"
+              "Invoke-WebRequest -UseBasicParsing -Uri $env:TONAL_URL -OutFile $env:TONAL_OUT")
+    _run_dl([ps, "-NoProfile", "-NonInteractive", "-Command", script],
+            env=dict(os.environ, TONAL_URL=url, TONAL_OUT=part))
+
+
+def _from_downloads(url: str) -> str | None:
+    """Isti zip koji je korisnik sam skinuo u folder Downloads."""
+    name = url.rsplit("/", 1)[-1]
+    p = os.path.join(os.path.expanduser("~"), "Downloads", name)
+    return p if os.path.isfile(p) and _zip_ok(p) else None
+
+
+def _download(url: str, dest: str, label: str):
+    """Skini zip: prvo Downloads folder, pa urllib, curl i PowerShell redom dok jedan ne uspije."""
+    TOOLS_JOB.update(step=label, pct=0)
+    part = dest + ".part"
+    ready = _from_downloads(url)
+    if ready:
+        log("iz Downloads foldera:", ready)
+        shutil.copyfile(ready, part)
+        os.replace(part, dest)
+        return
+    for fn in (_dl_urllib, _dl_curl, _dl_powershell):
+        try:
+            TOOLS_JOB["pct"] = 0
+            fn(url, part)
+            if not _zip_ok(part):
+                raise RuntimeError("skidanje je prekinuto (fajl nije cijeli)")
+            os.replace(part, dest)
+            return
+        except Exception as e:
+            log(fn.__name__, url, repr(e))
+            try:
+                os.remove(part)
+            except OSError:
+                pass
+    raise RuntimeError(f"Ovaj računar se ne može povezati na GitHub ({label.lower()}). Probaj drugu mrežu "
+                       f"(npr. hotspot s telefona), ili u pregledniku skini {url} u folder Downloads "
+                       "i ponovo klikni Instaliraj alate.")
 
 
 def install_tools():
