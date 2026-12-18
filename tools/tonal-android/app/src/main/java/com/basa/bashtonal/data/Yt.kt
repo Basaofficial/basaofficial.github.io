@@ -278,10 +278,13 @@ object Yt {
         )
     }
 
-    fun invalidate(ytId: String) { streamCache.remove(ytId) }
+    fun invalidate(ytId: String) { streamCache.keys.filter { it.startsWith("$ytId:") }.forEach { streamCache.remove(it) } }
+
+    /** Za M4A se uzima AAC, za sve ostalo (OPUS, MP3, FLAC, WAV) najbolji izvor je Opus. */
+    fun sourcePref(): String = if (Settings.format.value == "m4a") "m4a" else "opus"
 
     /** Najbolji audio stream. [prefer] je "m4a" ili "opus". Blokirajuće, keš 3 sata. */
-    fun audioFor(t: Track, prefer: String = Settings.format.value): AudioPick {
+    fun audioFor(t: Track, prefer: String = sourcePref()): AudioPick {
         val id = ensureYtId(t)
         val key = "$id:$prefer"
         streamCache[key]?.let { if (System.currentTimeMillis() - it.at < 3 * 3600_000L) return it }

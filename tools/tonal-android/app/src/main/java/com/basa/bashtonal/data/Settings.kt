@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.StateFlow
 object Settings {
     private lateinit var p: SharedPreferences
 
-    /** "m4a" (AAC, radi svugdje) ili "opus" (malo bolji zvuk, manji fajl). */
-    private val _format = MutableStateFlow("m4a")
+    /** Format skinutih pjesama: mp3, m4a, opus, flac ili wav. */
+    private val _format = MutableStateFlow("mp3")
     val format: StateFlow<String> = _format
 
     private val _parallel = MutableStateFlow(3)
@@ -21,7 +21,7 @@ object Settings {
 
     fun init(ctx: Context) {
         p = ctx.getSharedPreferences("tonal", Context.MODE_PRIVATE)
-        _format.value = p.getString("format", "m4a") ?: "m4a"
+        _format.value = p.getString("format", "mp3") ?: "mp3"
         _parallel.value = p.getInt("parallel", 3)
         _autoSave.value = p.getBoolean("autoSave", false)
     }

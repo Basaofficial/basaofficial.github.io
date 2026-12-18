@@ -74,7 +74,7 @@ class PlaybackService : MediaLibraryService() {
                 val item = player.currentMediaItem ?: return
                 val key = Items.trackKey(item.mediaId)
                 val t = Library.track(key)
-                if (t != null) Yt.invalidate("${t.ytId}:${Settings.format.value}")
+                if (t != null) Yt.invalidate(Library.track(key)?.ytId ?: t.ytId)
                 if (retried != key) {
                     retried = key
                     player.prepare()

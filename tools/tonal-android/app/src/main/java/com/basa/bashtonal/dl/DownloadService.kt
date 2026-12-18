@@ -190,43 +190,89 @@ class DownloadService : Service() {
             .build()
     }
 
-    /** Skini jednu pjesmu u Music/Bash Tonal/<playlista>/ (vidljivo i u drugim plejerima). */
+    /**
+     * Skini jednu pjesmu u Music/Bash Tonal/<playlista>/ (vidljivo i u drugim plejerima).
+     * M4A/OPUS se spremaju direktno, a MP3/FLAC/WAV se prvo skinu pa pretvore na telefonu.
+     */
     private suspend fun downloadOne(t: Track, plId: String) {
+        val target = Settings.format.value
+        val convert = target in Convert.formats
         val pick = Yt.audioFor(t)
         val folderName = Library.playlist(plId)?.name
             ?: Library.playlists.value.firstOrNull { it.keys.contains(t.key) }?.name ?: "Moje pjesme"
         val display = safe(if (t.artist.isNotBlank()) "${t.artist} - ${t.title}" else t.title).ifEmpty { t.key }
+        val ext = if (convert) target else pick.ext
+        val mime = if (convert) Convert.mime(target) else pick.mime
+        val album = t.album.ifEmpty { folderName }
 
-        val values = ContentValues().apply {
-            put(MediaStore.Audio.Media.DISPLAY_NAME, "$display.${pick.ext}")
-            put(MediaStore.Audio.Media.MIME_TYPE, pick.mime)
-            put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/Bash Tonal/${safe(folderName)}")
-            put(MediaStore.Audio.Media.TITLE, t.title)
-            put(MediaStore.Audio.Media.ARTIST, t.artist)
-            put(MediaStore.Audio.Media.ALBUM, t.album.ifEmpty { folderName })
-            put(MediaStore.Audio.Media.IS_MUSIC, 1)
-            put(MediaStore.Audio.Media.IS_PENDING, 1)
-        }
+        // 1) skidanje (kod pretvaranja ide u privremeni fajl)
+        val tmpDir = java.io.File(cacheDir, "dl").apply { mkdirs() }
+        val safeKey = t.key.replace(Regex("[^A-Za-z0-9_-]"), "_")
+        val src = java.io.File(tmpDir, "$safeKey.src.${pick.ext}")
+        val out = java.io.File(tmpDir, "$safeKey.out.$ext")
         val cr = contentResolver
-        val uri: Uri = cr.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
-            ?: throw IOException("Ne mogu napraviti fajl")
+        var uri: Uri? = null
         try {
-            cr.openOutputStream(uri)?.use { out ->
-                var shown = 0f
-                fetch(pick.url, pick.headers, pick.length) { buf, n, pos, total ->
-                    out.write(buf, 0, n)
-                    if (total > 0) {
-                        val p = pos.toFloat() / total
-                        if (p - shown >= 0.02f || p >= 1f) { shown = p; set(t.key, DlState(p)) }
+            if (convert) {
+                src.outputStream().buffered(256 * 1024).use { os ->
+                    var shown = 0f
+                    fetch(pick.url, pick.headers, pick.length) { buf, n, pos, total ->
+                        os.write(buf, 0, n)
+                        if (total > 0) {
+                            val p = pos.toFloat() / total * 0.5f
+                            if (p - shown >= 0.02f) { shown = p; set(t.key, DlState(p)) }
+                        }
+                    }
+                }
+                // 2) omot i pretvaranje
+                val cover = Convert.squareCover(runCatching {
+                    if (t.thumb.isEmpty()) null
+                    else http.newCall(okhttp3.Request.Builder().url(t.thumb).build()).execute().use { it.body?.bytes() }
+                }.getOrNull())
+                Convert.convert(src, out, target, Tags(t.title, t.artist, album, cover)) { p ->
+                    set(t.key, DlState(0.5f + p * 0.5f))
+                }
+                src.delete()
+            }
+
+            // 3) upis u Music/Bash Tonal/<playlista>
+            val values = ContentValues().apply {
+                put(MediaStore.Audio.Media.DISPLAY_NAME, "$display.$ext")
+                put(MediaStore.Audio.Media.MIME_TYPE, mime)
+                put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/Bash Tonal/${safe(folderName)}")
+                put(MediaStore.Audio.Media.TITLE, t.title)
+                put(MediaStore.Audio.Media.ARTIST, t.artist)
+                put(MediaStore.Audio.Media.ALBUM, album)
+                put(MediaStore.Audio.Media.IS_MUSIC, 1)
+                put(MediaStore.Audio.Media.IS_PENDING, 1)
+            }
+            val u: Uri = cr.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
+                ?: throw IOException("Ne mogu napraviti fajl")
+            uri = u
+            cr.openOutputStream(u)?.use { os ->
+                if (convert) {
+                    out.inputStream().use { it.copyTo(os, 256 * 1024) }
+                } else {
+                    var shown = 0f
+                    fetch(pick.url, pick.headers, pick.length) { buf, n, pos, total ->
+                        os.write(buf, 0, n)
+                        if (total > 0) {
+                            val p = pos.toFloat() / total
+                            if (p - shown >= 0.02f || p >= 1f) { shown = p; set(t.key, DlState(p)) }
+                        }
                     }
                 }
             } ?: throw IOException("Ne mogu pisati fajl")
-            cr.update(uri, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
-            Library.update(t.key) { it.copy(file = uri.toString()) }
+            cr.update(u, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
+            Library.update(t.key) { it.copy(file = u.toString()) }
         } catch (e: Exception) {
-            runCatching { cr.delete(uri, null, null) }
-            if (e is IOException && e.message?.contains("403") == true) Yt.invalidate("${t.ytId}:${Settings.format.value}")
+            uri?.let { u -> runCatching { cr.delete(u, null, null) } }
+            if (e is IOException && e.message?.contains("403") == true) Yt.invalidate(Library.track(t.key)?.ytId ?: t.ytId)
             throw e
+        } finally {
+            src.delete()
+            out.delete()
+            java.io.File(out.path + ".frames").delete()
         }
     }
 

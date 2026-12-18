@@ -263,7 +263,7 @@ fun PlaylistScreen(id: String) {
                 GlassButton("Nasumično", Ic.shuffle) { PlayerHub.play(tracks, shuffled = true) }
                 if (notDl.isNotEmpty() && active == 0) GlassButton("Skini (${notDl.size})", Ic.download) {
                     DownloadService.enqueue(ctx, notDl.map { it.key }, pl.id)
-                    Toast.show("Skidam ${notDl.size} pjesama u Music/Bash Tonal/${pl.name}")
+                    Toast.show("Skidam ${notDl.size} pjesama (${com.basa.bashtonal.data.Settings.format.value.uppercase()}) u Music/Bash Tonal/${pl.name}")
                 }
             }
         }

@@ -49,9 +49,16 @@ fun SettingsScreen() {
         Text("Postavke", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
 
-        Group("Kvalitet skidanja") {
-            Choice("M4A (AAC)", "Radi u svakom plejeru i autu", format == "m4a") { Settings.setFormat("m4a") }
-            Choice("OPUS", "Najbolji zvuk s YouTubea, manji fajl", format == "opus") { Settings.setFormat("opus") }
+        Group("Format skidanja") {
+            Choice("MP3 · 320 kbps", "Radi svugdje: auto, zvučnik, USB. S omotom i nazivom", format == "mp3") { Settings.setFormat("mp3") }
+            Choice("M4A (AAC)", "Bez pretvaranja, najbrže skidanje", format == "m4a") { Settings.setFormat("m4a") }
+            Choice("OPUS", "Original s YouTubea, najmanji fajl", format == "opus") { Settings.setFormat("opus") }
+            Choice("FLAC", "Bez gubitka pri pretvaranju, s omotom. Oko 5x veći od MP3", format == "flac") { Settings.setFormat("flac") }
+            Choice("WAV", "Nekomprimovan zvuk za DJ programe. Najveći fajl", format == "wav") { Settings.setFormat("wav") }
+            Text(
+                "YouTube šalje zvuk do ~160 kbps, pa FLAC i WAV ne zvuče bolje od originala, samo su veći.",
+                color = C.faint, fontSize = 12.sp, modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
+            )
         }
 
         Group("Istovremeno skidanje") {
