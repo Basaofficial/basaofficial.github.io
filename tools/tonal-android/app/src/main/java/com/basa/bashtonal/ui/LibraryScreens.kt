@@ -154,6 +154,8 @@ fun TrackRow(
     index: Int? = null,
     dl: DlState? = null,
     onClick: () -> Unit,
+    qualityOverride: String? = null,
+    qualityHifi: Boolean? = null,
     trailing: @Composable (() -> Unit)? = null,
 ) {
     val playing = PlayerHub.currentKey == t.key
@@ -176,8 +178,15 @@ fun TrackRow(
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(t.title, color = if (playing) C.mint else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(t.title, color = if (playing) C.mint else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                val q = qualityOverride ?: t.quality
+                if (q.isNotEmpty()) {
+                    Spacer(Modifier.width(6.dp))
+                    QualityChip(q, hifi = qualityHifi ?: t.hifi)
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (t.downloaded) {
                     Icon(Ic.download, null, tint = C.mint, modifier = Modifier.size(13.dp))
@@ -199,6 +208,18 @@ fun TrackRow(
             trailing != null -> trailing()
         }
     }
+}
+
+/** Mala oznaka formata i bitratea pored naziva pjesme. */
+@Composable
+fun QualityChip(text: String, hifi: Boolean) {
+    Text(
+        text, maxLines = 1, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+        color = if (hifi) Color(0xFF05060A) else C.dim,
+        modifier = Modifier.clip(RoundedCornerShape(6.dp))
+            .background(if (hifi) C.accent else Brush.linearGradient(listOf(Color(0x22FFFFFF), Color(0x22FFFFFF))))
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    )
 }
 
 @Composable

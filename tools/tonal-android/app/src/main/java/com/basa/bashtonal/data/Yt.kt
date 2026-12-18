@@ -83,6 +83,10 @@ data class AudioPick(
     val length: Long,
     val headers: Map<String, String>,
     val at: Long = System.currentTimeMillis(),
+    /** Naziv kodeka izvora (OPUS / AAC) i bitrate u kbps. */
+    val codec: String = "",
+    val kbps: Int = 0,
+    val sr: Int = 0,
 )
 
 object Yt {
@@ -306,8 +310,18 @@ object Yt {
         val ext = when (fmt) { MediaFormat.M4A -> "m4a"; null -> "m4a"; else -> if (fmt.suffix == "webm") "webm" else fmt.suffix }
         val mime = when (ext) { "m4a" -> "audio/mp4"; "webm" -> "audio/webm"; else -> fmt?.mimeType ?: "audio/mp4" }
         val len = runCatching { s.itagItem?.contentLength ?: -1L }.getOrDefault(-1L)
-        val pick = AudioPick(s.content, ext, mime, len, headersFor(s.content))
+        val codec = if (ext == "m4a") "AAC" else "OPUS"
+        val kbps = when {
+            s.averageBitrate > 0 -> s.averageBitrate
+            s.bitrate > 0 -> s.bitrate / 1000
+            len > 0 && t.seconds > 0 -> (len * 8 / t.seconds / 1000).toInt()
+            else -> 0
+        }
+        val sr = runCatching { s.itagItem?.sampleRate ?: 0 }.getOrDefault(0)
+        val pick = AudioPick(s.content, ext, mime, len, headersFor(s.content), codec = codec, kbps = kbps, sr = sr)
         streamCache[key] = pick
+        // zapamti kvalitet izvora da se vidi pored naziva i prije skidanja
+        Library.update(t.key) { it.copy(srcFmt = codec, srcKbps = kbps, sr = if (it.sr > 0) it.sr else sr) }
         return pick
     }
 }

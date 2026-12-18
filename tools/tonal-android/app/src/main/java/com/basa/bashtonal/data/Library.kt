@@ -29,14 +29,45 @@ data class Track(
     val ytId: String = "",
     /** content:// adresa skinutog fajla, prazno ako nije skinuta. */
     val file: String = "",
+    /** Format fajla (MP3, FLAC, WAV…) ili izvora ako pjesma nije skinuta. */
+    val fmt: String = "",
+    /** Bitrate u kbps (za skinuti fajl stvarni, inače izvora). */
+    val kbps: Int = 0,
+    /** Frekvencija uzorkovanja u Hz. */
+    val sr: Int = 0,
+    /** Bitna dubina (16/24) samo za lossless, inače 0. */
+    val bits: Int = 0,
+    /** Bitrate izvora s kojeg je pretvoreno (YouTube), 0 = original bez pretvaranja. */
+    val srcKbps: Int = 0,
+    val srcFmt: String = "",
 ) {
     val downloaded get() = file.isNotEmpty()
+    val isSoundCloud get() = key.startsWith("sc:")
+
+    /** Tekst kvaliteta pored naziva, npr. "FLAC 24-bit/96 kHz · 4608k" ili "MP3 320k · izvor OPUS 160k". */
+    val quality: String
+        get() {
+            if (fmt.isEmpty() && srcFmt.isEmpty()) return ""
+            val khz = if (sr > 0) (if (sr % 1000 == 0) "${sr / 1000}" else "%.1f".format(sr / 1000f)) + " kHz" else ""
+            if (!downloaded) {
+                return if (srcFmt.isNotEmpty()) "$srcFmt ${srcKbps}k" else if (bits > 0) "$fmt $bits-bit/$khz" else "$fmt ${kbps}k"
+            }
+            val base = when {
+                bits > 0 -> "$fmt $bits-bit/$khz" + if (kbps > 0) " · ${kbps}k" else ""
+                else -> "$fmt ${kbps}k"
+            }
+            return if (srcKbps > 0) "$base · izvor $srcFmt ${srcKbps}k" else base
+        }
+
+    /** Pravi hi-fi: lossless original bez pretvaranja iz lošijeg izvora. */
+    val hifi get() = bits > 0 && srcKbps == 0 && fmt.isNotEmpty()
     val duration: String
         get() = if (seconds <= 0) "" else "%d:%02d".format(seconds / 60, seconds % 60)
 
     fun toJson() = JSONObject().apply {
         put("k", key); put("t", title); put("a", artist); put("s", seconds); put("th", thumb)
         put("al", album); put("q", query); put("y", ytId); put("f", file)
+        put("fm", fmt); put("kb", kbps); put("sr", sr); put("bi", bits); put("skb", srcKbps); put("sfm", srcFmt)
     }
 
     companion object {
@@ -44,6 +75,8 @@ data class Track(
             key = o.getString("k"), title = o.optString("t"), artist = o.optString("a"),
             seconds = o.optLong("s"), thumb = o.optString("th"), album = o.optString("al"),
             query = o.optString("q"), ytId = o.optString("y"), file = o.optString("f"),
+            fmt = o.optString("fm"), kbps = o.optInt("kb"), sr = o.optInt("sr"), bits = o.optInt("bi"),
+            srcKbps = o.optInt("skb"), srcFmt = o.optString("sfm"),
         )
     }
 }
@@ -73,6 +106,7 @@ data class Playlist(
 /** Biblioteka: playliste i pjesme, spremljene u library.json. */
 object Library {
     const val MY_SONGS = "moje"
+    const val HIFI = "hifi"
 
     private lateinit var file: File
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -157,20 +191,25 @@ object Library {
     }
 
     /** Dodaj pjesme u "Moje pjesme". */
-    fun addToMySongs(list: List<Track>): String {
+    fun addToMySongs(list: List<Track>): String = addTo(MY_SONGS, "Moje pjesme", list)
+
+    /** Dodaj pjesme u "SoundCloud Hi-Fi". */
+    fun addToHifi(list: List<Track>): String = addTo(HIFI, "SoundCloud Hi-Fi", list)
+
+    private fun addTo(id: String, name: String, list: List<Track>): String {
         list.forEach { t -> tracks[t.key] = mergeTrack(tracks[t.key], t) }
         val cur = _playlists.value
-        val mine = cur.firstOrNull { it.id == MY_SONGS }
-        _playlists.value = if (mine == null) {
-            listOf(Playlist(MY_SONGS, "Moje pjesme", list.firstOrNull()?.thumb ?: "", "", list.map { it.key })) + cur
+        val pl = cur.firstOrNull { it.id == id }
+        _playlists.value = if (pl == null) {
+            listOf(Playlist(id, name, list.firstOrNull()?.thumb ?: "", "", list.map { it.key })) + cur
         } else {
             cur.map {
-                if (it.id == MY_SONGS) it.copy(keys = (list.map { t -> t.key } + it.keys).distinct(),
+                if (it.id == id) it.copy(keys = (list.map { t -> t.key } + it.keys).distinct(),
                     cover = list.firstOrNull()?.thumb ?: it.cover) else it
             }
         }
         changed()
-        return MY_SONGS
+        return id
     }
 
     private fun mergeTrack(old: Track?, new: Track): Track =
@@ -178,6 +217,8 @@ object Library {
             thumb = old.thumb.ifEmpty { new.thumb },
             ytId = old.ytId.ifEmpty { new.ytId },
             album = old.album.ifEmpty { new.album },
+            fmt = old.fmt.ifEmpty { new.fmt }, kbps = if (old.kbps > 0) old.kbps else new.kbps,
+            sr = if (old.sr > 0) old.sr else new.sr, bits = if (old.bits > 0) old.bits else new.bits,
         )
 
     fun update(key: String, f: (Track) -> Track) {

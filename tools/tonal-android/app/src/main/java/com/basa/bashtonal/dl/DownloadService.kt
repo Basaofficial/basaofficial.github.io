@@ -18,6 +18,7 @@ import com.basa.bashtonal.MainActivity
 import com.basa.bashtonal.R
 import com.basa.bashtonal.data.Library
 import com.basa.bashtonal.data.Settings
+import com.basa.bashtonal.data.SoundCloud
 import com.basa.bashtonal.data.Track
 import com.basa.bashtonal.data.Yt
 import com.basa.bashtonal.data.http
@@ -195,6 +196,7 @@ class DownloadService : Service() {
      * M4A/OPUS se spremaju direktno, a MP3/FLAC/WAV se prvo skinu pa pretvore na telefonu.
      */
     private suspend fun downloadOne(t: Track, plId: String) {
+        if (t.isSoundCloud) { downloadSoundCloud(t, plId); return }
         val target = Settings.format.value
         val convert = target in Convert.formats
         val pick = Yt.audioFor(t)
@@ -212,6 +214,7 @@ class DownloadService : Service() {
         val out = java.io.File(tmpDir, "$safeKey.out.$ext")
         val cr = contentResolver
         var uri: Uri? = null
+        var outInfo = Triple(pick.sr, 0, pick.kbps)
         try {
             if (convert) {
                 src.outputStream().buffered(256 * 1024).use { os ->
@@ -229,10 +232,13 @@ class DownloadService : Service() {
                     if (t.thumb.isEmpty()) null
                     else http.newCall(okhttp3.Request.Builder().url(t.thumb).build()).execute().use { it.body?.bytes() }
                 }.getOrNull())
-                Convert.convert(src, out, target, Tags(t.title, t.artist, album, cover)) { p ->
+                val (sr, _, frames) = Convert.convert(src, out, target, Tags(t.title, t.artist, album, cover)) { p ->
                     set(t.key, DlState(0.5f + p * 0.5f))
                 }
                 src.delete()
+                val secs = if (sr > 0) frames.toDouble() / sr else t.seconds.toDouble()
+                outInfo = Triple(sr, if (target == "mp3") 0 else 16,
+                    if (target == "mp3") 320 else if (secs > 0) (out.length() * 8 / secs / 1000).toInt() else 0)
             }
 
             // 3) upis u Music/Bash Tonal/<playlista>
@@ -264,15 +270,73 @@ class DownloadService : Service() {
                 }
             } ?: throw IOException("Ne mogu pisati fajl")
             cr.update(u, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
-            Library.update(t.key) { it.copy(file = u.toString()) }
+            val fmtName = if (convert) target.uppercase() else pick.codec
+            Library.update(t.key) {
+                it.copy(
+                    file = u.toString(), fmt = fmtName, sr = outInfo.first, bits = outInfo.second, kbps = outInfo.third,
+                    // za pretvorene fajlove pamti izvor, da se vidi stvarni kvalitet
+                    srcFmt = pick.codec, srcKbps = if (convert) pick.kbps else 0,
+                )
+            }
         } catch (e: Exception) {
-            uri?.let { u -> runCatching { cr.delete(u, null, null) } }
+            uri?.let { uu -> runCatching { cr.delete(uu, null, null) } }
             if (e is IOException && e.message?.contains("403") == true) Yt.invalidate(Library.track(t.key)?.ytId ?: t.ytId)
             throw e
         } finally {
             src.delete()
             out.delete()
             java.io.File(out.path + ".frames").delete()
+        }
+    }
+
+    /**
+     * SoundCloud: skida se samo originalni lossless fajl (WAV/FLAC/AIFF) bez ikakvog pretvaranja.
+     * Ako original nije lossless, pjesma se NE skida.
+     */
+    private suspend fun downloadSoundCloud(t: Track, plId: String) {
+        val chk = SoundCloud.check(t.key)
+        if (chk.state != SoundCloud.State.LOSSLESS) {
+            throw IOException(if (chk.state == SoundCloud.State.LOSSY) "Original je ${chk.fmt}, nije lossless, ne skidam"
+            else "Nema lossless originala, ne skidam")
+        }
+        val url = SoundCloud.originalUrl(t.key)
+        val folderName = Library.playlist(plId)?.name
+            ?: Library.playlists.value.firstOrNull { it.keys.contains(t.key) }?.name ?: "SoundCloud Hi-Fi"
+        val display = safe(if (t.artist.isNotBlank()) "${t.artist} - ${t.title}" else t.title).ifEmpty { t.key.removePrefix("sc:") }
+        val values = ContentValues().apply {
+            put(MediaStore.Audio.Media.DISPLAY_NAME, "$display.${SoundCloud.extFor(chk.fmt)}")
+            put(MediaStore.Audio.Media.MIME_TYPE, SoundCloud.mimeFor(chk.fmt))
+            put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/Bash Tonal/${safe(folderName)}")
+            put(MediaStore.Audio.Media.TITLE, t.title)
+            put(MediaStore.Audio.Media.ARTIST, t.artist)
+            put(MediaStore.Audio.Media.ALBUM, t.album.ifEmpty { folderName })
+            put(MediaStore.Audio.Media.IS_MUSIC, 1)
+            put(MediaStore.Audio.Media.IS_PENDING, 1)
+        }
+        val cr = contentResolver
+        val u: Uri = cr.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values) ?: throw IOException("Ne mogu napraviti fajl")
+        try {
+            var bytes = 0L
+            cr.openOutputStream(u)?.use { os ->
+                var shown = 0f
+                fetch(url, mapOf("User-Agent" to com.basa.bashtonal.data.DESKTOP_UA), chk.size) { buf, n, pos, total ->
+                    os.write(buf, 0, n)
+                    bytes = pos
+                    if (total > 0) {
+                        val p = pos.toFloat() / total
+                        if (p - shown >= 0.02f || p >= 1f) { shown = p; set(t.key, DlState(p)) }
+                    }
+                }
+            } ?: throw IOException("Ne mogu pisati fajl")
+            cr.update(u, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
+            // FLAC je komprimovan: stvarni bitrate iz veličine fajla
+            val kbps = if (chk.fmt == "FLAC" && t.seconds > 0) (bytes * 8 / t.seconds / 1000).toInt() else chk.kbps
+            Library.update(t.key) {
+                it.copy(file = u.toString(), fmt = chk.fmt, sr = chk.sr, bits = chk.bits, kbps = kbps, srcFmt = "", srcKbps = 0)
+            }
+        } catch (e: Exception) {
+            runCatching { cr.delete(u, null, null) }
+            throw e
         }
     }
 

@@ -90,7 +90,7 @@ class PlaybackService : MediaLibraryService() {
                 val key = mediaItem?.let { Items.trackKey(it.mediaId) } ?: return
                 if (Settings.autoSave.value) {
                     val t = Library.tracks[key]
-                    if (t != null && !t.downloaded) DownloadService.enqueue(this@PlaybackService, listOf(key), "")
+                    if (t != null && !t.downloaded && !t.isSoundCloud) DownloadService.enqueue(this@PlaybackService, listOf(key), "")
                 }
             }
         })
@@ -110,6 +110,13 @@ class PlaybackService : MediaLibraryService() {
         val key = Uri.decode(spec.uri.lastPathSegment ?: "")
         val t = Library.track(key) ?: throw java.io.IOException("Nepoznata pjesma")
         if (t.file.isNotEmpty()) return spec.withUri(Uri.parse(t.file))
+        if (t.isSoundCloud) {
+            // originalni lossless fajl direktno sa SoundClouda
+            val url = try { com.basa.bashtonal.data.SoundCloud.originalUrl(t.key) } catch (e: Exception) {
+                throw java.io.IOException(e.message ?: "SoundCloud greška", e)
+            }
+            return spec.withUri(Uri.parse(url))
+        }
         val pick = try {
             Yt.audioFor(t)
         } catch (e: Exception) {

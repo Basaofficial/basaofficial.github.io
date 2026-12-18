@@ -61,7 +61,8 @@ object Convert {
      * Dekodira [src] (m4a/webm) u PCM i upisuje u [dst] kao mp3, flac ili wav.
      * [progress] dobija 0..1.
      */
-    fun convert(src: File, dst: File, fmt: String, tags: Tags, progress: (Float) -> Unit) {
+    /** Vraća (frekvencija, broj kanala, broj uzoraka po kanalu). */
+    fun convert(src: File, dst: File, fmt: String, tags: Tags, progress: (Float) -> Unit): Triple<Int, Int, Long> {
         val ex = MediaExtractor()
         var codec: MediaCodec? = null
         var sink: PcmSink? = null
@@ -89,6 +90,7 @@ object Convert {
             var outDone = false
             var pcm = ShortArray(0)
             var lastP = 0f
+            var frameCount = 0L
 
             while (!outDone) {
                 if (Thread.currentThread().isInterrupted) throw InterruptedException()
@@ -145,6 +147,7 @@ object Convert {
                             else for (f in 0 until frames) for (k in 0 until outCh) pcm[f * outCh + k] = sb.get(f * ch + k)
                         }
                         sink?.write(pcm, frames * outCh)
+                        frameCount += frames
                         if (durUs > 0) {
                             val p = (info.presentationTimeUs.toFloat() / durUs).coerceIn(0f, 1f)
                             if (p - lastP > 0.02f) { lastP = p; progress(p) }
@@ -157,6 +160,7 @@ object Convert {
             sink?.finish() ?: throw IOException("Dekoder nije dao zvuk")
             sink = null
             progress(1f)
+            return Triple(sr, minOf(ch, 2), frameCount)
         } finally {
             runCatching { codec?.stop() }
             runCatching { codec?.release() }

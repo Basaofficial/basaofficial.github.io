@@ -139,6 +139,12 @@ fun NowPlayingScreen() {
                     Text(md?.title?.toString() ?: "Ništa ne svira", color = Color.White, fontSize = 22.sp,
                         fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.basicMarquee())
                     Text(md?.artist?.toString() ?: "", color = C.dim, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    track?.let { tr ->
+                        if (tr.quality.isNotEmpty()) {
+                            Spacer(Modifier.height(6.dp))
+                            QualityChip(tr.quality, tr.hifi)
+                        }
+                    }
                 }
                 val t = track
                 val d = t?.let { dls[it.key] }

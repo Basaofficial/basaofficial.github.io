@@ -34,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -50,6 +51,7 @@ import coil.compose.AsyncImage
 import com.basa.bashtonal.data.Library
 import com.basa.bashtonal.data.PlItem
 import com.basa.bashtonal.data.Resolved
+import com.basa.bashtonal.data.SoundCloud
 import com.basa.bashtonal.data.Track
 import com.basa.bashtonal.data.Yt
 import com.basa.bashtonal.dl.DownloadService
@@ -61,10 +63,11 @@ import kotlinx.coroutines.launch
 /** Stanje pretrage ostaje i kad pređeš na drugi tab. */
 private object S {
     var query by mutableStateOf("")
-    var mode by mutableStateOf(0) // 0 pjesme, 1 playliste
+    var mode by mutableStateOf(0) // 0 pjesme, 1 playliste, 2 SoundCloud Hi-Fi
     var loading by mutableStateOf(false)
     var progress by mutableStateOf(0)
     var songs by mutableStateOf<List<Track>>(emptyList())
+    var scSongs by mutableStateOf<List<Track>>(emptyList())
     var lists by mutableStateOf<List<PlItem>>(emptyList())
     var resolved by mutableStateOf<Resolved?>(null)
     var error by mutableStateOf<String?>(null)
@@ -80,11 +83,24 @@ private fun runSearch(scope: CoroutineScope) {
     S.progress = 0
     S.job = scope.launch {
         try {
-            if (Yt.isLink(q)) {
+            if (Yt.isLink(q) && SoundCloud.isLink(q)) {
+                val r = SoundCloud.resolve(Yt.extractLink(q) ?: q)
+                S.resolved = r
+                S.loading = false
+                SoundCloud.checkAll(r.tracks)
+            } else if (Yt.isLink(q)) {
                 S.resolved = Yt.resolve(Yt.extractLink(q) ?: q) { n -> S.progress = n }
             } else {
                 S.resolved = null
-                if (S.mode == 0) S.songs = Yt.searchSongs(q) else S.lists = Yt.searchPlaylists(q)
+                when (S.mode) {
+                    0 -> S.songs = Yt.searchSongs(q)
+                    1 -> S.lists = Yt.searchPlaylists(q)
+                    else -> {
+                        S.scSongs = SoundCloud.search(q)
+                        S.loading = false
+                        SoundCloud.checkAll(S.scSongs)
+                    }
+                }
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -150,7 +166,7 @@ fun SearchScreen() {
                     Icon(if (Yt.isLink(S.query)) Ic.link else Ic.search, null, tint = C.dim, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(10.dp))
                     Box(Modifier.weight(1f)) {
-                        if (S.query.isEmpty()) Text("Pjesma, izvođač ili link (YouTube, Spotify)", color = C.faint, fontSize = 15.sp, maxLines = 1)
+                        if (S.query.isEmpty()) Text("Pjesma, izvođač ili link (YouTube, Spotify, SoundCloud)", color = C.faint, fontSize = 15.sp, maxLines = 1)
                         BasicTextField(
                             value = S.query,
                             onValueChange = { S.query = it },
@@ -170,6 +186,7 @@ fun SearchScreen() {
             if (!Yt.isLink(S.query)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Seg("Pjesme", S.mode == 0) { S.mode = 0; if (S.query.isNotBlank()) runSearch(scope) }
                 Seg("Playliste", S.mode == 1) { S.mode = 1; if (S.query.isNotBlank()) runSearch(scope) }
+                Seg("SoundCloud Hi-Fi", S.mode == 2) { S.mode = 2; if (S.query.isNotBlank()) runSearch(scope) }
             }
         }
 
@@ -184,6 +201,7 @@ fun SearchScreen() {
                 S.error != null -> Text(S.error ?: "", color = C.pink, fontSize = 14.sp,
                     modifier = Modifier.align(Alignment.Center).padding(24.dp))
                 res != null -> ResolvedView(res, dls, ver)
+                S.mode == 2 && S.scSongs.isNotEmpty() -> ScList(S.scSongs, dls, header = true)
                 S.mode == 1 && S.lists.isNotEmpty() -> LazyColumn(contentPadding = PaddingValues(12.dp)) {
                     items(S.lists) { p -> PlRow(p) { openList(scope, p) } }
                 }
@@ -230,6 +248,7 @@ private fun Hints() {
                     "Upiši naziv pjesme ili izvođača i pusti je odmah",
                     "Zalijepi link YouTube ili YouTube Music playliste i skini je cijelu",
                     "Spotify playliste i albumi: pjesme se nađu i skinu s YouTubea",
+                    "SoundCloud Hi-Fi: samo pravi lossless originali (WAV/FLAC), ostalo se ne skida",
                     "U YouTube aplikaciji: Podijeli → Bash Tonal",
                 ).forEach {
                     Row(Modifier.padding(vertical = 4.dp)) {
@@ -261,9 +280,86 @@ private fun PlRow(p: PlItem, onClick: () -> Unit) {
     }
 }
 
+/** SoundCloud lista: oznaka formata, skida se samo lossless original. */
+@Composable
+private fun ScList(list: List<Track>, dls: Map<String, com.basa.bashtonal.dl.DlState>, header: Boolean) {
+    val ctx = LocalContext.current
+    val lossless = list.filter { SoundCloud.checks[it.key]?.state == SoundCloud.State.LOSSLESS }
+    val checking = list.count { SoundCloud.checks[it.key]?.state == SoundCloud.State.CHECKING || SoundCloud.checks[it.key] == null }
+    LazyColumn(contentPadding = PaddingValues(8.dp)) {
+        if (header) item {
+            ScHeader(lossless.size, list.size, checking) {
+                val news = lossless.filter { Library.tracks[it.key]?.downloaded != true }
+                if (news.isEmpty()) { Toast.show("Nema novih lossless pjesama"); return@ScHeader }
+                val pl = Library.addToHifi(news)
+                DownloadService.enqueue(ctx, news.map { it.key }, pl)
+                Toast.show("Skidam ${news.size} lossless originala u SoundCloud Hi-Fi")
+            }
+        }
+        itemsIndexed(list, key = { _, t -> t.key }) { _, t -> ScRow(t, lossless, dls) }
+    }
+}
+
+@Composable
+private fun ScHeader(n: Int, total: Int, checking: Int, onDownload: () -> Unit) {
+    GlassBox(Modifier.fillMaxWidth().padding(8.dp), strong = true) {
+        Column(Modifier.padding(14.dp)) {
+            Text("Samo pravi lossless", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Skida se samo originalni WAV / FLAC / AIFF koji je izvođač dozvolio, bez pretvaranja. " +
+                    "Pjesme bez lossless originala se ne skidaju.",
+                color = C.dim, fontSize = 12.sp, lineHeight = 16.sp
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (n > 0) GlassButton("Skini lossless ($n)", Ic.download, filled = true, onClick = onDownload)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    if (checking > 0) "Provjeravam originale… $n od $total lossless" else "$n od $total ima lossless original",
+                    color = C.faint, fontSize = 12.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScRow(t: Track, lossless: List<Track>, dls: Map<String, com.basa.bashtonal.dl.DlState>) {
+    val ctx = LocalContext.current
+    val chk = SoundCloud.checks[t.key]
+    val ok = chk?.state == SoundCloud.State.LOSSLESS
+    val lib = Library.tracks[t.key]
+    Box(Modifier.alpha(if (ok || chk == null || chk.state == SoundCloud.State.CHECKING) 1f else 0.45f)) {
+        TrackRow(
+            lib ?: t, null, dls[t.key],
+            onClick = {
+                if (ok) PlayerHub.play(lossless, lossless.indexOfFirst { it.key == t.key }.coerceAtLeast(0))
+                else Toast.show("Ova pjesma nema lossless original")
+            },
+            qualityOverride = if (lib?.downloaded == true) null else (chk?.label ?: "provjeravam…"),
+            qualityHifi = ok,
+        ) {
+            when {
+                lib?.downloaded == true -> Icon(Ic.check, null, tint = C.mint, modifier = Modifier.size(40.dp).padding(9.dp))
+                ok -> Icon(Ic.add, null, tint = Color.White, modifier = Modifier.size(40.dp).clip(CircleShape).tap {
+                    val pl = Library.addToHifi(listOf(t))
+                    DownloadService.enqueue(ctx, listOf(t.key), pl)
+                    Toast.show("Skidam lossless original…")
+                }.padding(8.dp))
+                chk == null || chk.state == SoundCloud.State.CHECKING ->
+                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(Modifier.size(16.dp), color = C.dim, strokeWidth = 2.dp)
+                    }
+                else -> Unit
+            }
+        }
+    }
+}
+
 @Composable
 private fun ResolvedView(res: Resolved, dls: Map<String, com.basa.bashtonal.dl.DlState>, ver: Long) {
     val ctx = LocalContext.current
+    if (res.kind == "soundcloud") { ScResolved(res, dls); return }
     LazyColumn(contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 12.dp)) {
         item {
             GlassBox(Modifier.fillMaxWidth().padding(8.dp), strong = true) {
@@ -313,5 +409,40 @@ private fun ResolvedView(res: Resolved, dls: Map<String, com.basa.bashtonal.dl.D
             val lib = Library.tracks[t.key]
             TrackRow(lib ?: t, i, dls[t.key], onClick = { PlayerHub.play(res.tracks, i) })
         }
+    }
+}
+
+
+@Composable
+private fun ScResolved(res: Resolved, dls: Map<String, com.basa.bashtonal.dl.DlState>) {
+    val ctx = LocalContext.current
+    val lossless = res.tracks.filter { SoundCloud.checks[it.key]?.state == SoundCloud.State.LOSSLESS }
+    val checking = res.tracks.count { SoundCloud.checks[it.key]?.state == SoundCloud.State.CHECKING || SoundCloud.checks[it.key] == null }
+    LazyColumn(contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 12.dp)) {
+        item {
+            GlassBox(Modifier.fillMaxWidth().padding(8.dp), strong = true) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Cover(res.cover, Modifier.size(84.dp).clip(RoundedCornerShape(16.dp)))
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("SOUNDCLOUD", color = Color(0xFFFF7A1A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(res.title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(listOf(res.subtitle, "${res.tracks.size} pjesama").filter { it.isNotBlank() }.joinToString(" · "),
+                            color = C.dim, fontSize = 13.sp, maxLines = 1)
+                    }
+                }
+            }
+        }
+        item {
+            ScHeader(lossless.size, res.tracks.size, checking) {
+                val news = lossless.filter { Library.tracks[it.key]?.downloaded != true }
+                if (news.isEmpty()) { Toast.show("Nema novih lossless pjesama"); return@ScHeader }
+                val id = if (res.tracks.size == 1) Library.addToHifi(news)
+                else Library.savePlaylist(res.title, res.cover, res.source, news)
+                DownloadService.enqueue(ctx, news.map { it.key }, id)
+                Toast.show("Skidam ${news.size} lossless originala")
+            }
+        }
+        itemsIndexed(res.tracks, key = { _, t -> t.key }) { _, t -> ScRow(t, lossless, dls) }
     }
 }
