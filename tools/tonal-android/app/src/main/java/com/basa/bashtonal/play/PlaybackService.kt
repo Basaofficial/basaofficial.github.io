@@ -38,6 +38,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.guava.future
+import kotlinx.coroutines.launch
 
 class PlaybackService : MediaLibraryService() {
 
@@ -87,6 +88,7 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                prefetchNext()
                 val key = mediaItem?.let { Items.trackKey(it.mediaId) } ?: return
                 if (Settings.autoSave.value) {
                     val t = Library.tracks[key]
@@ -123,6 +125,19 @@ class PlaybackService : MediaLibraryService() {
             throw java.io.IOException(e.message ?: "YouTube greška", e)
         }
         return spec.buildUpon().setUri(Uri.parse(pick.url)).setHttpRequestHeaders(pick.headers).build()
+    }
+
+    /**
+     * Unaprijed pripremi link sljedeće pjesme (YouTube/SoundCloud), da preskakanje
+     * u autu krene odmah umjesto da se čeka par sekundi.
+     */
+    private fun prefetchNext() {
+        val idx = player.nextMediaItemIndex
+        if (idx == C.INDEX_UNSET) return
+        val key = Items.trackKey(player.getMediaItemAt(idx).mediaId)
+        val t = Library.track(key) ?: return
+        if (t.file.isNotEmpty() || t.isSoundCloud) return
+        scope.launch(Dispatchers.IO) { runCatching { Yt.audioFor(t) } }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session

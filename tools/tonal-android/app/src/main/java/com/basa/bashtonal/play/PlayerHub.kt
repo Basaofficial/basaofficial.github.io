@@ -39,12 +39,13 @@ object PlayerHub {
             val c = runCatching { f.get() }.getOrNull() ?: return@addListener
             controller = c
             c.addListener(object : Player.Listener {
-                override fun onEvents(player: Player, events: Player.Events) = sync()
+                override fun onEvents(player: Player, events: Player.Events) =
+                    sync(queueChanged = events.contains(Player.EVENT_TIMELINE_CHANGED))
                 override fun onPlayerError(e: androidx.media3.common.PlaybackException) {
                     error = "Ne mogu pustiti: ${e.cause?.message ?: e.errorCodeName}"
                 }
             })
-            sync()
+            sync(queueChanged = true)
         }, MoreExecutors.directExecutor())
     }
 
@@ -53,7 +54,8 @@ object PlayerHub {
         controller = null
     }
 
-    private fun sync() {
+    /** Red pjesama se gradi samo kad se stvarno promijeni (ne pri svakom događaju plejera). */
+    private fun sync(queueChanged: Boolean) {
         val c = controller ?: return
         current = c.currentMediaItem
         isPlaying = c.isPlaying
@@ -62,7 +64,7 @@ object PlayerHub {
         repeat = c.repeatMode
         duration = c.duration.coerceAtLeast(0L)
         index = c.currentMediaItemIndex
-        queue = List(c.mediaItemCount) { c.getMediaItemAt(it) }
+        if (queueChanged || queue.size != c.mediaItemCount) queue = List(c.mediaItemCount) { c.getMediaItemAt(it) }
     }
 
     fun position(): Long = controller?.currentPosition ?: 0L

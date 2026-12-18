@@ -168,7 +168,7 @@ fun TrackRow(
     ) {
         Box(Modifier.size(50.dp)) {
             AsyncImage(
-                model = t.thumb, contentDescription = null, contentScale = ContentScale.Crop,
+                model = smallThumb(t.thumb), contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(C.glassHi)
             )
             if (playing) {
@@ -198,6 +198,7 @@ fun TrackRow(
                     color = C.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
+            if (t.isSoundCloud) Text("SoundCloud", color = Color(0xFFFF7A1A), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.3.sp)
             if (dl?.error != null) Text(dl.error, color = C.pink, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         when {

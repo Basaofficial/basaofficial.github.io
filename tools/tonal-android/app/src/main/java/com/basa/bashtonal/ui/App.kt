@@ -84,10 +84,21 @@ fun TonalRoot() {
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        AuroraBackground()
+    var splash by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    // tiha provjera nove verzije pri pokretanju
+    LaunchedEffect(Unit) {
+        delay(2500)
+        com.basa.bashtonal.data.Updater.check(ctx)?.let { Toast.show("Nova verzija ${it.name}: Postavke → Ažuriraj") }
+    }
 
-        Column(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
+        AuroraBackground(animate = !Nav.playerOpen)
+
+        androidx.compose.animation.AnimatedVisibility(visible = splash, enter = fadeIn(), exit = fadeOut(tween(350))) {
+            Splash { splash = false }
+        }
+        if (!splash) Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 AnimatedContent(
                     targetState = Nav.top,
@@ -154,18 +165,21 @@ private fun BottomBar() {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             NavItem(Ic.library, "Biblioteka", Nav.tab == Screen.Library) { Nav.go(Screen.Library) }
             NavItem(Ic.search, "Traži", Nav.tab == Screen.Search) { Nav.go(Screen.Search) }
-            NavItem(Ic.settings, "Postavke", Nav.tab == Screen.Settings) { Nav.go(Screen.Settings) }
+            NavItem(Ic.settings, "Postavke", Nav.tab == Screen.Settings, dot = com.basa.bashtonal.data.Updater.available != null) { Nav.go(Screen.Settings) }
         }
     }
 }
 
 @Composable
-private fun NavItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, active: Boolean, onClick: () -> Unit) {
+private fun NavItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, active: Boolean, dot: Boolean = false, onClick: () -> Unit) {
     Column(
         Modifier.clip(RoundedCornerShape(18.dp)).tap(onClick).padding(horizontal = 18.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(icon, null, tint = if (active) Color.White else C.faint, modifier = Modifier.size(24.dp))
+        Box {
+            Icon(icon, null, tint = if (active) Color.White else C.faint, modifier = Modifier.size(24.dp))
+            if (dot) Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(RoundedCornerShape(50)).background(C.pink))
+        }
         Text(label, color = if (active) Color.White else C.faint, fontSize = 11.sp,
             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
     }
@@ -187,7 +201,7 @@ private fun MiniPlayer() {
         Column {
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 AsyncImage(
-                    model = md.artworkUri, contentDescription = null, contentScale = ContentScale.Crop,
+                    model = md.artworkUri?.toString()?.let(::smallThumb), contentDescription = null, contentScale = ContentScale.Crop,
                     modifier = Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(C.glassHi)
                 )
                 Spacer(Modifier.width(12.dp))

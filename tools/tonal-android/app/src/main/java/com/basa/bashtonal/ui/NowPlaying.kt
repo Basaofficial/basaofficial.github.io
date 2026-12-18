@@ -223,7 +223,7 @@ private fun QueueList() {
                         .tap { PlayerHub.jump(i) }.padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    AsyncImage(mi.mediaMetadata.artworkUri, null, contentScale = ContentScale.Crop,
+                    AsyncImage(mi.mediaMetadata.artworkUri?.toString()?.let(::smallThumb), null, contentScale = ContentScale.Crop,
                         modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(C.glassHi))
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {

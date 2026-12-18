@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.basa.bashtonal.BuildConfigInfo
 import com.basa.bashtonal.data.Settings
+import com.basa.bashtonal.data.Updater
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen() {
@@ -48,6 +50,37 @@ fun SettingsScreen() {
     ) {
         Text("Postavke", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
+
+        Group("Ažuriranje") {
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val upd = Updater.available
+            Column(Modifier.padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Bash Tonal ${BuildConfigInfo.version(ctx)}", color = Color.White, fontSize = 15.sp)
+                        Text(
+                            when {
+                                Updater.progress >= 0f -> "Skidam novu verziju… ${(Updater.progress * 100).toInt()}%"
+                                Updater.checking -> "Provjeravam GitHub…"
+                                else -> Updater.lastResult ?: "Nove verzije se objavljuju na GitHubu"
+                            },
+                            color = if (upd != null) C.mint else C.dim, fontSize = 12.sp
+                        )
+                    }
+                    if (Updater.checking || Updater.progress >= 0f) TonalLoader(26.dp)
+                }
+                Spacer(Modifier.height(10.dp))
+                GlassButton(
+                    if (upd != null) "Instaliraj ${upd.name}" else "Ažuriraj",
+                    Ic.download, filled = upd != null,
+                ) {
+                    scope.launch {
+                        val rel = upd ?: Updater.check(ctx)
+                        if (rel != null) Updater.downloadAndInstall(ctx, rel)
+                    }
+                }
+            }
+        }
 
         Group("Format skidanja") {
             Choice("MP3 · 320 kbps", "Radi svugdje: auto, zvučnik, USB. S omotom i nazivom", format == "mp3") { Settings.setFormat("mp3") }

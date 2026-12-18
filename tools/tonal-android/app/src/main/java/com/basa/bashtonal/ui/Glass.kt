@@ -53,27 +53,41 @@ object C {
     val accent = Brush.linearGradient(listOf(violet, mint))
 }
 
-/** Pozadina: tamna sa sporim, zamućenim mrljama boje (kao iOS). */
+/**
+ * Pozadina: tamna sa sporim mrljama boje (kao iOS).
+ * Mrlje su mekani radijalni gradijenti umjesto blur efekta: isti izgled, a GPU ne mora
+ * zamućivati cijeli ekran 60 puta u sekundi. Kad je plejer otvoren animacija stoji.
+ */
 @Composable
-fun AuroraBackground(tint: Color? = null) {
+fun AuroraBackground(tint: Color? = null, animate: Boolean = true) {
     val tr = rememberInfiniteTransition(label = "aurora")
-    val a by tr.animateFloat(0f, 1f, infiniteRepeatable(tween(18000, easing = LinearEasing), RepeatMode.Reverse), label = "a")
-    val b by tr.animateFloat(0f, 1f, infiniteRepeatable(tween(23000, easing = LinearEasing), RepeatMode.Reverse), label = "b")
+    val a by tr.animateFloat(0f, 1f, infiniteRepeatable(tween(24000, easing = LinearEasing), RepeatMode.Reverse), label = "a")
+    val b by tr.animateFloat(0f, 1f, infiniteRepeatable(tween(31000, easing = LinearEasing), RepeatMode.Reverse), label = "b")
+    val fa = if (animate) a else 0.5f
+    val fb = if (animate) b else 0.5f
     val first = tint ?: C.violet
     Box(Modifier.fillMaxSize().background(C.bg)) {
-        Canvas(
-            Modifier.fillMaxSize().then(
-                if (Build.VERSION.SDK_INT >= 31) Modifier.blur(90.dp) else Modifier
-            )
-        ) {
+        Canvas(Modifier.fillMaxSize()) {
             val w = size.width; val h = size.height
-            drawCircle(first.copy(alpha = 0.55f), radius = w * 0.55f, center = Offset(w * (0.1f + 0.3f * a), h * (0.12f + 0.1f * b)))
-            drawCircle(C.mint.copy(alpha = 0.35f), radius = w * 0.5f, center = Offset(w * (0.95f - 0.25f * b), h * (0.45f + 0.15f * a)))
-            drawCircle(C.pink.copy(alpha = 0.22f), radius = w * 0.45f, center = Offset(w * (0.3f + 0.2f * b), h * (0.92f - 0.1f * a)))
+            fun blob(c: Color, alpha: Float, r: Float, center: Offset) = drawCircle(
+                Brush.radialGradient(listOf(c.copy(alpha = alpha), c.copy(alpha = alpha * 0.45f), Color.Transparent), center, r),
+                radius = r, center = center,
+            )
+            blob(first, 0.55f, w * 0.95f, Offset(w * (0.1f + 0.3f * fa), h * (0.12f + 0.1f * fb)))
+            blob(C.mint, 0.35f, w * 0.85f, Offset(w * (0.95f - 0.25f * fb), h * (0.45f + 0.15f * fa)))
+            blob(C.pink, 0.22f, w * 0.8f, Offset(w * (0.3f + 0.2f * fb), h * (0.92f - 0.1f * fa)))
         }
-        // blagi sloj da tekst bude čitljiv
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
     }
+}
+
+/** Manja slika za liste (YouTube 320 px umjesto 1280 px), manje interneta i memorije. */
+fun smallThumb(url: String): String {
+    Regex("i\\.ytimg\\.com/vi(?:_webp)?/([A-Za-z0-9_-]{11})/").find(url)?.let {
+        return "https://i.ytimg.com/vi/${it.groupValues[1]}/mqdefault.jpg"
+    }
+    if (url.contains("sndcdn.com")) return url.replace("-t500x500.", "-t300x300.")
+    return url
 }
 
 /** Staklena kartica: providna, tanki svijetli rub. */
