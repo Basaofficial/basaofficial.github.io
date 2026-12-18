@@ -1,0 +1,286 @@
+package com.basa.bashtonal.dl
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.net.Uri
+import android.os.IBinder
+import android.provider.MediaStore
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import com.basa.bashtonal.MainActivity
+import com.basa.bashtonal.R
+import com.basa.bashtonal.data.Library
+import com.basa.bashtonal.data.Settings
+import com.basa.bashtonal.data.Track
+import com.basa.bashtonal.data.Yt
+import com.basa.bashtonal.data.http
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.io.IOException
+import java.util.concurrent.ConcurrentLinkedDeque
+import kotlin.coroutines.coroutineContext
+
+/** Stanje skidanja jedne pjesme. progress 0..1, -1 = čeka u redu. */
+data class DlState(val progress: Float = -1f, val error: String? = null)
+
+class DownloadService : Service() {
+
+    companion object {
+        private const val CH = "downloads"
+        private const val NOTIF_ID = 42
+        private const val EXTRA_KEYS = "keys"
+        private const val EXTRA_PL = "pl"
+        private const val ACTION_CANCEL = "cancel"
+
+        private val _state = MutableStateFlow<Map<String, DlState>>(emptyMap())
+        val state: StateFlow<Map<String, DlState>> = _state
+
+        private val queue = ConcurrentLinkedDeque<Pair<String, String>>() // key, playlistId
+
+        fun enqueue(ctx: Context, keys: List<String>, playlistId: String) {
+            val i = Intent(ctx, DownloadService::class.java)
+                .putExtra(EXTRA_KEYS, keys.toTypedArray())
+                .putExtra(EXTRA_PL, playlistId)
+            ctx.startForegroundService(i)
+        }
+
+        fun cancelAll(ctx: Context) {
+            queue.clear()
+            ctx.startService(Intent(ctx, DownloadService::class.java).setAction(ACTION_CANCEL))
+        }
+
+        private fun set(key: String, s: DlState?) {
+            _state.value = _state.value.toMutableMap().apply { if (s == null) remove(key) else put(key, s) }
+        }
+
+        private fun safe(s: String) = s.replace(Regex("[\\\\/:*?\"<>|\\n\\r\\t]"), " ").replace(Regex("\\s+"), " ").trim().take(90)
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val workers: MutableList<Job> = java.util.Collections.synchronizedList(mutableListOf())
+    private val lock = Mutex()
+    private var done = 0
+    private var failed = 0
+    private lateinit var nm: NotificationManager
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CH, "Skidanje muzike", NotificationManager.IMPORTANCE_LOW))
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        ServiceCompat.startForeground(
+            this, NOTIF_ID, notif("Pripremam skidanje…", 0, 0),
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+        )
+        if (intent?.action == ACTION_CANCEL) {
+            synchronized(workers) { workers.forEach { it.cancel() }; workers.clear() }
+            _state.value = emptyMap()
+            stopSelfNow()
+            return START_NOT_STICKY
+        }
+        val keys = intent?.getStringArrayExtra(EXTRA_KEYS) ?: emptyArray()
+        val pl = intent?.getStringExtra(EXTRA_PL) ?: ""
+        keys.forEach { k ->
+            val t = Library.tracks[k]
+            if (t != null && !t.downloaded && !_state.value.containsKey(k)) {
+                queue.add(k to pl)
+                set(k, DlState())
+            }
+        }
+        startWorkers()
+        if (queue.isEmpty() && synchronized(workers) { workers.none { it.isActive } }) stopSelfNow()
+        return START_NOT_STICKY
+    }
+
+    private fun startWorkers() {
+        synchronized(workers) { workers.removeAll { !it.isActive } }
+        val want = Settings.parallel.value
+        while (workers.size < want && queue.isNotEmpty()) {
+            workers += scope.launch { work() }
+        }
+    }
+
+    private suspend fun work() {
+        while (coroutineContext.isActive) {
+            val (key, pl) = queue.poll() ?: break
+            val t = Library.tracks[key] ?: continue
+            try {
+                downloadOne(t, pl)
+                set(key, null)
+                lock.withLock { done++ }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                set(key, DlState(0f, e.message ?: "greška"))
+                lock.withLock { failed++ }
+            }
+            updateNotif()
+        }
+        lock.withLock {
+            val active = synchronized(workers) { workers.count { it.isActive } }
+            if (queue.isEmpty() && active <= 1) {
+                finish()
+            }
+        }
+    }
+
+    private fun finish() {
+        val msg = if (failed > 0) "Skinuto: $done · Greške: $failed" else "Skinuto: $done pjesama"
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        nm.notify(NOTIF_ID + 1, NotificationCompat.Builder(this, CH)
+            .setSmallIcon(R.drawable.ic_notif).setContentTitle("Bash Tonal").setContentText(msg)
+            .setContentIntent(openApp()).setAutoCancel(true).build())
+        done = 0; failed = 0
+        stopSelf()
+    }
+
+    private fun stopSelfNow() {
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private var lastNotif = 0L
+    private fun updateNotif() {
+        val now = System.currentTimeMillis()
+        if (now - lastNotif < 700) return
+        lastNotif = now
+        val active = _state.value.count { it.value.error == null }
+        val total = done + failed + active
+        nm.notify(NOTIF_ID, notif("Skidam: ${done + failed}/$total", total, done + failed))
+    }
+
+    private fun openApp() = PendingIntent.getActivity(
+        this, 1, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+    )
+
+    private fun notif(text: String, max: Int, prog: Int): Notification {
+        val cancel = PendingIntent.getService(
+            this, 2, Intent(this, DownloadService::class.java).setAction(ACTION_CANCEL), PendingIntent.FLAG_IMMUTABLE
+        )
+        return NotificationCompat.Builder(this, CH)
+            .setSmallIcon(R.drawable.ic_notif)
+            .setContentTitle("Bash Tonal")
+            .setContentText(text)
+            .setOnlyAlertOnce(true)
+            .setOngoing(true)
+            .setProgress(max, prog, max == 0)
+            .setContentIntent(openApp())
+            .addAction(0, "Prekini", cancel)
+            .build()
+    }
+
+    /** Skini jednu pjesmu u Music/Bash Tonal/<playlista>/ (vidljivo i u drugim plejerima). */
+    private suspend fun downloadOne(t: Track, plId: String) {
+        val pick = Yt.audioFor(t)
+        val folderName = Library.playlist(plId)?.name
+            ?: Library.playlists.value.firstOrNull { it.keys.contains(t.key) }?.name ?: "Moje pjesme"
+        val display = safe(if (t.artist.isNotBlank()) "${t.artist} - ${t.title}" else t.title).ifEmpty { t.key }
+
+        val values = ContentValues().apply {
+            put(MediaStore.Audio.Media.DISPLAY_NAME, "$display.${pick.ext}")
+            put(MediaStore.Audio.Media.MIME_TYPE, pick.mime)
+            put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/Bash Tonal/${safe(folderName)}")
+            put(MediaStore.Audio.Media.TITLE, t.title)
+            put(MediaStore.Audio.Media.ARTIST, t.artist)
+            put(MediaStore.Audio.Media.ALBUM, t.album.ifEmpty { folderName })
+            put(MediaStore.Audio.Media.IS_MUSIC, 1)
+            put(MediaStore.Audio.Media.IS_PENDING, 1)
+        }
+        val cr = contentResolver
+        val uri: Uri = cr.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
+            ?: throw IOException("Ne mogu napraviti fajl")
+        try {
+            cr.openOutputStream(uri)?.use { out ->
+                var shown = 0f
+                fetch(pick.url, pick.headers, pick.length) { buf, n, pos, total ->
+                    out.write(buf, 0, n)
+                    if (total > 0) {
+                        val p = pos.toFloat() / total
+                        if (p - shown >= 0.02f || p >= 1f) { shown = p; set(t.key, DlState(p)) }
+                    }
+                }
+            } ?: throw IOException("Ne mogu pisati fajl")
+            cr.update(uri, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
+            Library.update(t.key) { it.copy(file = uri.toString()) }
+        } catch (e: Exception) {
+            runCatching { cr.delete(uri, null, null) }
+            if (e is IOException && e.message?.contains("403") == true) Yt.invalidate("${t.ytId}:${Settings.format.value}")
+            throw e
+        }
+    }
+
+    /**
+     * Skidanje u komadima od 1 MB (parametar range=), jer YouTube usporava
+     * kad se cijeli fajl traži jednim zahtjevom.
+     */
+    private suspend fun fetch(
+        url: String,
+        headers: Map<String, String>,
+        knownLength: Long,
+        sink: (ByteArray, Int, Long, Long) -> Unit,
+    ) {
+        val chunk = 1L shl 20
+        var total = knownLength
+        var pos = 0L
+        val buf = ByteArray(64 * 1024)
+        val ranged = url.contains("googlevideo.com")
+        while (coroutineContext.isActive) {
+            if (total in 1..pos) break
+            val end = if (total > 0) minOf(pos + chunk, total) - 1 else pos + chunk - 1
+            val u = if (ranged) "$url&range=$pos-$end" else url
+            var attempt = 0
+            var got = 0L
+            while (true) {
+                try {
+                    val rb = okhttp3.Request.Builder().url(u)
+                    headers.forEach { (k, v) -> rb.header(k, v) }
+                    if (!ranged && pos > 0) rb.header("Range", "bytes=$pos-")
+                    http.newCall(rb.build()).execute().use { r ->
+                        if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
+                        if (total <= 0 && !ranged) total = r.body?.contentLength() ?: -1L
+                        val ins = r.body?.byteStream() ?: throw IOException("Prazan odgovor")
+                        while (true) {
+                            val n = ins.read(buf)
+                            if (n < 0) break
+                            got += n
+                            sink(buf, n, pos + got, total)
+                        }
+                    }
+                    break
+                } catch (e: IOException) {
+                    if (got > 0 || ++attempt >= 3 || e.message?.startsWith("HTTP 4") == true) throw e
+                    delay(800L * attempt)
+                }
+            }
+            pos += got
+            if (!ranged) break
+            if (got == 0L || (total <= 0 && got < chunk)) break
+        }
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+}

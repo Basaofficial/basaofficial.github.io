@@ -1,0 +1,16 @@
+package com.basa.bashtonal
+
+import android.app.Application
+import com.basa.bashtonal.data.Library
+import com.basa.bashtonal.data.Settings
+import com.basa.bashtonal.data.Yt
+
+class TonalApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Settings.init(this)
+        Library.init(this)
+        Yt.init()
+        Library.verifyFiles(this)
+    }
+}

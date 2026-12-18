@@ -1,0 +1,80 @@
+name: Bash Tonal — Android APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "tools/tonal-android/**"
+      - ".github/workflows/tonal-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tonal-android
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/tonal-android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Napravi APK
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Provjera
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk BashTonal.apk
+          ls -la BashTonal.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BashTonal-android
+          path: tools/tonal-android/BashTonal.apk
+
+      # Stalna adresa za sajt: .../releases/download/bashtonal-apk/BashTonal.apk
+      # (ne dira "latest", pa Windows .exe link ostaje isti)
+      - name: Objavi release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="1.0.${GITHUB_RUN_NUMBER}"
+          gh release delete bashtonal-apk --yes --cleanup-tag || true
+          sleep 3
+          gh release create bashtonal-apk BashTonal.apk \
+            --target "$GITHUB_SHA" \
+            --latest=false \
+            --title "Bash Tonal Android ${VER}" \
+            --notes "Android aplikacija: pretraga i skidanje muzike s YouTubea, YouTube Musica i Spotify playlista, plejer i Android Auto.
+
+          **Preuzmi \`BashTonal.apk\` ispod i instaliraj.** Za Android Auto: Android Auto postavke → 10x Verzija → ⋮ → Postavke za programere → Nepoznati izvori."
+
+      - name: Sačuvaj log greške
+        if: failure()
+        working-directory: .
+        run: |
+          cp tools/tonal-android/build.log /tmp/build.log 2>/dev/null || echo "nema loga" > /tmp/build.log
+          git config user.name "tonal-ci"
+          git config user.email "tonal-ci@users.noreply.github.com"
+          git checkout --orphan ci-logs-tmp
+          git rm -rf --cached . -q
+          { echo "== greške =="; grep -n -E "^e: |error:|What went wrong|Could not|FAILURE" -A4 /tmp/build.log | head -200; echo; echo "== kraj loga =="; tail -150 /tmp/build.log; } > tonal-android-build.log
+          git add -f tonal-android-build.log
+          git commit -q -m "tonal-android build log ${GITHUB_RUN_NUMBER}"
+          git push -f origin HEAD:refs/heads/ci-logs
