@@ -255,7 +255,7 @@ const pHref = p => p.page || '#/p/' + p.id;
 /* direktan link na najnoviji APK iz izdanja: klik odmah skida fajl, bez čekanja i bez otvaranja GitHuba */
 const directApk = p => ghApk(p.apk) && p.gh && p.gh.asset ? `https://github.com/${p.gh.repo}/releases/latest/download/${p.gh.asset}` : null;
 const dlName = p => (p.gh && p.gh.asset) || (p.apk || '').split('/').pop();
-const apkHref = p => directApk(p) || (ghApk(p.apk) ? pHref(p) : p.apk);
+const apkHref = p => directApk(p) || (isFile(p.apk) ? p.apk : ghApk(p.apk) ? pHref(p) : p.apk);
 const apkAttrs = p => isFile(p.apk) ? `download type="application/vnd.android.package-archive" data-dl="${esc(dlName(p))}"` : directApk(p) ? `data-dl="${esc(dlName(p))}" rel="noopener"` : ghApk(p.apk) ? 'data-gh-apk' : 'target="_blank" rel="noopener"';
 async function goApk(p){ if (window.blDownload) window.blDownload(dlName(p)); const u = directApk(p); if (u) { location.href = u; return; } const d = ghApk(p.apk) ? await info(p) : null; location.href = (d && d.apkUrl) || p.apk; }
 const exeBtn = (p, cls, label) => ghApk(p.exe)
