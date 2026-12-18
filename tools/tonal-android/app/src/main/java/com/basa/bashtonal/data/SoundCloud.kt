@@ -37,10 +37,10 @@ object SoundCloud {
                 State.CHECKING -> "provjeravam…"
                 State.LOSSLESS -> {
                     val khz = if (sr % 1000 == 0) "${sr / 1000}" else "%.1f".format(sr / 1000f)
-                    "$fmt $bits-bit/$khz kHz · ${kbps}k"
+                    "$fmt $bits/$khz · ${kbps}k"
                 }
-                State.LOSSY -> "$fmt original · nije lossless"
-                State.NO_DOWNLOAD -> "nema originala · samo stream"
+                State.LOSSY -> "$fmt · nije lossless"
+                State.NO_DOWNLOAD -> "nema originala"
                 State.ERROR -> "greška pri provjeri"
             }
     }

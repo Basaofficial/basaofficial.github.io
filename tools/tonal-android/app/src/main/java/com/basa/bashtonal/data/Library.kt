@@ -59,6 +59,16 @@ data class Track(
             return if (srcKbps > 0) "$base · izvor $srcFmt ${srcKbps}k" else base
         }
 
+    /** Kratka oznaka za liste, npr. "WAV 24/48 · 2304k" ili "MP3 320k · iz 160k". */
+    val qualityShort: String
+        get() {
+            if (fmt.isEmpty() && srcFmt.isEmpty()) return ""
+            val khz = if (sr <= 0) "" else if (sr % 1000 == 0) "${sr / 1000}" else "%.1f".format(sr / 1000f)
+            if (!downloaded) return if (srcFmt.isNotEmpty()) "$srcFmt ${srcKbps}k" else if (bits > 0) "$fmt $bits/$khz" else "$fmt ${kbps}k"
+            val base = if (bits > 0) "$fmt $bits/$khz" + (if (kbps > 0) " · ${kbps}k" else "") else "$fmt ${kbps}k"
+            return if (srcKbps > 0) "$base · iz ${srcKbps}k" else base
+        }
+
     /** Pravi hi-fi: lossless original bez pretvaranja iz lošijeg izvora. */
     val hifi get() = bits > 0 && srcKbps == 0 && fmt.isNotEmpty()
     val duration: String

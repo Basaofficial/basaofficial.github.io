@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -180,8 +181,8 @@ fun TrackRow(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(t.title, color = if (playing) C.mint else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                val q = qualityOverride ?: t.quality
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).widthIn(min = 90.dp))
+                val q = qualityOverride ?: t.qualityShort
                 if (q.isNotEmpty()) {
                     Spacer(Modifier.width(6.dp))
                     QualityChip(q, hifi = qualityHifi ?: t.hifi)
@@ -214,7 +215,7 @@ fun TrackRow(
 @Composable
 fun QualityChip(text: String, hifi: Boolean) {
     Text(
-        text, maxLines = 1, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+        text, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
         color = if (hifi) Color(0xFF05060A) else C.dim,
         modifier = Modifier.clip(RoundedCornerShape(6.dp))
             .background(if (hifi) C.accent else Brush.linearGradient(listOf(Color(0x22FFFFFF), Color(0x22FFFFFF))))
