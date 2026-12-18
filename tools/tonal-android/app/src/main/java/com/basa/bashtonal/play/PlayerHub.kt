@@ -41,6 +41,9 @@ object PlayerHub {
             c.addListener(object : Player.Listener {
                 override fun onEvents(player: Player, events: Player.Events) =
                     sync(queueChanged = events.contains(Player.EVENT_TIMELINE_CHANGED))
+                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                    if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) SleepTimer.onTrackEnded()
+                }
                 override fun onPlayerError(e: androidx.media3.common.PlaybackException) {
                     error = "Ne mogu pustiti: ${e.cause?.message ?: e.errorCodeName}"
                 }

@@ -24,12 +24,30 @@ object Settings {
     val normalize: StateFlow<Boolean> = _normalize
     fun setNormalize(v: Boolean) { _normalize.value = v; p.edit().putBoolean("normalize", v).apply() }
 
+    /** Zadnje pretrage (najnovija prva). */
+    private val _history = MutableStateFlow<List<String>>(emptyList())
+    val history: StateFlow<List<String>> = _history
+
+    fun addHistory(q: String) {
+        val v = q.trim(); if (v.isEmpty() || v.startsWith("http")) return
+        _history.value = (listOf(v) + _history.value.filter { !it.equals(v, true) }).take(15)
+        p.edit().putString("history", org.json.JSONArray(_history.value).toString()).apply()
+    }
+    fun removeHistory(q: String) {
+        _history.value = _history.value - q
+        p.edit().putString("history", org.json.JSONArray(_history.value).toString()).apply()
+    }
+
     fun init(ctx: Context) {
         p = ctx.getSharedPreferences("tonal", Context.MODE_PRIVATE)
         _format.value = p.getString("format", "mp3") ?: "mp3"
         _parallel.value = p.getInt("parallel", 3)
         _autoSave.value = p.getBoolean("autoSave", false)
         _normalize.value = p.getBoolean("normalize", true)
+        _history.value = runCatching {
+            val a = org.json.JSONArray(p.getString("history", "[]"))
+            List(a.length()) { a.getString(it) }
+        }.getOrDefault(emptyList())
     }
 
     fun setFormat(v: String) { _format.value = v; p.edit().putString("format", v).apply() }

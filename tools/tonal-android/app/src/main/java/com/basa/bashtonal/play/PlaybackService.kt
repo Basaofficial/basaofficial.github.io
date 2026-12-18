@@ -106,6 +106,8 @@ class PlaybackService : MediaLibraryService() {
 
         player.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) { saveState() }
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) { updateCarButtons(); saveState() }
+            override fun onRepeatModeChanged(repeatMode: Int) { updateCarButtons(); saveState() }
         })
         // spremaj mjesto u pjesmi svakih 10 s, da auto nastavi tačno gdje je stalo
         scope.launch {
@@ -120,6 +122,7 @@ class PlaybackService : MediaLibraryService() {
         session = MediaLibrarySession.Builder(this, player, Callback())
             .setSessionActivity(open)
             .build()
+        updateCarButtons()
     }
 
     private fun resolveSpec(spec: DataSpec): DataSpec {
@@ -164,6 +167,32 @@ class PlaybackService : MediaLibraryService() {
         if (t.file.isNotEmpty() || t.isSoundCloud) return
         scope.launch(Dispatchers.IO) { runCatching { Yt.audioFor(t) } }
     }
+
+    // ---------------- dugmad Nasumično / Ponavljanje na ekranu auta ----------------
+
+    private val cmdShuffle = androidx.media3.session.SessionCommand("tonal.shuffle", Bundle.EMPTY)
+    private val cmdRepeat = androidx.media3.session.SessionCommand("tonal.repeat", Bundle.EMPTY)
+
+    private fun carButtons(): ImmutableList<androidx.media3.session.CommandButton> {
+        val sh = player.shuffleModeEnabled
+        val rep = player.repeatMode
+        return ImmutableList.of(
+            androidx.media3.session.CommandButton.Builder()
+                .setDisplayName(if (sh) "Nasumično: uključeno" else "Nasumično")
+                .setIconResId(if (sh) com.basa.bashtonal.R.drawable.ic_shuffle_on else com.basa.bashtonal.R.drawable.ic_shuffle)
+                .setSessionCommand(cmdShuffle).build(),
+            androidx.media3.session.CommandButton.Builder()
+                .setDisplayName(when (rep) { Player.REPEAT_MODE_ALL -> "Ponavljanje: sve"; Player.REPEAT_MODE_ONE -> "Ponavljanje: jedna"; else -> "Ponavljanje" })
+                .setIconResId(when (rep) {
+                    Player.REPEAT_MODE_ALL -> com.basa.bashtonal.R.drawable.ic_repeat_on
+                    Player.REPEAT_MODE_ONE -> com.basa.bashtonal.R.drawable.ic_repeat_one_on
+                    else -> com.basa.bashtonal.R.drawable.ic_repeat
+                })
+                .setSessionCommand(cmdRepeat).build(),
+        )
+    }
+
+    private fun updateCarButtons() { session?.setCustomLayout(carButtons()) }
 
     // ---------------- ista glasnoća ----------------
 
@@ -314,7 +343,48 @@ class PlaybackService : MediaLibraryService() {
             return Futures.immediateFuture(LibraryResult.ofItem(item, null))
         }
 
+        override fun onConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): MediaSession.ConnectionResult {
+            val base = super.onConnect(session, controller)
+            val cmds = base.availableSessionCommands.buildUpon().add(cmdShuffle).add(cmdRepeat).build()
+            return MediaSession.ConnectionResult.accept(cmds, base.availablePlayerCommands)
+        }
+
+        override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
+            session.setCustomLayout(controller, carButtons())
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: androidx.media3.session.SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<androidx.media3.session.SessionResult> {
+            when (customCommand.customAction) {
+                cmdShuffle.customAction -> player.shuffleModeEnabled = !player.shuffleModeEnabled
+                cmdRepeat.customAction -> player.repeatMode = when (player.repeatMode) {
+                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                    else -> Player.REPEAT_MODE_OFF
+                }
+            }
+            return Futures.immediateFuture(androidx.media3.session.SessionResult(androidx.media3.session.SessionResult.RESULT_SUCCESS))
+        }
+
         // -------- pretraga glasom / tastaturom u autu --------
+
+        private val searchCache = java.util.concurrent.ConcurrentHashMap<String, List<MediaItem>>()
+
+        /** Biblioteka + YouTube (ako u biblioteci nema dovoljno). */
+        private suspend fun searchAll(q: String): List<MediaItem> {
+            val lib = searchLib(q)
+            if (lib.size >= 8) return lib
+            val yt = runCatching { Yt.searchSongs(q).take(15) }.getOrDefault(emptyList())
+            Library.putTemp(yt)
+            return lib + yt.filter { t -> lib.none { Items.trackKey(it.mediaId) == t.key } }.map { Items.track(it) }
+        }
 
         private fun searchLib(q: String): List<MediaItem> {
             val words = q.lowercase().split(" ").filter { it.isNotBlank() }
@@ -330,7 +400,11 @@ class PlaybackService : MediaLibraryService() {
             query: String,
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<Void>> {
-            session.notifySearchResultChanged(browser, query, searchLib(query).size, params)
+            scope.launch {
+                val res = searchAll(query)
+                searchCache[query] = res
+                session.notifySearchResultChanged(browser, query, res.size, params)
+            }
             return Futures.immediateFuture(LibraryResult.ofVoid())
         }
 
@@ -342,7 +416,7 @@ class PlaybackService : MediaLibraryService() {
             pageSize: Int,
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
-            Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.copyOf(searchLib(query)), params))
+            Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.copyOf(searchCache[query] ?: searchLib(query)), params))
 
         // -------- šta pustiti --------
 
@@ -381,7 +455,8 @@ class PlaybackService : MediaLibraryService() {
                 val q = mi.requestMetadata.searchQuery
                 when {
                     !q.isNullOrBlank() && mi.localConfiguration == null -> {
-                        val res = searchLib(q).mapNotNull { Items.fromId(it.mediaId) }
+                        // "Hey Google, pusti … na Bash Tonal": prvo biblioteka, pa YouTube
+                        val res = searchAll(q).mapNotNull { Items.fromId(Items.trackKey(it.mediaId)) }
                         if (res.isNotEmpty()) return@future MediaSession.MediaItemsWithStartPosition(res, 0, C.TIME_UNSET)
                     }
                     id == Items.SHUFFLE || id == Items.ALL -> {

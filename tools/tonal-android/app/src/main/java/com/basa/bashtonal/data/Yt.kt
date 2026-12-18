@@ -132,6 +132,11 @@ object Yt {
 
     // ---------- pretraga ----------
 
+    /** Prijedlozi dok kucaš (kao na YouTubeu). */
+    suspend fun suggestions(q: String): List<String> = withContext(Dispatchers.IO) {
+        runCatching { yt.suggestionExtractor.suggestionList(q) }.getOrDefault(emptyList()).take(7)
+    }
+
     suspend fun searchSongs(q: String): List<Track> = withContext(Dispatchers.IO) {
         val h = yt.searchQHFactory.fromQuery(q, listOf(YoutubeSearchQueryHandlerFactory.VIDEOS), "")
         val info = SearchInfo.getInfo(yt, h)

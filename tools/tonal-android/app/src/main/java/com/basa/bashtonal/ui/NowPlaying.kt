@@ -61,6 +61,11 @@ import com.basa.bashtonal.data.Library
 import com.basa.bashtonal.dl.DownloadService
 import com.basa.bashtonal.play.Items
 import com.basa.bashtonal.play.PlayerHub
+import com.basa.bashtonal.play.SleepTimer
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -75,6 +80,8 @@ fun NowPlayingScreen() {
     val dls by DownloadService.state.collectAsState()
     val track = remember(key, ver) { key?.let { Library.track(it) } }
     var showQueue by remember { mutableStateOf(false) }
+    var showLyrics by remember { mutableStateOf(false) }
+    var timerMenu by remember { mutableStateOf(false) }
 
     var pos by remember { mutableLongStateOf(0L) }
     var dragging by remember { mutableStateOf(false) }
@@ -106,11 +113,31 @@ fun NowPlayingScreen() {
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("SADA SVIRA", color = C.dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     Text(
-                        if (PlayerHub.queue.isNotEmpty()) "${PlayerHub.index + 1} od ${PlayerHub.queue.size}" else "",
-                        color = Color.White, fontSize = 13.sp
+                        if (SleepTimer.active) "Spavanje: ${SleepTimer.remainingLabel()}"
+                        else if (PlayerHub.queue.isNotEmpty()) "${PlayerHub.index + 1} od ${PlayerHub.queue.size}" else "",
+                        color = if (SleepTimer.active) C.mint else Color.White, fontSize = 13.sp
                     )
                 }
-                RoundIcon(Ic.queue, tint = if (showQueue) C.mint else Color.White) { showQueue = !showQueue }
+                Box {
+                    RoundIcon(Ic.moon, tint = if (SleepTimer.active) C.mint else Color.White) { timerMenu = true }
+                    DropdownMenu(expanded = timerMenu, onDismissRequest = { timerMenu = false }) {
+                        listOf(15, 30, 45, 60, 90).forEach { m ->
+                            DropdownMenuItem(text = { Text("$m minuta") }, onClick = {
+                                timerMenu = false; SleepTimer.start(ctx, m); Toast.show("Muzika staje za $m min")
+                            })
+                        }
+                        DropdownMenuItem(text = { Text("Na kraju pjesme") }, onClick = {
+                            timerMenu = false; SleepTimer.atEndOfTrack(); Toast.show("Muzika staje na kraju ove pjesme")
+                        })
+                        if (SleepTimer.active) DropdownMenuItem(text = { Text("Isključi tajmer") }, onClick = {
+                            timerMenu = false; SleepTimer.cancel()
+                        })
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                RoundIcon(Ic.lyrics, tint = if (showLyrics) C.mint else Color.White) { showLyrics = !showLyrics; showQueue = false }
+                Spacer(Modifier.width(8.dp))
+                RoundIcon(Ic.queue, tint = if (showQueue) C.mint else Color.White) { showQueue = !showQueue; showLyrics = false }
             }
 
             Spacer(Modifier.height(20.dp))
@@ -118,6 +145,8 @@ fun NowPlayingScreen() {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 if (showQueue) {
                     QueueList()
+                } else if (showLyrics) {
+                    LyricsView(track, pos)
                 } else {
                     Box(
                         Modifier.fillMaxWidth().aspectRatio(1f).scale(artScale)
@@ -235,6 +264,55 @@ private fun QueueList() {
                         Icon(Ic.download, null, tint = C.mint, modifier = Modifier.size(14.dp))
                 }
             }
+        }
+    }
+}
+
+
+/** Tekst pjesme: trenutni red je bijel i velik, lista sama prati pjesmu. Dodir na red premota tamo. */
+@Composable
+private fun LyricsView(track: com.basa.bashtonal.data.Track?, pos: Long) {
+    var res by remember(track?.key) { mutableStateOf<com.basa.bashtonal.data.Lyrics.Result?>(null) }
+    var loading by remember(track?.key) { mutableStateOf(true) }
+    LaunchedEffect(track?.key) {
+        loading = true
+        res = track?.let { com.basa.bashtonal.data.Lyrics.get(it) }
+        loading = false
+    }
+    GlassBox(Modifier.fillMaxSize(), shape = RoundedCornerShape(24.dp)) {
+        val r = res
+        when {
+            loading -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                TonalLoader(40.dp)
+                Spacer(Modifier.height(10.dp))
+                Text("Tražim tekst…", color = C.dim, fontSize = 13.sp)
+            }
+            r == null || r.empty -> Text("Nema teksta za ovu pjesmu", color = C.dim, fontSize = 14.sp,
+                modifier = Modifier.align(Alignment.Center))
+            r.synced.isNotEmpty() -> {
+                val lines = r.synced
+                val cur = lines.indexOfLast { it.ms <= pos + 300 }.coerceAtLeast(0)
+                val st = rememberLazyListState()
+                LaunchedEffect(cur) { st.animateScrollToItem(maxOf(0, cur - 2)) }
+                LazyColumn(state = st, contentPadding = PaddingValues(vertical = 120.dp, horizontal = 18.dp)) {
+                    itemsIndexed(lines) { i, l ->
+                        val now = i == cur
+                        Text(
+                            l.text.ifBlank { "♪" },
+                            color = if (now) Color.White else if (i < cur) C.faint else C.dim,
+                            fontSize = if (now) 24.sp else 19.sp,
+                            fontWeight = if (now) FontWeight.Bold else FontWeight.SemiBold,
+                            lineHeight = if (now) 30.sp else 25.sp,
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                                .tap { PlayerHub.seek(l.ms) }.padding(vertical = 7.dp)
+                        )
+                    }
+                }
+            }
+            else -> Text(
+                r.plain, color = Color.White, fontSize = 17.sp, lineHeight = 25.sp,
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)
+            )
         }
     }
 }

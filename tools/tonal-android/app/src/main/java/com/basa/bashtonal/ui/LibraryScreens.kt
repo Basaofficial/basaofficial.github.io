@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
 import com.basa.bashtonal.data.Library
 import com.basa.bashtonal.data.Playlist
 import com.basa.bashtonal.data.Track
@@ -236,6 +237,7 @@ fun QualityChip(text: String, hifi: Boolean) {
 @Composable
 fun PlaylistScreen(id: String) {
     val ctx = LocalContext.current
+    val refreshScope = androidx.compose.runtime.rememberCoroutineScope()
     val pls by Library.playlists.collectAsState()
     val ver by Library.version.collectAsState()
     val dls by DownloadService.state.collectAsState()
@@ -264,6 +266,14 @@ fun PlaylistScreen(id: String) {
                     Box {
                         RoundIcon(Ic.more) { menu = true }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            if (pl.source.isNotEmpty()) DropdownMenuItem(text = { Text("Osvježi playlistu") }, onClick = {
+                                menu = false
+                                Toast.show("Provjeravam nove pjesme…")
+                                refreshScope.launch {
+                                    val n = runCatching { com.basa.bashtonal.data.Refresh.playlist(ctx, pl) }
+                                    Toast.show(n.fold({ if (it == 0) "Nema novih pjesama" else "$it novih pjesama, skidam ih" }, { "Ne mogu osvježiti: ${friendly(it)}" }))
+                                }
+                            })
                             if (dlCount > 0) DropdownMenuItem(text = { Text("Obriši skinute fajlove") }, onClick = {
                                 menu = false
                                 tracks.filter { it.downloaded }.forEach { Library.deleteFile(ctx, it.key) }

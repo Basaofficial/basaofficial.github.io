@@ -36,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
@@ -74,11 +76,15 @@ private object S {
     var resolved by mutableStateOf<Resolved?>(null)
     var error by mutableStateOf<String?>(null)
     var job: Job? = null
+    var suggest by mutableStateOf<List<String>>(emptyList())
+    var focused by mutableStateOf(false)
 }
 
 private fun runSearch(scope: CoroutineScope) {
     val q = S.query.trim()
     if (q.isEmpty()) return
+    com.basa.bashtonal.data.Settings.addHistory(q)
+    S.suggest = emptyList()
     S.job?.cancel()
     S.error = null
     S.loading = true
@@ -159,6 +165,15 @@ fun SearchScreen() {
     val focus = LocalFocusManager.current
     val dls by DownloadService.state.collectAsState()
     val ver by Library.version.collectAsState()
+    val history by com.basa.bashtonal.data.Settings.history.collectAsState()
+
+    // prijedlozi dok kucaš (pola sekunde poslije zadnjeg slova)
+    LaunchedEffect(S.query, S.focused) {
+        val q = S.query.trim()
+        if (!S.focused || q.length < 2 || Yt.isLink(q)) { S.suggest = emptyList(); return@LaunchedEffect }
+        kotlinx.coroutines.delay(250)
+        S.suggest = Yt.suggestions(q)
+    }
 
     // link podijeljen iz druge aplikacije
     LaunchedEffect(Nav.pendingLink) {
@@ -187,7 +202,8 @@ fun SearchScreen() {
                             cursorBrush = SolidColor(C.mint),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); runSearch(scope) }),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth()
+                                .onFocusChanged { S.focused = it.isFocused },
                         )
                     }
                     if (S.query.isNotEmpty()) Icon(Ic.close, null, tint = C.dim,
@@ -203,7 +219,31 @@ fun SearchScreen() {
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val res = S.resolved
+            val showHistory = S.focused && S.query.isBlank() && history.isNotEmpty()
+            val showSuggest = S.focused && S.suggest.isNotEmpty() && !S.loading
             when {
+                showHistory || showSuggest -> LazyColumn(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+                    if (showHistory) item {
+                        Text("ZADNJE PRETRAGE", color = C.dim, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.sp, modifier = Modifier.padding(8.dp))
+                    }
+                    items(if (showSuggest) S.suggest else history) { q ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .tap { S.query = q; focus.clearFocus(); runSearch(scope) }.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(if (showSuggest) Ic.search else Ic.history, null, tint = C.dim, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text(q, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f))
+                            if (!showSuggest) Icon(Ic.close, null, tint = C.faint,
+                                modifier = Modifier.size(28.dp).clip(CircleShape)
+                                    .tap { com.basa.bashtonal.data.Settings.removeHistory(q) }.padding(6.dp))
+                            else Icon(Ic.back, null, tint = C.faint, modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = 45f })
+                        }
+                    }
+                }
                 S.loading -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     TonalLoader(56.dp)
                     Spacer(Modifier.height(10.dp))
