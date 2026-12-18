@@ -168,7 +168,7 @@ fun TrackRow(
     ) {
         Box(Modifier.size(50.dp)) {
             AsyncImage(
-                model = smallThumb(t.thumb), contentDescription = null, contentScale = ContentScale.Crop,
+                model = if (com.basa.bashtonal.data.Covers.has(t.key)) com.basa.bashtonal.data.Covers.file(t.key) else smallThumb(t.thumb), contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(C.glassHi)
             )
             if (playing) {
@@ -202,6 +202,15 @@ fun TrackRow(
             if (dl?.error != null) Text(dl.error, color = C.pink, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         when {
+            dl?.error != null -> {
+                val ctx = LocalContext.current
+                Box(Modifier.size(40.dp).clip(CircleShape).tap {
+                    DownloadService.enqueue(ctx, listOf(t.key), "")
+                    Toast.show("Pokušavam ponovo…")
+                }, contentAlignment = Alignment.Center) {
+                    Icon(Ic.retry, null, tint = C.pink, modifier = Modifier.size(22.dp))
+                }
+            }
             dl != null && dl.error == null -> Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                 if (dl.progress < 0f) CircularProgressIndicator(Modifier.size(20.dp), color = C.dim, strokeWidth = 2.dp)
                 else CircularProgressIndicator(progress = { dl.progress }, modifier = Modifier.size(22.dp), color = C.mint,
@@ -308,7 +317,7 @@ fun PlaylistScreen(id: String) {
         itemsIndexed(tracks, key = { _, t -> t.key }) { i, t ->
             Box(Modifier.padding(horizontal = 8.dp)) {
                 var rowMenu by remember { mutableStateOf(false) }
-                TrackRow(t, i, dls[t.key], onClick = { PlayerHub.play(tracks, i) }) {
+                TrackRow(t, i, DownloadService.stateOf(t.key).value, onClick = { PlayerHub.play(tracks, i) }) {
                     Box {
                         Icon(Ic.more, null, tint = C.dim, modifier = Modifier.size(40.dp).clip(CircleShape).tap { rowMenu = true }.padding(9.dp))
                         DropdownMenu(expanded = rowMenu, onDismissRequest = { rowMenu = false }) {

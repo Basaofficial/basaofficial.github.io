@@ -9,6 +9,7 @@ class TonalApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Settings.init(this)
+        com.basa.bashtonal.data.Covers.init(this)
         Library.init(this)
         Yt.init()
         Library.verifyFiles(this)

@@ -35,7 +35,10 @@ object Items {
             .setAlbumTitle(t.album.ifEmpty { null })
             .setDisplayTitle(t.title)
             .setSubtitle(t.artist)
-            .setArtworkUri(t.thumb.takeIf { it.isNotEmpty() }?.let(Uri::parse))
+            .setArtworkUri(
+                if (com.basa.bashtonal.data.Covers.has(t.key)) com.basa.bashtonal.data.Covers.uri(t.key)
+                else t.thumb.takeIf { it.isNotEmpty() }?.let(Uri::parse)
+            )
             .setIsPlayable(true)
             .setIsBrowsable(false)
             .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)

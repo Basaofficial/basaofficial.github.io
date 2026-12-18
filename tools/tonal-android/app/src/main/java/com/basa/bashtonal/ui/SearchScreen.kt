@@ -231,7 +231,7 @@ fun SearchScreen() {
                         val inLib = Library.tracks[t.key]
                         val chk = if (t.isSoundCloud) SoundCloud.checks[t.key] else null
                         TrackRow(
-                            inLib ?: t, i, dls[t.key], onClick = { PlayerHub.play(all, i) },
+                            inLib ?: t, i, DownloadService.stateOf(t.key).value, onClick = { PlayerHub.play(all, i) },
                             qualityOverride = if (chk != null && inLib?.downloaded != true) chk.label else null,
                             qualityHifi = if (chk != null) true else null,
                         ) {
@@ -338,7 +338,7 @@ private fun ScRow(t: Track, lossless: List<Track>, dls: Map<String, com.basa.bas
     val lib = Library.tracks[t.key]
     Box(Modifier.alpha(if (ok || chk == null || chk.state == SoundCloud.State.CHECKING) 1f else 0.45f)) {
         TrackRow(
-            lib ?: t, null, dls[t.key],
+            lib ?: t, null, DownloadService.stateOf(t.key).value,
             onClick = {
                 if (ok) PlayerHub.play(lossless, lossless.indexOfFirst { it.key == t.key }.coerceAtLeast(0))
                 else Toast.show("Ova pjesma nema lossless original")
@@ -414,7 +414,7 @@ private fun ResolvedView(res: Resolved, dls: Map<String, com.basa.bashtonal.dl.D
         }
         itemsIndexed(res.tracks, key = { _, t -> t.key }) { i, t ->
             val lib = Library.tracks[t.key]
-            TrackRow(lib ?: t, i, dls[t.key], onClick = { PlayerHub.play(res.tracks, i) })
+            TrackRow(lib ?: t, i, DownloadService.stateOf(t.key).value, onClick = { PlayerHub.play(res.tracks, i) })
         }
     }
 }

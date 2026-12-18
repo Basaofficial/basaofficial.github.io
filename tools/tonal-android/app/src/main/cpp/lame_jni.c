@@ -15,7 +15,7 @@ Java_com_basa_bashtonal_dl_Lame_init(JNIEnv *env, jclass cls, jint sampleRate, j
     lame_set_brate(gf, kbps);
     lame_set_quality(gf, quality);
     lame_set_mode(gf, channels == 1 ? MONO : JOINT_STEREO);
-    lame_set_bWriteVbrTag(gf, 0);
+    lame_set_bWriteVbrTag(gf, 1);
     if (lame_init_params(gf) < 0) {
         lame_close(gf);
         return 0;
@@ -48,6 +48,16 @@ Java_com_basa_bashtonal_dl_Lame_flush(JNIEnv *env, jclass cls, jlong handle, jby
     int n = lame_encode_flush(gf, (unsigned char *) o, outLen);
     (*env)->ReleaseByteArrayElements(env, out, o, 0);
     return n;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_basa_bashtonal_dl_Lame_lametag(JNIEnv *env, jclass cls, jlong handle, jbyteArray out) {
+    lame_global_flags *gf = (lame_global_flags *) (intptr_t) handle;
+    jbyte *o = (*env)->GetByteArrayElements(env, out, NULL);
+    jsize outLen = (*env)->GetArrayLength(env, out);
+    size_t n = lame_get_lametag_frame(gf, (unsigned char *) o, (size_t) outLen);
+    (*env)->ReleaseByteArrayElements(env, out, o, 0);
+    return (jint) n;
 }
 
 JNIEXPORT void JNICALL

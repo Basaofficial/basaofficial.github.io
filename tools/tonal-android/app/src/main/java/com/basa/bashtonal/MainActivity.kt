@@ -49,7 +49,15 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         PlayerHub.connect(applicationContext)
+        if (!resumed) {
+            resumed = true
+            // nastavi prekinuto skidanje i dopuni omote za auto
+            runCatching { com.basa.bashtonal.dl.DownloadService.resumePending(applicationContext) }
+            com.basa.bashtonal.data.Library.fillMissingCovers()
+        }
     }
+
+    companion object { private var resumed = false }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

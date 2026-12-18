@@ -89,6 +89,8 @@ class PlaybackService : MediaLibraryService() {
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 prefetchNext()
+                applyVolume()
+                saveState()
                 val key = mediaItem?.let { Items.trackKey(it.mediaId) } ?: return
                 if (Settings.autoSave.value) {
                     val t = Library.tracks[key]
@@ -101,6 +103,19 @@ class PlaybackService : MediaLibraryService() {
             this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
+
+        player.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) { saveState() }
+        })
+        // spremaj mjesto u pjesmi svakih 10 s, da auto nastavi tačno gdje je stalo
+        scope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(10_000)
+                if (player.isPlaying) saveState()
+            }
+        }
+        restoreState()
+        launchSettingsWatch()
 
         session = MediaLibrarySession.Builder(this, player, Callback())
             .setSessionActivity(open)
@@ -136,8 +151,82 @@ class PlaybackService : MediaLibraryService() {
         if (idx == C.INDEX_UNSET) return
         val key = Items.trackKey(player.getMediaItemAt(idx).mediaId)
         val t = Library.track(key) ?: return
+        // skinuta pjesma bez izmjerene glasnoće: izmjeri je dok svira trenutna
+        if (t.file.isNotEmpty() && t.lufs == 0f) {
+            scope.launch(Dispatchers.IO) {
+                runCatching {
+                    val lu = com.basa.bashtonal.dl.Convert.analyze(this@PlaybackService, Uri.parse(t.file)).lufs
+                    if (lu != 0f) Library.update(key) { it.copy(lufs = lu) }
+                }
+            }
+            return
+        }
         if (t.file.isNotEmpty() || t.isSoundCloud) return
         scope.launch(Dispatchers.IO) { runCatching { Yt.audioFor(t) } }
+    }
+
+    // ---------------- ista glasnoća ----------------
+
+    /** Glasnoća pjesme: cilj -14 LUFS. Glasne pjesme se stišaju, tihe ostaju na 100 %. */
+    private fun volumeFor(key: String?): Float {
+        if (!Settings.normalize.value || key == null) return 1f
+        val t = Library.track(key)
+        // nepoznato (stream koji još nije izmjeren): YouTube pjesme su obično oko -9 LUFS
+        val lufs = t?.lufs?.takeIf { it < -1f } ?: -9f
+        val gainDb = -14f - lufs
+        return Math.pow(10.0, gainDb / 20.0).toFloat().coerceIn(0.1f, 1f)
+    }
+
+    private fun applyVolume() {
+        player.volume = volumeFor(player.currentMediaItem?.mediaId?.let(Items::trackKey))
+    }
+
+    private fun launchSettingsWatch() {
+        scope.launch { Settings.normalize.collect { applyVolume() } }
+    }
+
+    // ---------------- nastavak slušanja (i u autu) ----------------
+
+    private val stateFile by lazy { java.io.File(filesDir, "last_queue.json") }
+
+    private fun saveState() {
+        if (player.mediaItemCount == 0) return
+        val keys = org.json.JSONArray()
+        for (i in 0 until player.mediaItemCount) keys.put(Items.trackKey(player.getMediaItemAt(i).mediaId))
+        val o = org.json.JSONObject()
+            .put("keys", keys).put("index", player.currentMediaItemIndex)
+            .put("pos", player.currentPosition.coerceAtLeast(0)).put("shuffle", player.shuffleModeEnabled)
+            .put("repeat", player.repeatMode)
+        val txt = o.toString()
+        scope.launch(Dispatchers.IO) { runCatching { stateFile.writeText(txt) } }
+    }
+
+    private fun savedItems(): MediaSession.MediaItemsWithStartPosition? = runCatching {
+        if (!stateFile.exists()) return null
+        val o = org.json.JSONObject(stateFile.readText())
+        val a = o.getJSONArray("keys")
+        val savedIndex = o.optInt("index")
+        var index = 0
+        val items = mutableListOf<MediaItem>()
+        for (i in 0 until a.length()) {
+            val mi = Items.fromId(a.getString(i)) ?: continue
+            if (i == savedIndex) index = items.size
+            items += mi
+        }
+        if (items.isEmpty()) null
+        else MediaSession.MediaItemsWithStartPosition(items, index, o.optLong("pos"))
+    }.getOrNull()
+
+    /** Pri pokretanju vrati zadnji red pjesama (pauzirano), da auto i plejer pokažu gdje si stao. */
+    private fun restoreState() {
+        val s = savedItems() ?: return
+        runCatching {
+            val o = org.json.JSONObject(stateFile.readText())
+            player.shuffleModeEnabled = o.optBoolean("shuffle")
+            player.repeatMode = o.optInt("repeat")
+        }
+        player.setMediaItems(s.mediaItems, s.startIndex, s.startPositionMs)
+        applyVolume()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
@@ -148,6 +237,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        saveState()
         session?.run {
             player.release()
             release()
@@ -255,6 +345,16 @@ class PlaybackService : MediaLibraryService() {
             Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.copyOf(searchLib(query)), params))
 
         // -------- šta pustiti --------
+
+        /** Android Auto / Bluetooth "play" nakon gašenja: nastavi zadnju pjesmu. */
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val s = savedItems() ?: MediaSession.MediaItemsWithStartPosition(
+                Library.allTracks().shuffled().take(100).map { Items.track(it) }, 0, 0L)
+            return Futures.immediateFuture(s)
+        }
 
         override fun onAddMediaItems(
             mediaSession: MediaSession,

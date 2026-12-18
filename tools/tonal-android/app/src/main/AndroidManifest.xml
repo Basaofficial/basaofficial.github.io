@@ -66,6 +66,21 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Omoti za Android Auto bez interneta -->
+        <provider
+            android:name=".data.CoverProvider"
+            android:authorities="${applicationId}.covers"
+            android:exported="true" />
+
+        <!-- Nastavak slušanja: dugme Play u autu / na slušalicama nakon gašenja aplikacije -->
+        <receiver
+            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".dl.DownloadService"
             android:exported="false"

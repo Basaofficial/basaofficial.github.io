@@ -147,7 +147,7 @@ fun NowPlayingScreen() {
                     }
                 }
                 val t = track
-                val d = t?.let { dls[it.key] }
+                val d = t?.let { DownloadService.stateOf(it.key).value }
                 when {
                     t == null -> Unit
                     t.downloaded -> Icon(Ic.check, null, tint = C.mint, modifier = Modifier.size(40.dp).glass(CircleShape).padding(10.dp))

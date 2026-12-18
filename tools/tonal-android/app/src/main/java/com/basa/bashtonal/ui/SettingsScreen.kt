@@ -43,6 +43,7 @@ fun SettingsScreen() {
     val format by Settings.format.collectAsState()
     val parallel by Settings.parallel.collectAsState()
     val autoSave by Settings.autoSave.collectAsState()
+    val normalize by Settings.normalize.collectAsState()
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding()
@@ -108,6 +109,16 @@ fun SettingsScreen() {
         }
 
         Group("Slušanje") {
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Ista glasnoća svih pjesama", color = Color.White, fontSize = 15.sp)
+                    Text("Glasne pjesme se stišaju na nivo kao Spotify (-14 LUFS), bez skokova u autu", color = C.dim, fontSize = 12.sp)
+                }
+                Switch(
+                    checked = normalize, onCheckedChange = { Settings.setNormalize(it) },
+                    colors = SwitchDefaults.colors(checkedTrackColor = C.mint, checkedThumbColor = Color.White)
+                )
+            }
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Skini dok slušam", color = Color.White, fontSize = 15.sp)

@@ -40,6 +40,8 @@ data class Track(
     /** Bitrate izvora s kojeg je pretvoreno (YouTube), 0 = original bez pretvaranja. */
     val srcKbps: Int = 0,
     val srcFmt: String = "",
+    /** Izmjerena glasnoća (LUFS), 0 = nije izmjereno. */
+    val lufs: Float = 0f,
 ) {
     val downloaded get() = file.isNotEmpty()
     val isSoundCloud get() = key.startsWith("sc:")
@@ -77,7 +79,7 @@ data class Track(
     fun toJson() = JSONObject().apply {
         put("k", key); put("t", title); put("a", artist); put("s", seconds); put("th", thumb)
         put("al", album); put("q", query); put("y", ytId); put("f", file)
-        put("fm", fmt); put("kb", kbps); put("sr", sr); put("bi", bits); put("skb", srcKbps); put("sfm", srcFmt)
+        put("fm", fmt); put("kb", kbps); put("sr", sr); put("bi", bits); put("skb", srcKbps); put("sfm", srcFmt); put("lu", lufs.toDouble())
     }
 
     companion object {
@@ -86,7 +88,7 @@ data class Track(
             seconds = o.optLong("s"), thumb = o.optString("th"), album = o.optString("al"),
             query = o.optString("q"), ytId = o.optString("y"), file = o.optString("f"),
             fmt = o.optString("fm"), kbps = o.optInt("kb"), sr = o.optInt("sr"), bits = o.optInt("bi"),
-            srcKbps = o.optInt("skb"), srcFmt = o.optString("sfm"),
+            srcKbps = o.optInt("skb"), srcFmt = o.optString("sfm"), lufs = o.optDouble("lu", 0.0).toFloat(),
         )
     }
 }
@@ -263,6 +265,14 @@ object Library {
         val t = tracks[key] ?: return
         if (t.file.isNotEmpty()) runCatching { ctx.contentResolver.delete(Uri.parse(t.file), null, null) }
         update(key) { it.copy(file = "") }
+    }
+
+    /** Omoti pjesama koje su skinute, a još nemaju omot na telefonu (za auto bez interneta). */
+    fun fillMissingCovers() {
+        scope.launch {
+            tracks.values.filter { it.downloaded && !Covers.has(it.key) }.forEach { runCatching { Covers.save(it) } }
+            _version.value = _version.value + 1
+        }
     }
 
     /** Provjeri da li skinuti fajlovi još postoje (korisnik ih je mogao obrisati). */

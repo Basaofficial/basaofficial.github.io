@@ -19,11 +19,17 @@ object Settings {
     private val _autoSave = MutableStateFlow(false)
     val autoSave: StateFlow<Boolean> = _autoSave
 
+    /** Ista glasnoća svih pjesama (EBU R128, cilj -14 LUFS kao Spotify). */
+    private val _normalize = MutableStateFlow(true)
+    val normalize: StateFlow<Boolean> = _normalize
+    fun setNormalize(v: Boolean) { _normalize.value = v; p.edit().putBoolean("normalize", v).apply() }
+
     fun init(ctx: Context) {
         p = ctx.getSharedPreferences("tonal", Context.MODE_PRIVATE)
         _format.value = p.getString("format", "mp3") ?: "mp3"
         _parallel.value = p.getInt("parallel", 3)
         _autoSave.value = p.getBoolean("autoSave", false)
+        _normalize.value = p.getBoolean("normalize", true)
     }
 
     fun setFormat(v: String) { _format.value = v; p.edit().putString("format", v).apply() }
