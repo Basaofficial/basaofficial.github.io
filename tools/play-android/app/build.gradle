@@ -36,6 +36,10 @@ android {
         }
     }
 
+    androidResources {
+        noCompress 'data', 'wasm', 'nes', 'sfc', 'smc', 'gb', 'gbc', 'gba', 'z64', 'n64', 'nds', 'zip', '7z'
+    }
+
     lint {
         checkReleaseBuilds false
         abortOnError false
@@ -45,4 +49,8 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.9.0'
 }

@@ -5,3 +5,6 @@ local.properties
 *.iml
 .idea/
 captures/
+# skida se pri buildu (fetch-extras.sh)
+app/src/main/assets/ejs/
+app/src/main/assets/games/*/

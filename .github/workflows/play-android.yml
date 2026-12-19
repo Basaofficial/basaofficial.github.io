@@ -33,6 +33,13 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
+      - name: Bash Emu (EmulatorJS) i besplatne igre
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          bash fetch-extras.sh 2>&1 | tee fetch.log
+
       - name: Napravi APK
         run: |
           set -o pipefail
@@ -60,15 +67,19 @@ jobs:
             --target "$GITHUB_SHA" \
             --latest=false \
             --title "Bash Play ${VER}" \
-            --notes "SteamOS-style launcher za Android: PC, Xbox 360, Switch, PSP, 3DS, Wii, GameCube, DS, N64, SNES, NES i Game Boy igre u pravim emulatorima.
+            --notes "SteamOS-style launcher za Android sa ugrađenim emulatorom (Bash Emu) i besplatnim igrama.
 
-          **Preuzmi \`BashPlay.apk\` ispod i instaliraj.** Stranica: https://basaofficial.github.io/play/"
+          **Preuzmi \`BashPlay.apk\` ispod i instaliraj.** Stranica: https://basaofficial.github.io/play/
+
+          $(cat extras-summary.txt)
+
+          Bash Emu koristi EmulatorJS i RetroArch jezgre (GPL-3.0). Izvorni kod: tools/play-android."
 
       - name: Sačuvaj log greške
         if: failure()
         working-directory: .
         run: |
-          cp tools/play-android/build.log /tmp/build.log 2>/dev/null || echo "nema loga" > /tmp/build.log
+          cat tools/play-android/fetch.log tools/play-android/build.log > /tmp/build.log 2>/dev/null || echo "nema loga" > /tmp/build.log
           git config user.name "play-ci"
           git config user.email "play-ci@users.noreply.github.com"
           git checkout --orphan ci-logs-play-tmp

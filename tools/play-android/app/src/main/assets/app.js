@@ -48,6 +48,8 @@ const I = {
           launch = samo otvori emulator
    arg:   uri (SAF content://) ili path (/storage/...)                    */
 const EMUS = {
+  bashemu:    { name: 'Bash Emu', pkg: '', act: '', mode: 'internal', url: '', note: 'ugrađeni emulator, bez dodatnih aplikacija' },
+  web:        { name: 'Bash igre online', pkg: '', act: '', mode: 'web', url: 'https://basaofficial.github.io/igre/', note: 'igre sa bashlaba, treba internet' },
   winlator:   { name: 'Winlator', pkg: 'com.winlator', act: 'com.winlator.XServerDisplayActivity', mode: 'winlator', url: 'https://github.com/brunodev85/winlator/releases', note: 'PC (Windows x86) igre preko Wine + Box64' },
   winlatorc:  { name: 'Winlator Cmod', pkg: 'com.winlator.cmod', act: 'com.winlator.XServerDisplayActivity', mode: 'winlator', url: 'https://github.com/coffincolors/winlator/releases', note: 'Winlator fork sa podrškom za frontende' },
   ax360e:     { name: 'aX360e', pkg: 'aenu.ax360e.free', act: '', mode: 'view', url: 'https://aenu.cc/aX360e/', note: 'Xbox 360 (Xenia port) — eksperimentalno' },
@@ -73,14 +75,27 @@ const SYSTEMS = [
   { id: 'n3ds', name: 'Nintendo 3DS', short: '3DS', ic: 'handheld', c: '#ff7a45', h: 18, exts: '3ds,cci,cia,cxi,3dsx,app', emus: ['azahar'], lr: 'Nintendo - Nintendo 3DS', folder: 'ROMs/n3ds' },
   { id: 'wii', name: 'Wii', short: 'WII', ic: 'console', c: '#a8d8ff', h: 200, exts: 'wbfs,iso,rvz,wad,wia,dol,elf', emus: ['dolphin'], lr: 'Nintendo - Wii', folder: 'ROMs/wii' },
   { id: 'gc', name: 'GameCube', short: 'GC', ic: 'console', c: '#9a6bff', h: 262, exts: 'iso,rvz,gcm,gcz,ciso,nkit', emus: ['dolphin'], lr: 'Nintendo - GameCube', folder: 'ROMs/gc' },
-  { id: 'nds', name: 'Nintendo DS', short: 'DS', ic: 'handheld', c: '#c9d2df', h: 214, exts: 'nds,dsi,zip,7z', emus: ['melonds', 'drastic', 'retroarch'], core: 'melondsds', lr: 'Nintendo - Nintendo DS', folder: 'ROMs/nds' },
-  { id: 'n64', name: 'Nintendo 64', short: 'N64', ic: 'console', c: '#2fc6a0', h: 162, exts: 'n64,z64,v64,zip,7z', emus: ['retroarch', 'lemuroid'], core: 'mupen64plus_next_gles3', lr: 'Nintendo - Nintendo 64', folder: 'ROMs/n64' },
-  { id: 'snes', name: 'Super Nintendo', short: 'SNES', ic: 'console', c: '#b083ff', h: 272, exts: 'sfc,smc,fig,zip,7z', emus: ['retroarch', 'lemuroid'], core: 'snes9x', lr: 'Nintendo - Super Nintendo Entertainment System', folder: 'ROMs/snes' },
-  { id: 'nes', name: 'NES', short: 'NES', ic: 'console', c: '#ff5b5b', h: 4, exts: 'nes,fds,unf,zip,7z', emus: ['retroarch', 'lemuroid'], core: 'fceumm', lr: 'Nintendo - Nintendo Entertainment System', folder: 'ROMs/nes' },
-  { id: 'gba', name: 'Game Boy Advance', short: 'GBA', ic: 'handheld', c: '#6b6bff', h: 244, exts: 'gba,zip,7z', emus: ['retroarch', 'lemuroid'], core: 'mgba', lr: 'Nintendo - Game Boy Advance', folder: 'ROMs/gba' },
-  { id: 'gb', name: 'Game Boy / Color', short: 'GB', ic: 'handheld', c: '#9fd34a', h: 84, exts: 'gb,gbc,zip,7z', emus: ['retroarch', 'lemuroid'], core: 'gambatte', lr: 'Nintendo - Game Boy', folder: 'ROMs/gb' }
+  { id: 'nds', name: 'Nintendo DS', short: 'DS', ic: 'handheld', c: '#c9d2df', h: 214, exts: 'nds,dsi,zip,7z', ejs: 'melonds', emus: ['bashemu', 'melonds', 'drastic', 'retroarch'], core: 'melondsds', lr: 'Nintendo - Nintendo DS', folder: 'ROMs/nds' },
+  { id: 'n64', name: 'Nintendo 64', short: 'N64', ic: 'console', c: '#2fc6a0', h: 162, exts: 'n64,z64,v64,zip,7z', ejs: 'mupen64plus_next', emus: ['bashemu', 'retroarch', 'lemuroid'], core: 'mupen64plus_next_gles3', lr: 'Nintendo - Nintendo 64', folder: 'ROMs/n64' },
+  { id: 'snes', name: 'Super Nintendo', short: 'SNES', ic: 'console', c: '#b083ff', h: 272, exts: 'sfc,smc,fig,zip,7z', ejs: 'snes9x', emus: ['bashemu', 'retroarch', 'lemuroid'], core: 'snes9x', lr: 'Nintendo - Super Nintendo Entertainment System', folder: 'ROMs/snes' },
+  { id: 'nes', name: 'NES', short: 'NES', ic: 'console', c: '#ff5b5b', h: 4, exts: 'nes,fds,unf,zip,7z', ejs: 'fceumm', emus: ['bashemu', 'retroarch', 'lemuroid'], core: 'fceumm', lr: 'Nintendo - Nintendo Entertainment System', folder: 'ROMs/nes' },
+  { id: 'gba', name: 'Game Boy Advance', short: 'GBA', ic: 'handheld', c: '#6b6bff', h: 244, exts: 'gba,zip,7z', ejs: 'mgba', emus: ['bashemu', 'retroarch', 'lemuroid'], core: 'mgba', lr: 'Nintendo - Game Boy Advance', folder: 'ROMs/gba' },
+  { id: 'gb', name: 'Game Boy / Color', short: 'GB', ic: 'handheld', c: '#9fd34a', h: 84, exts: 'gb,gbc,zip,7z', ejs: 'gambatte', emus: ['bashemu', 'retroarch', 'lemuroid'], core: 'gambatte', lr: 'Nintendo - Game Boy', folder: 'ROMs/gb' }
 ];
+SYSTEMS.push({ id: 'web', name: 'Bash igre (online)', short: 'WEB', ic: 'console', c: '#ff5f8f', h: 330, exts: '', emus: ['web'], noFolder: true });
 const SYS = Object.fromEntries(SYSTEMS.map(s => [s.id, s]));
+
+/* ---------------- igre koje dolaze uz aplikaciju ---------------- */
+const SITE = 'https://basaofficial.github.io/';
+const WEBGAMES = [
+  { t: 'BASH-STRIKE', url: SITE + 'igre/bashstrike.html', d: 'Taktička pucačina u pregledniku, igra se s ekipom.' },
+  { t: 'Prolaz 3D', url: SITE + 'igre/prolaz3d.html', d: 'Logička 3D igra s portalima.' },
+  { t: 'Ne ljuti se', url: SITE + 'ne-ljuti-se/', d: 'Ne ljuti se čovječe online, sa društvom.' },
+  { t: 'Pido i Mico', url: SITE + 'igre/pidomico.html', d: 'Platformer za dvoje.' },
+  { t: 'Bash FPV', url: SITE + 'fpv/', d: 'Simulator FPV drona, radi i s kontrolerom.' },
+  { t: 'Sve Bash igre', url: SITE + 'igre/', d: 'Remi, Uno, Sketch i ostale igre za društvo.' }
+];
+let BUILTIN = []; // iz games/games.json (besplatne homebrew igre, skida ih GitHub pri buildu)
 
 /* ---------------- most prema Androidu (ili demo u browseru) ---------------- */
 const NATIVE = typeof window.Bash !== 'undefined';
@@ -156,6 +171,7 @@ function fmtAgo(t) {
   return new Date(t).toLocaleDateString('bs-BA');
 }
 const M = u => S.meta[u] || {};
+const hasEmu = e => e.mode === 'internal' || e.mode === 'web' || !!INST[e.pkg];
 const meta = u => (S.meta[u] = S.meta[u] || { plays: 0, last: 0, time: 0, fav: false });
 
 let GAMES = [], GID = {};
@@ -170,12 +186,23 @@ function buildGames() {
       GAMES.push(g); GID[g.id] = g;
     }
   }
+  for (const b of BUILTIN) {
+    if (!SYS[b.sys]) continue;
+    const u = 'builtin:' + b.file;
+    const g = { sys: b.sys, n: b.file.split('/').pop(), u, p: 'games/' + b.file, s: b.size || 0, m: 0, id: hash(u), t: b.title, builtin: b };
+    GAMES.push(g); GID[g.id] = g;
+  }
+  for (const w of WEBGAMES) {
+    const u = 'web:' + w.url;
+    const g = { sys: 'web', n: w.t, u, p: w.url, s: 0, m: 0, id: hash(u), t: w.t, web: w };
+    GAMES.push(g); GID[g.id] = g;
+  }
 }
 const byUri = u => GAMES.find(g => g.u === u);
 
 function thumbUrl(g) {
   const s = SYS[g.sys];
-  if (!S.set.thumbs || !s.lr || !NATIVE) return null;
+  if (!S.set.thumbs || !s.lr || !NATIVE || g.builtin || g.web) return null;
   let lr = s.lr;
   if (g.sys === 'gb' && extOf(g.n) === 'gbc') lr = 'Nintendo - Game Boy Color';
   const nm = baseName(g.n).replace(/[&*\/:`<>?\\|"]/g, '_');
@@ -356,9 +383,13 @@ function render(fk) {
 /* ---------------- STRANICE ---------------- */
 const VIEWS = {
   home() {
-    const sysOn = SYSTEMS.filter(s => (S.lib[s.id] || []).length || (S.cfg[s.id] || {}).folder);
+    const sysOn = SYSTEMS.filter(s => !s.noFolder && (GAMES.some(g => g.sys === s.id) || (S.cfg[s.id] || {}).folder));
     let h = '';
-    if (!GAMES.length) {
+    const own = GAMES.filter(g => !g.builtin && !g.web);
+    const free = GAMES.filter(g => g.builtin || g.web);
+    const freeRow = free.length ? `<section class="sec"><div class="sec-h"><h2>Igraj odmah</h2><span>uz aplikaciju, bez podešavanja</span></div><div class="row">${free.map(g => cardHTML(g)).join('')}</div></section>` : '';
+    let freeDone = false;
+    if (!own.length) {
       h += `<section class="sec"><div class="hero glass">
         <div><h1>Dobrodošao u <em>Bash Play</em></h1>
         <p>Tvoja konzola u džepu. Bash Play skuplja sve tvoje igre na jedno mjesto i pokreće ih u pravim emulatorima — PC, Xbox 360, Switch, PSP, 3DS, Wii, GameCube, DS, N64, SNES, NES i Game Boy.</p>
@@ -367,32 +398,38 @@ const VIEWS = {
         <div class="steps">
           <div class="step"><i>1</i>Instaliraj emulator za sistem (dugme Preuzmi)</div>
           <div class="step"><i>2</i>Odaberi folder sa svojim igrama, npr. ROMs/psp</div>
-          <div class="step"><i>3</i>Odaberi igru i pritisni IGRAJ</div>
+          <div class="step"><i>3</i>Ili odmah igraj besplatne igre ispod</div>
         </div></div></section>`;
-    } else {
+    }
+    {
       let rec = S.recent.map(byUri).filter(Boolean).slice(0, 12);
+      if (rec.length || own.length) {
       let recTitle = 'Nedavno igrano';
-      if (!rec.length) { rec = GAMES.slice().sort((a, b) => (b.m || 0) - (a.m || 0)).slice(0, 12); recTitle = 'Tvoje igre'; }
+      if (!rec.length) { rec = own.slice().sort((a, b) => (b.m || 0) - (a.m || 0)).slice(0, 12); recTitle = 'Tvoje igre'; }
       h += `<section class="sec"><div class="sec-h"><h2>${recTitle}</h2></div><div class="row">` +
-        rec.map((g, i) => i === 0 ? cardHTML(g, 'wide', `${SYS[g.sys].name} · ${S.meta[g.u] && S.meta[g.u].last ? 'Igrano ' + fmtAgo(S.meta[g.u].last).toLowerCase() : 'Spremno za igru'}`) : cardHTML(g)).join('') + `</div></section>`;
+        rec.map((g, i) => i === 0 ? cardHTML(g, 'wide', `${SYS[g.sys].name} · ${S.meta[g.u] && S.meta[g.u].last ? 'Igrano ' + fmtAgo(S.meta[g.u].last).toLowerCase() : 'Spremno za igru'}`) : cardHTML(g)).join('') + `</div></section>` + freeRow;
+      freeDone = true;
       const mario = GAMES.filter(g => /mario/i.test(g.t));
       if (mario.length) h += `<section class="sec"><div class="sec-h"><h2>Mario kolekcija</h2><span>${mario.length} igara</span></div><div class="row">${mario.slice(0, 30).map(g => cardHTML(g)).join('')}</div></section>`;
       const fav = GAMES.filter(g => S.meta[g.u] && S.meta[g.u].fav);
       if (fav.length) h += `<section class="sec"><div class="sec-h"><h2>Omiljeno</h2><span>${fav.length}</span></div><div class="row">${fav.map(g => cardHTML(g)).join('')}</div></section>`;
+      }
     }
+    if (!freeDone) h += freeRow;
     h += `<section class="sec"><div class="sec-h"><h2>Sistemi</h2><span>${GAMES.length} igara ukupno</span></div><div class="row">` +
       sysOn.map(s => { const e = emuFor(s.id); return `<button class="sys glass f" data-k="s${s.id}" data-act="lib" data-s="${s.id}" style="--c:${s.c}">
-        <span class="ic" style="color:${s.c}">${I[s.ic]}</span><span><b>${s.name}</b><br><small><span class="dot ${INST[e.pkg] ? 'ok' : ''}"></span>${(S.lib[s.id] || []).length} igara · ${e.name}</small></span></button>`; }).join('') +
+        <span class="ic" style="color:${s.c}">${I[s.ic]}</span><span><b>${s.name}</b><br><small><span class="dot ${hasEmu(e) ? 'ok' : ''}"></span>${GAMES.filter(g => g.sys === s.id).length} igara · ${e.name}</small></span></button>`; }).join('') +
       `<button class="sys glass f" data-k="sadd" data-act="go" data-v="emus" style="--c:var(--acc)"><span class="ic">${I.plus}</span><span><b>Dodaj sistem</b><br><small>Emulatori i folderi</small></span></button></div></section>`;
     if (GAMES.length > 12) {
-      const added = GAMES.slice().sort((a, b) => (b.m || 0) - (a.m || 0)).slice(0, 20);
+      const added = GAMES.filter(g => !g.builtin && !g.web).sort((a, b) => (b.m || 0) - (a.m || 0)).slice(0, 20);
       h += `<section class="sec"><div class="sec-h"><h2>Nedavno dodano</h2></div><div class="row">${added.map(g => cardHTML(g)).join('')}</div></section>`;
     }
     return h;
   },
 
   library(st) {
-    const tabsSys = SYSTEMS.filter(s => (S.lib[s.id] || []).length);
+    const cnt = id => GAMES.filter(g => g.sys === id).length;
+    const tabsSys = SYSTEMS.filter(s => cnt(s.id));
     const flt = st.s && SYS[st.s] ? st.s : 'all';
     let list = flt === 'all' ? GAMES.slice() : GAMES.filter(g => g.sys === flt);
     const so = S.set.sort;
@@ -406,7 +443,7 @@ const VIEWS = {
     const sortLbl = { az: 'A–Ž', recent: 'Nedavno', time: 'Vrijeme igranja', added: 'Dodano' }[so];
     let h = `<div class="tabs"><span class="lb"><span class="k wide">L1</span></span>
       <button class="tab f ${flt === 'all' ? 'on' : ''}" data-k="tall" data-act="tab" data-s="all">Sve<em>${GAMES.length}</em></button>` +
-      tabsSys.map(s => `<button class="tab f ${flt === s.id ? 'on' : ''}" data-k="t${s.id}" data-act="tab" data-s="${s.id}">${s.name}<em>${S.lib[s.id].length}</em></button>`).join('') +
+      tabsSys.map(s => `<button class="tab f ${flt === s.id ? 'on' : ''}" data-k="t${s.id}" data-act="tab" data-s="${s.id}">${s.name}<em>${cnt(s.id)}</em></button>`).join('') +
       `<span class="lb"><span class="k wide">R1</span></span><button class="tab f" data-k="tsort" data-act="sort">${I.sort.replace('<svg', '<svg style="width:13px;height:13px;vertical-align:-2px;margin-right:5px"')}${sortLbl}</button></div>`;
     if (!list.length) h += `<div class="empty glass"><b>Još nema igara</b>Odaberi folder sa igrama u „Emulatori i folderi”.<div class="btns" style="justify-content:center;margin-top:14px"><button class="btn pri f" data-act="go" data-v="emus">${I.folder} Dodaj igre</button></div></div>`;
     else h += `<div class="grid">${list.map(g => cardHTML(g)).join('')}</div>`;
@@ -417,20 +454,21 @@ const VIEWS = {
   game(st) {
     const g = GID[st.g];
     if (!g) return '<div class="empty glass"><b>Igra nije pronađena</b>Možda je fajl premješten. Skeniraj folder ponovo.</div>';
-    const s = SYS[g.sys], e = emuFor(g.sys), m = meta(g.u), ok = !!INST[e.pkg];
+    const s = SYS[g.sys], e = emuFor(g.sys), m = meta(g.u), ok = hasEmu(e);
     st.title = g.t; st.defk = 'play';
     return `<div class="gd">
       <div>${cardHTML(g).replace('card f', 'card').replace('data-act="open"', '')}</div>
       <div class="gd-info">
         <h1>${esc(g.t)}</h1>
         <div class="chips"><span class="chip acc">${s.name}</span>
-          <span class="chip ${ok ? 'ok' : 'warn'}">${ok ? '● ' + e.name : '○ ' + e.name + ' nije instaliran'}</span>
-          <span class="chip">${extOf(g.n).toUpperCase()}</span>${m.fav ? '<span class="chip" style="color:#ffd34d">★ Omiljeno</span>' : ''}</div>
+          <span class="chip ${ok || g.builtin ? 'ok' : 'warn'}">${g.builtin ? '● Bash Emu' : ok ? '● ' + e.name : '○ ' + e.name + ' nije instaliran'}</span>
+          ${g.builtin ? `<span class="chip">Besplatna igra · ${esc(g.builtin.author || '')}</span>` : ''}${g.web ? '<span class="chip">Online · treba internet</span>' : ''}
+          ${g.web ? '' : `<span class="chip">${extOf(g.n).toUpperCase()}</span>`}${m.fav ? '<span class="chip" style="color:#ffd34d">★ Omiljeno</span>' : ''}</div>
         <div class="btns">
           <button class="btn play f" data-k="play" data-act="play" data-g="${g.id}">${I.play} IGRAJ</button>
           <button class="btn f" data-k="fav" data-act="fav" data-g="${g.id}">${m.fav ? I.star : I.starO}</button>
-          <button class="btn f" data-k="emu" data-act="go" data-v="emus" data-fk="e${g.sys}">${I.chip} ${e.name}</button>
-          ${ok ? `<button class="btn f" data-k="openemu" data-act="openEmu" data-s="${g.sys}">${I.open}</button>` : `<button class="btn f" data-k="dl" data-act="dl" data-s="${g.sys}">${I.dl} Preuzmi</button>`}
+          ${g.web || g.builtin ? '' : `<button class="btn f" data-k="emu" data-act="go" data-v="emus" data-fk="e${g.sys}">${I.chip} ${e.name}</button>`}
+          ${g.web || g.builtin || e.mode === 'internal' ? '' : ok ? `<button class="btn f" data-k="openemu" data-act="openEmu" data-s="${g.sys}">${I.open}</button>` : `<button class="btn f" data-k="dl" data-act="dl" data-s="${g.sys}">${I.dl} Preuzmi</button>`}
         </div>
         <div class="stats">
           <div class="stat glass"><small>Vrijeme igranja</small><b>${fmtTime(m.time)}</b></div>
@@ -438,17 +476,18 @@ const VIEWS = {
           <div class="stat glass"><small>Pokretanja</small><b>${m.plays || 0}</b></div>
           <div class="stat glass"><small>Veličina</small><b>${fmtSize(g.s)}</b></div>
         </div>
-        <div class="path">${esc(g.p || '')}</div>
+        <div class="path">${g.builtin ? esc((g.builtin.desc || '') + ' · Licenca: ' + (g.builtin.license || '')) : g.web ? esc(g.web.d) : esc(g.p || '')}</div>
       </div></div>`;
   },
 
   emus() {
     let h = `<section class="sec"><div class="sec-h"><h2>Emulatori i folderi</h2><span>Bash Play pokreće igre u pravim emulatorima instaliranim na telefonu</span></div><div class="list">`;
     for (const s of SYSTEMS) {
-      const c = S.cfg[s.id] || {}, e = emuFor(s.id), ok = !!INST[e.pkg], n = (S.lib[s.id] || []).length;
+      if (s.noFolder) continue;
+      const c = S.cfg[s.id] || {}, e = emuFor(s.id), ok = hasEmu(e), n = (S.lib[s.id] || []).length;
       h += `<div class="emu-row glass" style="--c:${s.c}">
         <span class="ic" style="--c:${s.c}">${I[s.ic]}</span>
-        <div class="tx"><b>${s.name}</b><small><span class="dot ${ok ? 'ok' : ''}"></span>${ok ? e.name + ' instaliran' : e.name + ' nije instaliran'} · ${c.folder ? esc(c.label || 'folder odabran') + ' · ' + n + ' igara' : 'Folder nije odabran (npr. ' + s.folder + ')'}</small></div>
+        <div class="tx"><b>${s.name}</b><small><span class="dot ${ok ? 'ok' : ''}"></span>${e.mode === 'internal' ? 'Bash Emu (ugrađen)' : ok ? e.name + ' instaliran' : e.name + ' nije instaliran'} · ${c.folder ? esc(c.label || 'folder odabran') + ' · ' + n + ' igara' : 'Folder nije odabran (npr. ' + s.folder + ')'}</small></div>
         <button class="btn sm f" data-k="e${s.id}" data-act="cycleEmu" data-s="${s.id}" title="Promijeni emulator">${I.chip} ${e.name}${s.emus.length > 1 ? ' ⇄' : ''}</button>
         <button class="btn sm f" data-k="fo${s.id}" data-act="folder" data-s="${s.id}">${I.folder} ${c.folder ? 'Promijeni' : 'Folder'}</button>
         ${ok ? (c.folder ? `<button class="btn sm f" data-k="sc${s.id}" data-act="scan" data-s="${s.id}">${I.refresh}</button>` : '')
@@ -585,8 +624,29 @@ function notInstalled(sid) {
     <div class="btns"><button class="btn f" data-act="closeModal">Odustani</button>${SYS[sid].emus.length > 1 ? `<button class="btn f" data-act="cycleEmu" data-s="${sid}">${I.chip} Drugi emulator</button>` : ''}
     <button class="btn pri f" data-k="mdl" data-act="dl" data-s="${sid}">${I.dl} Preuzmi ${esc(e.name)}</button></div>`, 'ni', 'mdl');
 }
+function romUrl(g) {
+  if (g.builtin) return 'games/' + g.builtin.file.split('/').map(encodeURIComponent).join('/');
+  if (/^demo:/.test(g.u)) return '';
+  const b64 = btoa(unescape(encodeURIComponent(g.u))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return '/rom/' + b64 + '/' + encodeURIComponent(g.n);
+}
+function saveNow() { clearTimeout(saveT); try { localStorage.setItem('bashplay', JSON.stringify(S)); } catch (e) {} }
+function playInternal(g) {
+  const s = SYS[g.sys], e = emuFor(g.sys);
+  const core = (S.cfg[g.sys] && S.cfg[g.sys].adv && S.cfg[g.sys].adv.core) || s.ejs;
+  if (!core) { toast('Ugrađeni emulator ne podržava ovaj sistem'); return; }
+  const m = meta(g.u);
+  m.plays = (m.plays || 0) + 1; m.last = Date.now();
+  S.recent = [g.u].concat(S.recent.filter(u => u !== g.u)).slice(0, 30);
+  S.launching = null; saveNow();
+  sOk(); buzz(30); launchOverlay(g, e);
+  const q = new URLSearchParams({ core, rom: romUrl(g), name: g.t, id: g.u, sys: s.name });
+  setTimeout(() => { location.href = 'player.html?' + q.toString(); }, 250);
+}
 function play(g) {
   const e = emuFor(g.sys);
+  if (e.mode === 'web') { sOk(); const m = meta(g.u); m.plays = (m.plays || 0) + 1; m.last = Date.now(); S.recent = [g.u].concat(S.recent.filter(u => u !== g.u)).slice(0, 30); save(); B.openUrl(g.web.url); toast('Otvaram ' + esc(g.t) + '…'); return; }
+  if (e.mode === 'internal' || g.builtin) { playInternal(g); return; }
   refreshInstalled();
   if (!INST[e.pkg]) { notInstalled(g.sys); return; }
   sOk(); buzz(30);
@@ -725,7 +785,8 @@ const ACT = {
 
 function guide() {
   modal(`<h2>Kako dodati igre</h2>
-    <p><b>1. Instaliraj emulatore.</b> U „Emulatori i folderi” pored svakog sistema je dugme <b>Preuzmi</b> — vodi na službenu stranicu emulatora (PPSSPP, Dolphin, Eden, Azahar, melonDS, RetroArch, aX360e, Winlator).</p>
+    <p><b>Odmah:</b> u redu „Igraj odmah” su besplatne igre koje dolaze uz aplikaciju. NES, SNES, Game Boy, GBA, N64 i DS igre pokreće <b>Bash Emu</b>, emulator ugrađen u Bash Play, pa za njih ne trebaš ništa instalirati.</p>
+    <p><b>1. Za ostale sisteme instaliraj emulatore.</b> U „Emulatori i folderi” pored svakog sistema je dugme <b>Preuzmi</b> — vodi na službenu stranicu emulatora (PPSSPP, Dolphin, Eden, Azahar, melonDS, RetroArch, aX360e, Winlator).</p>
     <p><b>2. Napravi foldere</b> u memoriji telefona, npr. <b>ROMs/psp</b>, <b>ROMs/n64</b>, <b>ROMs/xbox360</b>… i ubaci svoje igre (kopije igara koje posjeduješ). Mario igre idu u folder sistema na kojem su izašle (NES, SNES, N64, DS, Wii, Switch…).</p>
     <p><b>3. Odaberi folder</b> za svaki sistem — Bash Play ga zapamti i sam skenira igre.</p>
     <p><b>RetroArch:</b> otvori ga jednom, dozvoli pristup memoriji i u Online Updater › Core Downloader skini core (fceumm, snes9x, mupen64plus_next, mgba, gambatte).<br>
@@ -829,8 +890,10 @@ function applySet() {
 
 /* ---------------- start ---------------- */
 applySet();
+try { B.setPlayer && B.setPlayer(false); } catch (e) {}
 refreshInstalled();
 render();
+fetch('games/games.json').then(r => r.ok ? r.json() : []).then(j => { if (Array.isArray(j) && j.length) { BUILTIN = j; if (!$('#modal').classList.contains('on') && !panelOpen()) render(cur && cur.dataset.k); } }).catch(() => {});
 tick(); setInterval(tick, 20000);
 if (NATIVE && !S.seen) setTimeout(guide, 600);
 if (NATIVE) setTimeout(() => checkUpdate(false), 2500);

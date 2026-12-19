@@ -22,18 +22,25 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.util.Base64;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import androidx.webkit.WebViewAssetLoader;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.InputStream;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Set;
@@ -49,6 +56,11 @@ public class MainActivity extends Activity {
     private static final int MAX_FILES = 6000;
 
     private WebView web;
+    private static final String HOME = "https://appassets.androidplatform.net/assets/index.html";
+    private WebViewAssetLoader loader;
+    /** true dok je otvoren ugrađeni emulator (player.html): tipke kontrolera idu u igru */
+    private volatile boolean playerMode = false;
+    private boolean selDown = false, startDown = false;
     private String pendingSystem = null;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -86,11 +98,42 @@ public class MainActivity extends Activity {
         web.setHorizontalScrollBarEnabled(false);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setWebChromeClient(new WebChromeClient());
-        web.setWebViewClient(new WebViewClient());
+        // Sve iz assets/ ide preko https://appassets.androidplatform.net/assets/...
+        // a ROM-ovi iz odabranih foldera preko .../rom/<base64 content uri>/<ime>
+        loader = new WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .addPathHandler("/rom/", path -> {
+                    try {
+                        int slash = path.indexOf('/');
+                        String b64 = slash < 0 ? path : path.substring(0, slash);
+                        String uri = new String(Base64.decode(b64, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING), "UTF-8");
+                        InputStream in = getContentResolver().openInputStream(Uri.parse(uri));
+                        Map<String, String> h = new HashMap<>();
+                        h.put("Access-Control-Allow-Origin", "*");
+                        h.put("Cache-Control", "no-store");
+                        return new WebResourceResponse("application/octet-stream", null, 200, "OK", h, in);
+                    } catch (Exception e) {
+                        return new WebResourceResponse("text/plain", "UTF-8", 404, "Not found", null, null);
+                    }
+                })
+                .build();
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                return loader.shouldInterceptRequest(r.getUrl());
+            }
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if ("appassets.androidplatform.net".equals(u.getHost())) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
+                return true;
+            }
+        });
         web.addJavascriptInterface(new Bridge(), "Bash");
         setContentView(web);
         hideBars();
-        web.loadUrl("file:///android_asset/index.html");
+        web.loadUrl(HOME);
     }
 
     // ---------- fullscreen ----------
@@ -149,8 +192,53 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Kontroler -> tastatura za EmulatorJS (vidi EJS_defaultControls u player.js) */
+    private static int gameKey(int code) {
+        switch (code) {
+            case KeyEvent.KEYCODE_BUTTON_A: return KeyEvent.KEYCODE_X;      // donje dugme -> B (RetroPad)
+            case KeyEvent.KEYCODE_BUTTON_B: return KeyEvent.KEYCODE_Z;      // desno -> A
+            case KeyEvent.KEYCODE_BUTTON_X: return KeyEvent.KEYCODE_S;      // lijevo -> Y
+            case KeyEvent.KEYCODE_BUTTON_Y: return KeyEvent.KEYCODE_A;      // gore -> X
+            case KeyEvent.KEYCODE_BUTTON_L1: return KeyEvent.KEYCODE_Q;
+            case KeyEvent.KEYCODE_BUTTON_R1: return KeyEvent.KEYCODE_E;
+            case KeyEvent.KEYCODE_BUTTON_L2: return KeyEvent.KEYCODE_TAB;
+            case KeyEvent.KEYCODE_BUTTON_R2: return KeyEvent.KEYCODE_R;
+            case KeyEvent.KEYCODE_BUTTON_START: return KeyEvent.KEYCODE_ENTER;
+            case KeyEvent.KEYCODE_BUTTON_SELECT: return KeyEvent.KEYCODE_V;
+            case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return code;
+            default: return 0;
+        }
+    }
+
+    private void sendGameKey(int action, int code, KeyEvent src) {
+        long t = src == null ? android.os.SystemClock.uptimeMillis() : src.getEventTime();
+        long d = src == null ? t : src.getDownTime();
+        web.dispatchKeyEvent(new KeyEvent(d, t, action, code, 0));
+    }
+
+    private boolean playerKey(KeyEvent e) {
+        int code = e.getKeyCode();
+        boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_MODE) {
+            if (down && e.getRepeatCount() == 0) js("window.pad&&pad('b',0)");
+            return true;
+        }
+        if (code == KeyEvent.KEYCODE_BUTTON_SELECT) selDown = down;
+        if (code == KeyEvent.KEYCODE_BUTTON_START) startDown = down;
+        if (selDown && startDown && down) { js("window.pad&&pad('menu',0)"); return true; }
+        int g = gameKey(code);
+        if (g == 0) return false;
+        if (e.getRepeatCount() > 0) return true;
+        sendGameKey(e.getAction(), g, e);
+        return true;
+    }
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
+        if (playerMode && playerKey(e)) return true;
         String k = mapKey(e.getKeyCode());
         if (k != null) {
             if (e.getAction() == KeyEvent.ACTION_DOWN) {
@@ -179,6 +267,14 @@ public class MainActivity extends Activity {
             } else {
                 if (y > 0.55f) dir = "down"; else if (y < -0.55f) dir = "up";
             }
+            if (playerMode) {
+                if (dir == null ? stickDir != null : !dir.equals(stickDir)) {
+                    if (stickDir != null) sendGameKey(KeyEvent.ACTION_UP, dirKey(stickDir), null);
+                    stickDir = dir;
+                    if (dir != null) sendGameKey(KeyEvent.ACTION_DOWN, dirKey(dir), null);
+                }
+                return true;
+            }
             if (dir == null ? stickDir != null : !dir.equals(stickDir)) {
                 ui.removeCallbacks(stickRepeat);
                 stickDir = dir;
@@ -190,6 +286,15 @@ public class MainActivity extends Activity {
             return true;
         }
         return super.onGenericMotionEvent(ev);
+    }
+
+    private static int dirKey(String d) {
+        switch (d) {
+            case "up": return KeyEvent.KEYCODE_DPAD_UP;
+            case "down": return KeyEvent.KEYCODE_DPAD_DOWN;
+            case "left": return KeyEvent.KEYCODE_DPAD_LEFT;
+            default: return KeyEvent.KEYCODE_DPAD_RIGHT;
+        }
     }
 
     // ---------- odabir foldera ----------
@@ -463,6 +568,13 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return "1.0";
             }
+        }
+
+        @JavascriptInterface
+        public void setPlayer(boolean on) {
+            playerMode = on;
+            selDown = startDown = false;
+            ui.post(() -> { ui.removeCallbacks(stickRepeat); stickDir = null; });
         }
 
         @JavascriptInterface
