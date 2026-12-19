@@ -156,6 +156,7 @@ function setLang(l){
 
 /* ---------------- ikone ---------------- */
 const IC = {
+  pad:'<path d="M6.5 8h11a4 4 0 0 1 3.9 4.8l-.8 4a2.6 2.6 0 0 1-4.6 1l-1.5-2H9.5l-1.5 2a2.6 2.6 0 0 1-4.6-1l-.8-4A4 4 0 0 1 6.5 8z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".8" fill="currentColor"/><circle cx="17.2" cy="13.6" r=".8" fill="currentColor"/>',
   shield:'<path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z"/><path d="M9.5 15l2.5-7 2.5 7M10.4 12.6h3.2"/>',
   dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/>',
   apple:'<path d="M12 7c-2-3-7-2-7 3 0 6 4 11 7 11s7-5 7-11c0-5-5-6-7-3z"/><path d="M12 7c0-2 1-4 3-4"/>',

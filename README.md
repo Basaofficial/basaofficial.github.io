@@ -4,6 +4,7 @@ Portfolio od **basaofficial dev** — web aplikacije, igre i Android APK projekt
 
 https://basaofficial.github.io
 
+- **Bash Play** — launcher u stilu SteamOS-a za prave emulatore: PC, Xbox 360, Switch, PSP, Nintendo (Android APK): https://basaofficial.github.io/play/
 - **Bash Rok** — odbrojavanje rokova s alarmom, bilješke, audio i S Pen crtanje (Android APK): https://basaofficial.github.io/rok/
 - **Bash Auto** — dash ekran za Android Auto (APK): https://basaofficial.github.io/auto/
 - **Bash PenMouse** — telefon s olovkom kao miš za PC (APK + EXE): https://basaofficial.github.io/penmouse/

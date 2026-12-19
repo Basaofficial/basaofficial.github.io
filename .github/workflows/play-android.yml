@@ -1,0 +1,79 @@
+name: Bash Play — Android APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "tools/play-android/**"
+      - ".github/workflows/play-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: play-android
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/play-android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Napravi APK
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Provjera
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk BashPlay.apk
+          ls -la BashPlay.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BashPlay-android
+          path: tools/play-android/BashPlay.apk
+
+      # Stalna adresa za sajt: .../releases/download/bashplay-apk/BashPlay.apk
+      - name: Objavi release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="1.0.${GITHUB_RUN_NUMBER}"
+          gh release delete bashplay-apk --yes --cleanup-tag || true
+          sleep 3
+          gh release create bashplay-apk BashPlay.apk \
+            --target "$GITHUB_SHA" \
+            --latest=false \
+            --title "Bash Play ${VER}" \
+            --notes "SteamOS-style launcher za Android: PC, Xbox 360, Switch, PSP, 3DS, Wii, GameCube, DS, N64, SNES, NES i Game Boy igre u pravim emulatorima.
+
+          **Preuzmi \`BashPlay.apk\` ispod i instaliraj.** Stranica: https://basaofficial.github.io/play/"
+
+      - name: Sačuvaj log greške
+        if: failure()
+        working-directory: .
+        run: |
+          cp tools/play-android/build.log /tmp/build.log 2>/dev/null || echo "nema loga" > /tmp/build.log
+          git config user.name "play-ci"
+          git config user.email "play-ci@users.noreply.github.com"
+          git checkout --orphan ci-logs-play-tmp
+          git rm -rf --cached . -q
+          { echo "== greške =="; grep -n -E "error:|What went wrong|Could not|FAILURE" -A4 /tmp/build.log | head -200; echo; echo "== kraj loga =="; tail -150 /tmp/build.log; } > play-android-build.log
+          git add -f play-android-build.log
+          git commit -q -m "play-android build log ${GITHUB_RUN_NUMBER}"
+          git push -f origin HEAD:refs/heads/ci-logs-play

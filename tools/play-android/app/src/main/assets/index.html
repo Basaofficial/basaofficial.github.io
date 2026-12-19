@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Bash Play</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- pozadina -->
+  <div id="bg">
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+    <div id="backdrop"></div>
+    <div class="grain"></div>
+  </div>
+
+  <!-- gornja traka -->
+  <header id="top" class="glass-bar">
+    <button class="tb-btn" id="btnMenu" aria-label="Meni">
+      <span class="logo"><b>B</b></span><span class="logo-t">BASH<em>PLAY</em></span>
+    </button>
+    <nav id="crumbs"></nav>
+    <div class="tb-right">
+      <span id="ctrl" class="tb-ico" title="Kontroler"></span>
+      <span id="batt" class="tb-ico"></span>
+      <span id="clock"></span>
+      <button class="tb-btn dots" id="btnQuick" aria-label="Brzi meni">•••</button>
+    </div>
+  </header>
+
+  <main id="view"></main>
+
+  <!-- donja traka sa uputama -->
+  <footer id="hints" class="glass-bar"></footer>
+
+  <!-- glavni meni (lijevo) -->
+  <aside id="menu" class="panel left glass"></aside>
+  <!-- brzi meni (desno) -->
+  <aside id="quick" class="panel right glass"></aside>
+  <div id="shade"></div>
+
+  <!-- modal -->
+  <div id="modal"></div>
+  <div id="toasts"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

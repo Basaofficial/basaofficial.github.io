@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bash Play — konzola u džepu, launcher za emulatore | bashlab</title>
+<meta name="description" content="Bash Play skuplja PC, Xbox 360, Switch, PSP, 3DS, Wii, GameCube, DS, N64, SNES, NES i Game Boy igre na jedno mjesto i pokreće ih u pravim emulatorima. Besplatan Android APK.">
+<link rel="canonical" href="https://basaofficial.github.io/play/">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bash Play · bashlab">
+<meta property="og:description" content="Launcher u stilu SteamOS-a: sve tvoje igre u pravim emulatorima. Android APK.">
+<meta property="og:url" content="https://basaofficial.github.io/play/">
+<meta property="og:image" content="https://basaofficial.github.io/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231a9fff'/%3E%3Cpath d='M9 7.5v9l7.5-4.5z' fill='white'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="../assets/icons/apple-180.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+:root{--a:#1a9fff;--b:#5bcb3a;--c:#7b5cff;--t:#f5f5f7;--t2:#a1a1a6;--gl:rgba(255,255,255,.07);--gb:rgba(255,255,255,.16)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:#000;color:var(--t);font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100svh;overflow-x:hidden;position:relative}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.bg i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;animation:fl 18s ease-in-out infinite alternate}
+.bg i:nth-child(1){width:60vmax;height:60vmax;left:-20vmax;top:-25vmax;background:var(--a)}
+.bg i:nth-child(2){width:45vmax;height:45vmax;right:-20vmax;top:30vh;background:var(--c);opacity:.3;animation-duration:24s}
+.bg i:nth-child(3){width:55vmax;height:55vmax;left:5vw;bottom:-35vmax;background:var(--b);opacity:.25;animation-duration:21s}
+@keyframes fl{to{transform:translate(8vw,6vh) scale(1.1)}}
+main{max-width:1060px;margin:0 auto;padding:max(1.25rem,env(safe-area-inset-top)) 1.25rem 4rem}
+.top{display:flex;justify-content:space-between;align-items:center}
+.back{color:var(--t2);text-decoration:none;font-size:.95rem;font-weight:500;padding:.5rem .9rem;border-radius:99px;background:var(--gl);border:1px solid var(--gb);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.glass{background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:1px solid var(--gb);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border-radius:1.6rem}
+.hero{padding:3rem 0 1rem;text-align:center}
+.ic{width:84px;height:84px;border-radius:22px;margin:0 auto;background:linear-gradient(135deg,var(--a),#2a4fb8 55%,var(--c));display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.ic svg{width:46px;height:46px}
+.ey{margin-top:1.4rem;color:var(--t2);font-weight:600;font-size:1.05rem}
+h1{font-size:clamp(3rem,2rem + 6vw,5.5rem);font-weight:800;letter-spacing:-.05em;line-height:.95;margin-top:.3rem}
+h1 span{background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:clamp(1.1rem,1rem + .5vw,1.35rem);color:var(--t2);line-height:1.5;margin:1rem auto 0;max-width:40rem}
+.cta{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.8rem;align-items:center;justify-content:center}
+.btn{display:inline-flex;align-items:center;gap:.55rem;font-weight:600;font-size:1.05rem;padding:.95rem 1.6rem;border-radius:99px;text-decoration:none;color:var(--t);border:1px solid var(--gb);background:var(--gl);transition:transform .15s}
+.btn:active{transform:scale(.96)}
+.btn.pri{background:#f5f5f7;color:#000;border-color:#f5f5f7}
+.btn svg{width:20px;height:20px}
+.meta{color:var(--t2);font-size:.9rem;margin-top:.9rem}
+.shot{margin:2.4rem auto 0;padding:10px;border-radius:2rem;max-width:960px}
+.shot img{display:block;width:100%;height:auto;border-radius:1.4rem}
+.gal{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem}
+.gal .shot{margin:0;padding:8px;border-radius:1.5rem}
+.gal img{border-radius:1.05rem}
+h2{font-size:clamp(2rem,1.5rem + 2.5vw,3.2rem);font-weight:800;letter-spacing:-.04em;line-height:1.05;margin:4rem 0 1.4rem}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.f{padding:1.4rem}
+.f .e{font-size:1.6rem}
+.f h3{font-size:1.1rem;font-weight:700;margin-top:.7rem;letter-spacing:-.01em}
+.f p{color:var(--t2);font-size:.95rem;line-height:1.5;margin-top:.35rem}
+.sys{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.7rem}
+.s{padding:1rem 1.1rem;border-radius:1.2rem;display:flex;flex-direction:column;gap:.2rem}
+.s b{font-size:1rem}
+.s span{color:var(--t2);font-size:.88rem}
+.steps{display:grid;gap:.8rem;counter-reset:s}
+.step{display:flex;gap:1rem;align-items:flex-start;padding:1.1rem 1.3rem}
+.step::before{counter-increment:s;content:counter(s);flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:linear-gradient(135deg,var(--a),var(--c))}
+.step p{color:var(--t2);line-height:1.5}.step strong{color:var(--t)}
+.priv{margin-top:2.5rem;padding:1.4rem 1.5rem;color:var(--t2);line-height:1.55}
+.priv strong{color:var(--t)}
+footer{text-align:center;margin-top:3rem;color:var(--t2);font-size:.9rem}
+footer a{color:var(--t);text-decoration:none}
+@media (max-width:760px){.feats{grid-template-columns:1fr 1fr}.gal{grid-template-columns:1fr}}
+@media (max-width:460px){.feats{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.bg i{animation:none}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+<main>
+  <div class="top">
+    <a class="back" href="../">← bashlab</a>
+  </div>
+
+  <section class="hero">
+    <div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 8h11a4 4 0 0 1 3.9 4.8l-.8 4a2.6 2.6 0 0 1-4.6 1l-1.5-2H9.5l-1.5 2a2.6 2.6 0 0 1-4.6-1l-.8-4A4 4 0 0 1 6.5 8z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".7" fill="#fff"/><circle cx="17" cy="13.5" r=".7" fill="#fff"/></svg></div>
+    <div class="ey">Android aplikacija</div>
+    <h1>Bash <span>Play</span></h1>
+    <p class="lead">Konzola u džepu. Sve tvoje igre na jednom mjestu, u stilu SteamOS-a, a svaka se pokreće u pravom emulatoru za svoj sistem.</p>
+    <div class="cta">
+      <a class="btn pri" id="dl" href="https://github.com/Basaofficial/basaofficial.github.io/releases/download/bashplay-apk/BashPlay.apk" data-dl="BashPlay.apk" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Preuzmi APK</a>
+      <a class="btn" href="#kako">Kako početi</a>
+    </div>
+    <div class="meta" id="meta">Besplatno · Android 8+ · kontroler ili dodir</div>
+    <div class="glass shot"><img src="../assets/shots/play-1.webp" width="1440" height="665" alt="Bash Play početni ekran sa nedavno igranim igrama"></div>
+    <div class="gal">
+      <div class="glass shot"><img src="../assets/shots/play-2.webp" width="1440" height="665" alt="Ekran igre sa dugmetom Igraj" loading="lazy"></div>
+      <div class="glass shot"><img src="../assets/shots/play-3.webp" width="1440" height="665" alt="Emulatori i folderi" loading="lazy"></div>
+    </div>
+  </section>
+
+  <h2>Kao SteamOS, na telefonu</h2>
+  <div class="feats">
+    <div class="glass f"><div class="e">🎮</div><h3>Pravi emulatori</h3><p>Igru pokreće direktno u emulatoru za taj sistem: PPSSPP, Dolphin, Eden, Azahar, melonDS, RetroArch, aX360e ili Winlator.</p></div>
+    <div class="glass f"><div class="e">🕹</div><h3>Radi s kontrolerom</h3><p>Xbox, PlayStation ili 8BitDo kontroler: A, B, Y, L1/R1, Select i Start. Radi i na dodir.</p></div>
+    <div class="glass f"><div class="e">📂</div><h3>Sama nađe igre</h3><p>Odabereš folder za sistem, npr. ROMs/psp, i Bash Play sam skenira igre i podfoldere.</p></div>
+    <div class="glass f"><div class="e">🖼</div><h3>Omoti igara</h3><p>Box-art se učita prema imenu fajla. Fokusirana igra oboji i zamuti pozadinu.</p></div>
+    <div class="glass f"><div class="e">⏱</div><h3>Vrijeme igranja</h3><p>Broji koliko si igrao, kad si zadnji put igrao i koliko puta. Plus omiljene i Mario kolekcija.</p></div>
+    <div class="glass f"><div class="e">🔄</div><h3>Samo se ažurira</h3><p>Kad izađe nova verzija, aplikacija ti javi i skine je jednim klikom.</p></div>
+  </div>
+
+  <h2>Podržani sistemi</h2>
+  <div class="sys">
+    <div class="glass s"><b>PC (Windows)</b><span>Winlator · Winlator Cmod</span></div>
+    <div class="glass s"><b>Xbox 360</b><span>aX360e · eksperimentalno</span></div>
+    <div class="glass s"><b>Nintendo Switch</b><span>Eden · Citron</span></div>
+    <div class="glass s"><b>PSP</b><span>PPSSPP · RetroArch</span></div>
+    <div class="glass s"><b>Nintendo 3DS</b><span>Azahar</span></div>
+    <div class="glass s"><b>Wii · GameCube</b><span>Dolphin</span></div>
+    <div class="glass s"><b>Nintendo DS</b><span>melonDS · DraStic</span></div>
+    <div class="glass s"><b>N64 · SNES · NES</b><span>RetroArch · Lemuroid</span></div>
+    <div class="glass s"><b>Game Boy · GBA</b><span>RetroArch · Lemuroid</span></div>
+  </div>
+
+  <h2 id="kako">Kako početi</h2>
+  <div class="steps">
+    <div class="glass step"><p><strong>Preuzmi APK</strong> dugmetom gore i instaliraj ga (dozvoli instalaciju iz ovog izvora).</p></div>
+    <div class="glass step"><p><strong>Instaliraj emulatore</strong> koje trebaš. U aplikaciji, pod „Emulatori i folderi”, pored svakog sistema je dugme Preuzmi.</p></div>
+    <div class="glass step"><p><strong>Odaberi folder</strong> sa svojim igrama za svaki sistem, npr. ROMs/n64 ili ROMs/psp.</p></div>
+    <div class="glass step"><p><strong>Izaberi igru i pritisni IGRAJ.</strong> Kad izađeš iz emulatora, vraćaš se u Bash Play.</p></div>
+  </div>
+
+  <div class="glass priv"><strong>Napomena:</strong> Bash Play ne sadrži igre ni emulatore, nego pokreće one koje već imaš na telefonu. Koristi kopije igara koje posjeduješ. Xbox 360 i PC emulacija su još eksperimentalne i zavise od jačine telefona. Biblioteka i vrijeme igranja ostaju samo na tvom telefonu.</div>
+
+  <footer><a href="../">← bashlab</a> · basaofficial dev</footer>
+</main>
+
+<script>
+(function(){
+  var meta = document.getElementById('meta');
+  fetch('https://api.github.com/repos/Basaofficial/basaofficial.github.io/releases/tags/bashplay-apk', { headers: { Accept: 'application/vnd.github+json' } })
+    .then(function(r){ if (!r.ok) throw 0; return r.json(); })
+    .then(function(rel){
+      var a = (rel.assets || []).filter(function(x){ return /\.apk$/i.test(x.name); })[0];
+      if (!a) return;
+      var v = (String(rel.name || '').match(/[\d.]+\s*$/) || [''])[0].trim();
+      meta.textContent = 'Besplatno · Android 8+ · ' + (a.size / 1048576).toFixed(1).replace('.', ',') + ' MB' + (v ? ' · verzija ' + v : '');
+    })
+    .catch(function(){});
+})();
+</script>
+<script src="/assets/js/dl-toast.js?v=1"></script>
+<script src="/assets/js/bash-chat.js?v=3" defer></script>
+</body>
+</html>

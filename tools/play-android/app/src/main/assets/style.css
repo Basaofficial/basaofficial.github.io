@@ -1,0 +1,254 @@
+/* ================= Bash Play — SteamOS glass tema ================= */
+:root{
+  --acc:#1a9fff;
+  --acc2:#66c0f4;
+  --play1:#70d23f; --play2:#3f9a1f;
+  --bg:#070b14;
+  --txt:#eef3fa; --dim:#9aa8bb; --dim2:#6b7a8f;
+  --stroke:rgba(255,255,255,.13);
+  --glass:linear-gradient(140deg,rgba(255,255,255,.11),rgba(255,255,255,.035));
+  --r:14px;
+  --top:clamp(38px,9vh,54px);
+  --bot:clamp(28px,7.5vh,40px);
+  --pad:clamp(12px,3.2vw,40px);
+  --cardH:clamp(140px,42vh,260px);
+  --ui:1;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--txt);overflow:hidden;
+  font-family:"Motiva Sans","Inter","Roboto","Segoe UI",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+body{zoom:var(--ui)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit;color:var(--txt)}
+
+/* ---------- pozadina ---------- */
+#bg{position:fixed;inset:0;z-index:0;overflow:hidden;
+  background:radial-gradient(120% 90% at 10% 0%,#13223f 0%,#0a1020 45%,#05070d 100%)}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;will-change:transform}
+.b1{width:55vw;height:55vw;left:-12vw;top:-25vw;background:#1a6dff;animation:fl1 26s ease-in-out infinite}
+.b2{width:45vw;height:45vw;right:-12vw;top:10vh;background:#7b2cff;opacity:.35;animation:fl2 32s ease-in-out infinite}
+.b3{width:40vw;height:40vw;left:30vw;bottom:-30vw;background:#00c2a8;opacity:.25;animation:fl1 38s ease-in-out infinite reverse}
+@keyframes fl1{50%{transform:translate(8vw,6vh) scale(1.1)}}
+@keyframes fl2{50%{transform:translate(-10vw,8vh) scale(.9)}}
+#backdrop{position:absolute;inset:-60px;background-size:cover;background-position:center;
+  filter:blur(38px) saturate(150%) brightness(.55);opacity:0;transition:opacity .6s ease,background-image .2s}
+#backdrop.on{opacity:.75}
+.grain{position:absolute;inset:0;background:
+  linear-gradient(180deg,rgba(5,7,13,.0) 0%,rgba(5,7,13,.35) 55%,rgba(5,7,13,.85) 100%)}
+
+/* ---------- staklo ---------- */
+.glass{background:var(--glass);border:1px solid var(--stroke);border-radius:var(--r);
+  backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);
+  box-shadow:0 10px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.14)}
+.glass-bar{background:linear-gradient(180deg,rgba(14,20,34,.72),rgba(14,20,34,.45));
+  backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%)}
+
+/* ---------- gornja traka ---------- */
+#top{position:fixed;left:0;right:0;top:0;height:var(--top);z-index:20;display:flex;align-items:center;
+  gap:14px;padding:0 var(--pad);border-bottom:1px solid rgba(255,255,255,.07)}
+.tb-btn{display:flex;align-items:center;gap:9px;height:calc(var(--top) - 12px);padding:0 10px;border-radius:10px}
+.tb-btn:active{background:rgba(255,255,255,.1)}
+.logo{width:calc(var(--top) - 18px);height:calc(var(--top) - 18px);border-radius:8px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--acc),#6b5cff);box-shadow:0 0 18px color-mix(in srgb,var(--acc) 60%,transparent);font-size:15px}
+.logo-t{font-weight:800;letter-spacing:.12em;font-size:13px}
+.logo-t em{font-style:normal;color:var(--acc2);margin-left:2px}
+#crumbs{flex:1;display:flex;gap:8px;align-items:center;color:var(--dim);font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+#crumbs b{color:var(--txt)}
+.tb-right{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--dim);font-weight:600}
+#clock{color:var(--txt);font-size:14px;font-variant-numeric:tabular-nums}
+.tb-ico{display:flex;align-items:center;gap:5px}
+.tb-ico svg{width:18px;height:18px}
+.dots{letter-spacing:2px;font-size:14px;color:var(--txt)}
+
+/* ---------- donja traka ---------- */
+#hints{position:fixed;left:0;right:0;bottom:0;height:var(--bot);z-index:20;display:flex;align-items:center;justify-content:flex-end;
+  gap:clamp(10px,2.4vw,26px);padding:0 var(--pad);border-top:1px solid rgba(255,255,255,.07);font-size:12px;color:var(--dim);font-weight:600}
+.hint{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.hint:active{color:#fff}
+.k{min-width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font-size:10.5px;font-weight:800;color:#0b0f17;background:#dfe7f2}
+.k.wide{border-radius:6px;padding:0 6px}
+.k.a{background:#6fdc48}.k.b{background:#ff5d5d}.k.x{background:#4aa8ff}.k.y{background:#ffc93c}
+
+/* ---------- glavni prikaz ---------- */
+#view{position:fixed;left:0;right:0;top:var(--top);bottom:var(--bot);z-index:5;overflow-y:auto;overflow-x:hidden;
+  scrollbar-width:none;scroll-behavior:smooth}
+#view::-webkit-scrollbar{display:none}
+.page{padding:clamp(10px,3vh,28px) 0 40px;animation:pin .35s ease}
+.page.still{animation:none}
+@keyframes pin{from{opacity:0;transform:translateY(10px)}}
+.sec{margin-bottom:clamp(12px,3.5vh,30px)}
+.sec-h{display:flex;align-items:baseline;gap:10px;padding:0 var(--pad);margin-bottom:10px}
+.sec-h h2{font-size:clamp(13px,2.4vh,17px);font-weight:700;letter-spacing:.02em}
+.sec-h span{font-size:12px;color:var(--dim)}
+.row{display:flex;gap:clamp(10px,1.6vw,18px);overflow-x:auto;overflow-y:visible;padding:10px var(--pad) 16px;scrollbar-width:none;scroll-behavior:smooth}
+.row::-webkit-scrollbar{display:none}
+
+/* ---------- fokus (kao SteamOS) ---------- */
+.f{transition:transform .16s ease,box-shadow .16s ease,background .16s ease;outline:none}
+.f.focused{transform:scale(1.045);z-index:3;
+  box-shadow:0 0 0 2px #fff,0 0 0 5px color-mix(in srgb,var(--acc) 85%,transparent),0 14px 36px rgba(0,0,0,.55)!important}
+.btn.f.focused,.li.f.focused,.tab.f.focused,.chip.f.focused{transform:scale(1.02)}
+
+/* ---------- omoti igara ---------- */
+.card{position:relative;flex:0 0 auto;height:var(--cardH);aspect-ratio:2/3;border-radius:10px;overflow:hidden;
+  background:#111a2b;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+.card.wide{aspect-ratio:16/9}
+.cv{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:10%;
+  background:
+   radial-gradient(120% 80% at 20% 0%,hsla(var(--h),85%,62%,.55),transparent 60%),
+   linear-gradient(160deg,hsl(var(--h),55%,26%),hsl(calc(var(--h) + 40),60%,10%));}
+.cv::before{content:"";position:absolute;inset:0;background:
+   repeating-linear-gradient(115deg,rgba(255,255,255,.04) 0 2px,transparent 2px 14px)}
+.cv .sysb{position:absolute;top:8%;left:10%;font-size:10px;font-weight:800;letter-spacing:.1em;padding:3px 7px;border-radius:5px;
+  background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px)}
+.cv .tt{position:relative;font-weight:800;line-height:1.08;font-size:clamp(13px,2.7vh,19px);text-shadow:0 2px 10px rgba(0,0,0,.5);
+  display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.card.wide .cv .tt{display:none}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card.wide img{object-fit:contain;background:#0b111d}
+.card .shine{position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.16),transparent 35%);pointer-events:none}
+.card .fav{position:absolute;top:7px;right:8px;font-size:14px;color:#ffd34d;text-shadow:0 1px 6px #000}
+.card .lbl{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;font-size:12px;font-weight:700;
+  background:linear-gradient(transparent,rgba(0,0,0,.85));opacity:0;transition:opacity .2s}
+.card.focused:has(img) .lbl,.card.wide .lbl{opacity:1}
+.card.wide .lbl{font-size:14px;padding:30px 14px 12px}
+.card.wide .lbl small{display:block;color:var(--dim);font-weight:600;font-size:11px;margin-top:2px}
+
+/* ---------- sistemi ---------- */
+.sys{flex:0 0 auto;width:clamp(120px,17vw,190px);height:clamp(78px,20vh,120px);border-radius:12px;padding:12px;
+  display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;text-align:left}
+.sys::after{content:"";position:absolute;right:-30%;top:-40%;width:90%;height:140%;border-radius:50%;
+  background:radial-gradient(circle,var(--c) 0%,transparent 70%);opacity:.35}
+.sys .ic svg{width:26px;height:26px;opacity:.95}
+.sys b{font-size:14px;position:relative;z-index:1}
+.sys small{font-size:11px;color:var(--dim);position:relative;z-index:1}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:#ff5d5d;vertical-align:middle}
+.dot.ok{background:#6fdc48;box-shadow:0 0 8px #6fdc48}
+
+/* ---------- hero (prazna biblioteka) ---------- */
+.hero{margin:0 var(--pad);padding:clamp(16px,4vh,34px);display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-items:center}
+.hero h1{font-size:clamp(20px,5vh,36px);line-height:1.1;margin-bottom:10px}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--acc2),#b48cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--dim);font-size:13.5px;line-height:1.5;margin-bottom:16px}
+.hero .steps{display:flex;flex-direction:column;gap:8px}
+.step{display:flex;gap:10px;align-items:center;font-size:13px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07)}
+.step i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--acc);flex:0 0 auto}
+
+/* ---------- dugmad ---------- */
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;height:clamp(34px,8.5vh,46px);padding:0 18px;border-radius:10px;font-weight:700;font-size:13.5px;
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12)}
+.btn svg{width:16px;height:16px}
+.btn.pri{background:linear-gradient(180deg,var(--acc),color-mix(in srgb,var(--acc) 60%,#000));border-color:transparent}
+.btn.play{background:linear-gradient(180deg,var(--play1),var(--play2));border-color:transparent;font-size:clamp(14px,3vh,18px);
+  padding:0 clamp(22px,4vw,40px);height:clamp(40px,10vh,54px);letter-spacing:.06em;box-shadow:0 8px 26px rgba(80,200,50,.35)}
+.btn.sm{height:32px;padding:0 12px;font-size:12px}
+.btn.danger{color:#ff8080}
+.btn:active{filter:brightness(1.2)}
+
+/* ---------- biblioteka ---------- */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px var(--pad) 12px;scrollbar-width:none;align-items:center}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;padding:8px 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--dim);background:rgba(255,255,255,.05);border:1px solid transparent}
+.tab.on{color:#fff;background:color-mix(in srgb,var(--acc) 30%,transparent);border-color:color-mix(in srgb,var(--acc) 70%,transparent)}
+.tab em{font-style:normal;opacity:.6;margin-left:5px;font-weight:600}
+.lb{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dim);flex:0 0 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(96px,14vw,150px),1fr));gap:clamp(10px,1.6vw,18px);padding:6px var(--pad) 20px}
+.grid .card{height:auto;width:100%}
+.empty{margin:20px var(--pad);padding:28px;text-align:center;color:var(--dim);font-size:14px}
+.empty b{display:block;color:var(--txt);font-size:17px;margin-bottom:8px}
+
+/* ---------- detalji igre ---------- */
+.gd{display:grid;grid-template-columns:auto 1fr;gap:clamp(16px,3vw,36px);padding:clamp(6px,2vh,20px) var(--pad);align-items:end;min-height:calc(100% - 10px)}
+.gd .card{height:clamp(170px,58vh,400px);cursor:default}
+.gd-info h1{font-size:clamp(22px,6.5vh,46px);line-height:1.05;margin-bottom:10px;text-shadow:0 4px 30px rgba(0,0,0,.5)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:clamp(10px,3vh,22px)}
+.chip{font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);color:#cfd8e6}
+.chip.acc{background:color-mix(in srgb,var(--acc) 25%,transparent);border-color:color-mix(in srgb,var(--acc) 60%,transparent)}
+.chip.warn{background:rgba(255,93,93,.15);border-color:rgba(255,93,93,.5);color:#ffb3b3}
+.chip.ok{background:rgba(111,220,72,.14);border-color:rgba(111,220,72,.45);color:#c9f5b5}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:clamp(12px,3vh,22px)}
+.stat{padding:10px 12px;border-radius:12px}
+.stat small{display:block;font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-bottom:3px}
+.stat b{font-size:clamp(13px,2.8vh,17px)}
+.path{margin-top:10px;font-size:11px;color:var(--dim2);word-break:break-all}
+
+/* ---------- liste (emulatori, postavke) ---------- */
+.list{display:flex;flex-direction:column;gap:8px;padding:0 var(--pad)}
+.li{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;text-align:left;width:100%}
+.li .ic,.emu-row .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex:0 0 auto;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--c,var(--acc)) 70%,#000),color-mix(in srgb,var(--c,var(--acc)) 25%,#000))}
+.li .ic svg,.emu-row .ic svg{width:22px;height:22px}
+.li .tx{flex:1;min-width:0}
+.li .tx b{display:block;font-size:14px}
+.li .tx small{display:block;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .val{font-size:12.5px;font-weight:700;color:var(--acc2);white-space:nowrap}
+.li .acts{display:flex;gap:6px;flex:0 0 auto}
+.emu-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px}
+.emu-row .tx{flex:1;min-width:0}
+.emu-row .tx b{font-size:14px}
+.emu-row .tx small{display:block;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.sw{width:42px;height:24px;border-radius:999px;background:rgba(255,255,255,.15);position:relative;flex:0 0 auto;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw.on{background:var(--acc)}.sw.on::after{transform:translateX(18px)}
+.swatch{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25)}
+
+/* ---------- bočni paneli ---------- */
+.panel{position:fixed;top:0;bottom:0;z-index:40;width:min(320px,80vw);border-radius:0;padding:14px 12px 16px;
+  display:flex;flex-direction:column;gap:4px;transition:transform .28s cubic-bezier(.2,.8,.2,1);overflow-y:auto;scrollbar-width:none}
+.panel.left{left:0;transform:translateX(-105%);border-left:0;border-top:0;border-bottom:0;
+  background:linear-gradient(160deg,rgba(26,36,58,.82),rgba(10,14,24,.78))}
+.panel.right{right:0;transform:translateX(105%);border-right:0;border-top:0;border-bottom:0;
+  background:linear-gradient(200deg,rgba(26,36,58,.82),rgba(10,14,24,.78))}
+.panel.open{transform:none}
+.panel h3{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:10px 8px 6px}
+.mi{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;font-size:14px;font-weight:600;text-align:left;width:100%}
+.mi svg{width:19px;height:19px;opacity:.9}
+.mi.on{background:rgba(255,255,255,.07)}
+.mi .r{margin-left:auto;color:var(--dim);font-size:12px}
+.panel .sep{height:1px;background:rgba(255,255,255,.08);margin:8px 6px}
+#shade{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s}
+#shade.on{opacity:1;pointer-events:auto}
+
+/* ---------- modal ---------- */
+#modal{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:rgba(3,6,12,.55);backdrop-filter:blur(6px)}
+#modal.on{display:grid}
+.mbox{width:min(560px,92vw);max-height:88vh;overflow-y:auto;padding:clamp(16px,4vh,28px);animation:mpop .25s ease;scrollbar-width:none}
+@keyframes mpop{from{opacity:0;transform:scale(.95)}}
+.mbox h2{font-size:clamp(17px,4vh,22px);margin-bottom:8px}
+.mbox p{color:var(--dim);font-size:13px;line-height:1.5;margin-bottom:14px}
+.mbox .btns{justify-content:flex-end;margin-top:14px}
+.fld{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.fld label{font-size:11px;color:var(--dim);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.fld input{height:38px;border-radius:9px;padding:0 12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.14);outline:none;font-size:13px}
+.fld input:focus,.fld input.focused{border-color:var(--acc)}
+
+/* ---------- toast ---------- */
+#toasts{position:fixed;right:var(--pad);bottom:calc(var(--bot) + 12px);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.toast{padding:11px 16px;border-radius:12px;font-size:13px;font-weight:600;max-width:70vw;animation:tin .3s ease}
+.toast.out{opacity:0;transform:translateY(8px);transition:.3s}
+@keyframes tin{from{opacity:0;transform:translateX(20px)}}
+
+/* ---------- pokretanje ---------- */
+.launch{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(3,6,12,.7);backdrop-filter:blur(12px);animation:mpop .2s}
+.launch .in{text-align:center}
+.launch .ring{width:64px;height:64px;border-radius:50%;margin:0 auto 16px;border:3px solid rgba(255,255,255,.12);border-top-color:var(--play1);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.launch b{font-size:20px;display:block}
+.launch small{color:var(--dim);font-size:13px}
+
+@media (max-height:420px){
+  .stats{grid-template-columns:repeat(4,1fr);gap:6px}
+  .stat{padding:7px 9px}
+  .hero{grid-template-columns:1fr 1fr;gap:14px}
+  .hero p{margin-bottom:10px;font-size:12.5px}
+  .step{padding:7px 10px;font-size:12px}
+  .gd-info h1{margin-bottom:6px}
+  .path{display:none}
+}
+@media (max-width:640px){
+  .hero{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .logo-t{display:none}
+}

@@ -2,6 +2,32 @@
    group: "games" | "apps"   cat: games | health | social | prod | tools   c: boje ikone */
 window.PROJECTS = [
 {
+  id: "play", name: "Bash Play", tags: ["apk", "game"], status: "live", isNew: true,
+  group: "games", cat: "games", icon: "pad", c: ["#1a9fff", "#5bcb3a"],
+  apk: "https://github.com/Basaofficial/basaofficial.github.io/releases/download/bashplay-apk/BashPlay.apk", page: "play/",
+  code: "https://github.com/Basaofficial/basaofficial.github.io/tree/main/tools/play-android",
+  gh: { repo: "Basaofficial/basaofficial.github.io", path: "tools/play-android", release: true, tag: "bashplay-apk" },
+  shots: ["play-1", "play-2", "play-3"], wide: true,
+  platform: "Android 8+ · kontroler ili dodir",
+  t: {
+    bs: { sub: "Konzola u džepu",
+          short: "Sve tvoje igre na jednom mjestu, u stilu SteamOS-a, pokrenute u pravim emulatorima.",
+          long: "Bash Play skuplja PC, Xbox 360, Switch, PSP, 3DS, Wii, GameCube, DS, N64, SNES, NES i Game Boy igre u jednu biblioteku sa staklenim menijem kao na SteamOS-u. Izabereš igru, pritisneš Igraj i ona se otvori u pravom emulatoru za taj sistem.",
+          more: "Za svaki sistem odabereš folder sa igrama i emulator (PPSSPP, Dolphin, Eden, Azahar, melonDS, RetroArch, aX360e ili Winlator), a Bash Play sam nađe igre, učita omote i broji vrijeme igranja. Radi s Bluetooth kontrolerom i na dodir. Igre i emulatori nisu uključeni.",
+          feats: ["Meni u stilu SteamOS-a", "PC, Xbox 360, Switch, PSP, 3DS", "Wii, GameCube, DS, N64, SNES, NES, GB", "Podrška za kontroler", "Omoti i vrijeme igranja", "Mario kolekcija i omiljene"] },
+    de: { sub: "Die Konsole für die Hosentasche",
+          short: "Alle deine Spiele an einem Ort, im SteamOS-Stil, gestartet in echten Emulatoren.",
+          long: "Bash Play sammelt PC-, Xbox-360-, Switch-, PSP-, 3DS-, Wii-, GameCube-, DS-, N64-, SNES-, NES- und Game-Boy-Spiele in einer Bibliothek mit einem Glas-Menü wie bei SteamOS. Spiel wählen, auf Spielen tippen, und es startet im passenden Emulator.",
+          more: "Für jedes System wählst du einen Spieleordner und einen Emulator (PPSSPP, Dolphin, Eden, Azahar, melonDS, RetroArch, aX360e oder Winlator). Bash Play findet die Spiele, lädt Cover und zählt die Spielzeit. Funktioniert mit Bluetooth-Controller und per Touch. Spiele und Emulatoren sind nicht enthalten.",
+          feats: ["Menü im SteamOS-Stil", "PC, Xbox 360, Switch, PSP, 3DS", "Wii, GameCube, DS, N64, SNES, NES, GB", "Controller-Unterstützung", "Cover und Spielzeit", "Mario-Sammlung und Favoriten"] },
+    en: { sub: "A console in your pocket",
+          short: "All your games in one place, SteamOS-style, launched in real emulators.",
+          long: "Bash Play gathers PC, Xbox 360, Switch, PSP, 3DS, Wii, GameCube, DS, N64, SNES, NES and Game Boy games into one library with a glass menu like SteamOS. Pick a game, hit Play and it opens in the right emulator for that system.",
+          more: "For each system you choose a games folder and an emulator (PPSSPP, Dolphin, Eden, Azahar, melonDS, RetroArch, aX360e or Winlator). Bash Play finds your games, loads cover art and tracks play time. Works with a Bluetooth controller and touch. Games and emulators are not included.",
+          feats: ["SteamOS-style menu", "PC, Xbox 360, Switch, PSP, 3DS", "Wii, GameCube, DS, N64, SNES, NES, GB", "Controller support", "Cover art and play time", "Mario collection and favourites"] }
+  }
+},
+{
   id: "rok", name: "Bash Rok", tags: ["apk"], status: "live", isNew: true,
   group: "apps", cat: "prod", icon: "clock", c: ["#8a5cff", "#ff5c9a"],
   apk: "https://github.com/Basaofficial/bashrok/releases/latest", page: "rok/", code: "https://github.com/Basaofficial/bashrok",
