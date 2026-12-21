@@ -26,6 +26,8 @@ jobs:
           pip install -r tools/battery-win/requirements.txt pyinstaller
 
       - name: Provjera Windows funkcija (selftest)
+        env:
+          PYTHONIOENCODING: utf-8
         run: python tools/battery-win/app.py --selftest
 
       - name: Napravi BashBattery.exe

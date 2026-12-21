@@ -1144,7 +1144,7 @@ def selftest():
     def t(name, fn):
         try:
             r = fn()
-            print(f"[ok] {name}: {str(r)[:300]}", flush=True)
+            print(f"[ok] {name}: {str(r)[:900]}", flush=True)
             return r
         except Exception:
             errors.append(name)
