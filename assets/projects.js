@@ -2,6 +2,32 @@
    group: "games" | "apps"   cat: games | health | social | prod | tools   c: boje ikone */
 window.PROJECTS = [
 {
+  id: "battery", name: "Bash Battery", tags: ["exe"], status: "live", isNew: true,
+  group: "apps", cat: "tools", icon: "battery", c: ["#22d3a6", "#7c5cff"],
+  page: "battery/",
+  exe: "https://github.com/Basaofficial/basaofficial.github.io/releases/download/bashbattery-exe/BashBattery.exe",
+  gh: { repo: "Basaofficial/basaofficial.github.io", path: "tools/battery-win", release: true, tag: "bashbattery-exe" },
+  shots: ["battery-1", "battery-2", "battery-3"],
+  platform: "Windows 10/11 · laptop",
+  t: {
+    bs: { sub: "Duža baterija laptopa",
+          short: "Eco, Balans i Gaming mod jednim klikom, zdravlje baterije i alarm punjenja na 80%.",
+          long: "Bash Battery jednim klikom prebacuje laptop između Eco, Balans i Gaming moda. Eco ograniči procesor, isključi turbo boost, spusti svjetlinu i Hz ekrana i uključi štednju za Wi-Fi i USB, pa baterija traje primjetno duže.",
+          more: "Na početnom ekranu vidiš procenat, potrošnju u vatima, koliko još traje, zdravlje baterije u odnosu na fabrički kapacitet, cikluse i grafik zadnja 24 sata. Auto Eco se sam uključi kad izvučeš punjač. Alarm javi na 80% i 20%, a lista potrošača pokaže koji program najviše troši. Prije prve promjene aplikacija sačuva tvoje postavke i jednim klikom ih vraća. Radi iz trake pored sata i ne traži admin prava.",
+          feats: ["Eco, Balans i Gaming mod", "Auto Eco kad izvučeš punjač", "Zdravlje, ciklusi i napon baterije", "Potrošnja u vatima i preostalo vrijeme", "Alarm punjenja na 80% i 20%", "Najveći potrošači s dugmetom Zatvori", "Grafik baterije za 24 sata", "Vraćanje originalnih postavki"] },
+    de: { sub: "Mehr Akku am Laptop",
+          short: "Eco-, Ausgewogen- und Gaming-Modus per Klick, Akkuzustand und Ladealarm bei 80 %.",
+          long: "Bash Battery schaltet den Laptop mit einem Klick zwischen Eco, Ausgewogen und Gaming um. Eco begrenzt den Prozessor, schaltet Turbo Boost ab, senkt Helligkeit und Bildwiederholrate und aktiviert das Stromsparen für WLAN und USB, damit der Akku spürbar länger hält.",
+          more: "Der Startbildschirm zeigt Ladestand, Verbrauch in Watt, Restlaufzeit, den Akkuzustand im Vergleich zur Werkskapazität, Ladezyklen und ein Diagramm der letzten 24 Stunden. Auto-Eco schaltet sich ein, sobald du das Ladegerät abziehst. Der Alarm meldet sich bei 80 % und 20 %, und die Verbraucherliste zeigt, welches Programm am meisten zieht. Vor der ersten Änderung sichert die App deine Einstellungen und stellt sie mit einem Klick wieder her. Läuft im Infobereich neben der Uhr und braucht keine Adminrechte.",
+          feats: ["Eco-, Ausgewogen- und Gaming-Modus", "Auto-Eco beim Abziehen des Ladegeräts", "Akkuzustand, Zyklen und Spannung", "Verbrauch in Watt und Restlaufzeit", "Ladealarm bei 80 % und 20 %", "Größte Verbraucher mit Schließen-Taste", "Akku-Diagramm über 24 Stunden", "Originaleinstellungen wiederherstellen"] },
+    en: { sub: "Longer laptop battery",
+          short: "Eco, Balanced and Gaming mode in one click, battery health and a charge alarm at 80%.",
+          long: "Bash Battery switches your laptop between Eco, Balanced and Gaming with one click. Eco caps the processor, turns off turbo boost, lowers brightness and refresh rate and enables power saving for Wi-Fi and USB, so the battery lasts noticeably longer.",
+          more: "The home screen shows charge level, power draw in watts, time left, battery health compared to its design capacity, charge cycles and a chart of the last 24 hours. Auto Eco kicks in as soon as you unplug the charger. The alarm goes off at 80% and 20%, and the power users list shows which program draws the most. Before the first change the app saves your settings and restores them with one click. It runs from the tray next to the clock and needs no admin rights.",
+          feats: ["Eco, Balanced and Gaming mode", "Auto Eco when you unplug", "Battery health, cycles and voltage", "Power draw in watts and time left", "Charge alarm at 80% and 20%", "Top power users with a Close button", "24-hour battery chart", "Restore original settings"] }
+  }
+},
+{
   id: "play", name: "Bash Play", tags: ["apk", "game"], status: "live", isNew: true,
   group: "games", cat: "games", icon: "pad", c: ["#1a9fff", "#5bcb3a"],
   apk: "https://github.com/Basaofficial/basaofficial.github.io/releases/download/bashplay-apk/BashPlay.apk", page: "play/",

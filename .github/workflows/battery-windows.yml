@@ -1,0 +1,71 @@
+name: Bash Battery — Windows .exe
+
+on:
+  push:
+    paths:
+      - "tools/battery-win/**"
+      - ".github/workflows/battery-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instaliraj zavisnosti
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r tools/battery-win/requirements.txt pyinstaller
+
+      - name: Provjera Windows funkcija (selftest)
+        run: python tools/battery-win/app.py --selftest
+
+      - name: Napravi BashBattery.exe
+        shell: bash
+        run: |
+          echo "${GITHUB_RUN_NUMBER}" > tools/battery-win/build.txt
+          pyinstaller --noconfirm --clean --onefile --windowed \
+            --name BashBattery \
+            --icon tools/battery-win/icon.ico \
+            --add-data "tools/battery-win/ui;ui" \
+            --add-data "tools/battery-win/icon.ico;." \
+            --add-data "tools/battery-win/build.txt;." \
+            --hidden-import pystray._win32 \
+            tools/battery-win/app.py
+
+      - name: Provjera
+        shell: pwsh
+        run: |
+          $f = Get-Item dist/BashBattery.exe
+          "Velicina: {0:N1} MB" -f ($f.Length / 1MB)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BashBattery-windows
+          path: dist/BashBattery.exe
+
+      - name: Objavi release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          VER=$(python -c "import re;print(re.search(r'VERSION = \"(.+?)\"', open('tools/battery-win/app.py',encoding='utf-8').read()).group(1))")
+          gh release delete bashbattery-exe --yes --cleanup-tag || true
+          sleep 3
+          gh release create bashbattery-exe dist/BashBattery.exe \
+            --target "$GITHUB_SHA" \
+            --latest=false \
+            --title "Bash Battery ${VER} (build ${GITHUB_RUN_NUMBER})" \
+            --notes "Optimizator baterije za Windows laptop: Eco, Balans i Gaming mod, stanje i zdravlje baterije, alarm punjenja i lista najvećih potrošača.
+
+          **Preuzmi \`BashBattery.exe\` ispod i pokreni ga.** Stranica: https://basaofficial.github.io/battery/
+
+          Ako Windows SmartScreen kaže *Windows protected your PC* → *More info* → *Run anyway* (aplikacija nije potpisana certifikatom)."

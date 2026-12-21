@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bash Battery</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#05060A; --violet:#7C5CFF; --mint:#22D3A6; --pink:#FF4D8D; --amber:#FFB547;
+  --text:#F5F5F7; --dim:rgba(235,235,245,.6); --faint:rgba(235,235,245,.3);
+  --glass:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05));
+  --glass-s:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.1));
+  --edge:rgba(255,255,255,.16);
+  --acc:linear-gradient(135deg,var(--violet),var(--mint));
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);overflow:hidden;user-select:none;
+  font:15px/1.4 "Segoe UI Variable Text","Segoe UI",Inter,system-ui,-apple-system,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg{flex-shrink:0}
+::-webkit-scrollbar{width:0;height:0}
+
+/* pozadina: spore mrlje boje kao u Bash Tonal (radijalni gradijenti, bez blur filtera) */
+.aurora{position:fixed;inset:0;z-index:0;overflow:hidden;background:var(--bg)}
+.aurora i{position:absolute;border-radius:50%;will-change:transform}
+.aurora i:nth-child(1){width:190vw;height:190vw;left:-75vw;top:-95vw;background:radial-gradient(circle,rgba(124,92,255,.55),rgba(124,92,255,.25) 35%,transparent 68%);animation:a1 24s linear infinite alternate}
+.aurora i:nth-child(2){width:170vw;height:170vw;right:-95vw;top:20vh;background:radial-gradient(circle,rgba(34,211,166,.38),rgba(34,211,166,.16) 35%,transparent 68%);animation:a2 31s linear infinite alternate}
+.aurora i:nth-child(3){width:160vw;height:160vw;left:-40vw;bottom:-110vw;background:radial-gradient(circle,rgba(255,77,141,.26),rgba(255,77,141,.1) 35%,transparent 68%);animation:a1 27s linear infinite alternate-reverse}
+.aurora::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.35)}
+@keyframes a1{to{transform:translate(22vw,8vh)}}
+@keyframes a2{to{transform:translate(-20vw,12vh)}}
+body.still .aurora i,body.eco .aurora i{animation-play-state:paused}
+body.eco .aurora i:nth-child(1){background:radial-gradient(circle,rgba(34,211,166,.5),rgba(34,211,166,.2) 35%,transparent 68%)}
+body.gaming .aurora i:nth-child(1){background:radial-gradient(circle,rgba(255,77,141,.5),rgba(255,77,141,.2) 35%,transparent 68%)}
+.aurora i:nth-child(1){transition:background .8s}
+
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:22px;position:relative}
+.glass.s{background:var(--glass-s)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,.22),transparent 40%);opacity:.35}
+
+/* splash */
+#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;transition:opacity .35s}
+#splash.out{opacity:0;pointer-events:none}
+#splash .c{text-align:center}
+#splash svg{width:96px;height:96px;animation:sp-in .45s cubic-bezier(.2,.8,.2,1) both,sp-rot .9s .45s cubic-bezier(.4,0,.2,1) both}
+#splash h1{font-size:44px;font-weight:700;margin-top:22px;letter-spacing:-.5px;background:linear-gradient(90deg,var(--mint),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent;animation:up .45s .1s both}
+#splash p{color:var(--dim);font-size:14px;letter-spacing:3px;animation:fade .45s .15s both}
+@keyframes sp-in{from{opacity:0;transform:scale(.6)}}
+@keyframes sp-rot{to{transform:rotate(360deg)}}
+@keyframes up{from{opacity:0;transform:translateY(30px)}}
+@keyframes fade{from{opacity:0}}
+
+/* raspored */
+.app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+.views{flex:1;overflow-y:auto;overflow-x:hidden;padding:18px 16px 24px}
+.view{display:none;animation:vin .22s ease}
+.view.on{display:block}
+@keyframes vin{from{opacity:0;transform:translateY(6px)}}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;margin:6px 4px 16px}
+.hd h2{font-size:30px;font-weight:700;letter-spacing:-.6px}
+.hd small{display:block;color:var(--dim);font-size:13px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;margin-bottom:2px}
+.sec{color:var(--text);font-size:20px;font-weight:700;margin:26px 4px 12px;letter-spacing:-.3px}
+.muted{color:var(--dim)}
+
+/* prsten */
+.hero{padding:22px 18px 18px;text-align:center}
+.ring{position:relative;width:220px;height:220px;margin:0 auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .in{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .pct{font-size:62px;font-weight:700;letter-spacing:-2px;line-height:1;font-variant-numeric:tabular-nums}
+.ring .pct sup{font-size:24px;font-weight:600;letter-spacing:0;vertical-align:top;margin-left:2px;position:relative;top:6px}
+.ring .st{margin-top:8px;color:var(--dim);font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px}
+.ring .st svg{width:16px;height:16px;transform:none}
+.ring.chg .glow{animation:glow 2.2s ease-in-out infinite}
+@keyframes glow{50%{opacity:.25}}
+.bolt{fill:var(--mint);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+#arc{transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)}
+.est{font-size:17px;font-weight:600;margin-top:14px}
+.pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.pill{padding:7px 12px;border-radius:99px;font-size:13px;font-weight:600;background:rgba(255,255,255,.08);border:1px solid var(--edge);display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--mint)}
+.pill.eco i{background:var(--mint)}.pill.balans i{background:var(--violet)}.pill.gaming i{background:var(--pink)}.pill.none i{background:var(--faint)}
+
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tile{padding:14px 14px 13px}
+.tile .l{font-size:12px;color:var(--dim);font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+.tile .v{font-size:24px;font-weight:700;margin-top:4px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.tile .v small{font-size:14px;color:var(--dim);font-weight:600;letter-spacing:0}
+.tile .sub{font-size:12px;color:var(--dim);margin-top:2px}
+.bar{height:5px;border-radius:9px;background:rgba(255,255,255,.1);margin-top:9px;overflow:hidden}
+.bar b{display:block;height:100%;border-radius:9px;background:var(--acc);transition:width .6s}
+
+.chart{padding:14px 14px 10px;margin-top:12px}
+.chart .top{display:flex;justify-content:space-between;align-items:baseline}
+.chart .top b{font-size:15px}
+.chart .top span{font-size:12px;color:var(--dim)}
+.chart canvas{display:block;width:100%;height:150px;margin-top:8px}
+.chart .ax{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:4px;font-variant-numeric:tabular-nums}
+
+.btns{display:grid;gap:10px;margin-top:12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:9px;padding:13px 18px;border-radius:99px;font-weight:600;font-size:14px;
+  background:var(--glass-s);border:1px solid var(--edge);transition:transform .12s,background .2s}
+.btn:active{transform:scale(.97)}
+.btn:hover{background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.12))}
+.btn svg{width:18px;height:18px;fill:currentColor}
+.btn.danger{color:#ff8fb3}
+.btn.warn{background:rgba(255,77,141,.22);border-color:rgba(255,77,141,.5);color:#fff}
+.foot{color:var(--faint);font-size:12px;text-align:center;margin-top:18px;line-height:1.6}
+
+/* modovi */
+.mode{display:flex;gap:14px;padding:16px;margin-bottom:12px;cursor:pointer;text-align:left;width:100%;transition:transform .15s}
+.mode:active{transform:scale(.985)}
+.mode .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;flex:none}
+.mode .ic svg{width:28px;height:28px;fill:#fff}
+.mode.eco .ic{background:linear-gradient(135deg,#22D3A6,#0f8f6f)}
+.mode.balans .ic{background:linear-gradient(135deg,#7C5CFF,#4a35b8)}
+.mode.gaming .ic{background:linear-gradient(135deg,#FF4D8D,#a0265a)}
+.mode h3{font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px}
+.mode p{color:var(--dim);font-size:13.5px;margin-top:3px;line-height:1.45}
+.mode .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.mode .chips span{font-size:11.5px;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:var(--dim)}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:#fff;color:#000;letter-spacing:.2px}
+.mode .badge{display:none}
+.mode.on{border:1.5px solid transparent;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05)) padding-box,linear-gradient(#0c0e14,#0c0e14) padding-box,var(--mc) border-box;box-shadow:0 10px 40px -14px var(--mg)}
+.mode.on .badge{display:inline-block}
+.mode.eco{--mc:linear-gradient(135deg,#22D3A6,rgba(34,211,166,.25));--mg:rgba(34,211,166,.7)}
+.mode.balans{--mc:linear-gradient(135deg,#7C5CFF,rgba(124,92,255,.25));--mg:rgba(124,92,255,.7)}
+.mode.gaming{--mc:linear-gradient(135deg,#FF4D8D,rgba(255,77,141,.25));--mg:rgba(255,77,141,.7)}
+.mode.busy .ic svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.res{padding:14px 16px;margin-top:4px}
+.res h4{font-size:14px;margin-bottom:8px}
+.res li{list-style:none;display:flex;gap:8px;font-size:13px;padding:3px 0;color:var(--dim)}
+.res li b{width:16px;flex:none;text-align:center}
+.res li.ok b{color:var(--mint)}.res li.no b{color:var(--pink)}
+
+.card{padding:16px;margin-top:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.row+.row{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
+.row .t b{display:block;font-size:15px;font-weight:600}
+.row .t>span{display:block;font-size:12.5px;color:var(--dim);margin-top:1px}
+.sw{width:50px;height:30px;border-radius:99px;background:rgba(255,255,255,.16);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .22s cubic-bezier(.3,.9,.3,1.2);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.sw.on{background:var(--mint)}
+.sw.on::after{transform:translateX(20px)}
+.seg{display:flex;background:rgba(255,255,255,.08);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;padding:7px 12px;border-radius:9px;font-size:13px;font-weight:600;color:var(--dim)}
+.seg button.on{background:rgba(255,255,255,.22);color:#fff}
+.sl{width:100%;margin-top:10px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:9px;background:linear-gradient(90deg,var(--mint) var(--p,50%),rgba(255,255,255,.14) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;margin-top:-9px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.val{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px}
+
+/* potrošači */
+.proc{display:flex;align-items:center;gap:12px;padding:11px 12px}
+.proc+.proc{border-top:1px solid rgba(255,255,255,.07)}
+.proc .av{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:16px;flex:none;background:rgba(255,255,255,.1)}
+.proc .nm{flex:1;min-width:0}
+.proc .nm b{display:block;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proc .nm span{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.proc .bar{margin-top:6px;height:4px}
+.kill{padding:7px 13px;border-radius:99px;font-size:12.5px;font-weight:600;background:rgba(255,255,255,.1);border:1px solid var(--edge);flex:none;transition:background .2s}
+.kill.sure{background:rgba(255,77,141,.35);border-color:rgba(255,77,141,.6)}
+.tag{font-size:11px;color:var(--faint);flex:none;padding:0 6px}
+.list{padding:4px 4px}
+.empty{padding:26px;text-align:center;color:var(--dim)}
+
+/* donja traka */
+.nav{-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);margin:0 12px 10px;height:66px;display:flex;justify-content:space-evenly;align-items:center;border-radius:26px}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 12px;border-radius:18px;color:var(--faint);font-size:11px;min-width:72px;position:relative}
+.nav button svg{width:24px;height:24px;fill:currentColor}
+.nav button.on{color:#fff;font-weight:600}
+.nav .dot{position:absolute;top:5px;right:20px;width:8px;height:8px;border-radius:50%;background:var(--pink);display:none}
+.nav .dot.on{display:block}
+
+/* toast i alarm */
+.toast{position:fixed;top:12px;left:50%;transform:translate(-50%,-150%);z-index:60;padding:10px 18px;border-radius:99px;
+  background:rgba(20,20,28,.88);border:1px solid var(--edge);font-size:14px;max-width:90vw;text-align:center;transition:transform .35s cubic-bezier(.2,.9,.25,1.15)}
+.toast.on{transform:translate(-50%,0)}
+.sheet{position:fixed;inset:0;z-index:70;display:none;place-items:center;background:rgba(0,0,0,.45);padding:24px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.sheet.on{display:grid;animation:fade .2s}
+.sheet .box{width:min(380px,100%);padding:24px 20px 18px;text-align:center;background:linear-gradient(180deg,rgba(40,40,52,.95),rgba(22,22,30,.95))}
+.sheet .big{width:72px;height:72px;margin:0 auto 12px;border-radius:22px;display:grid;place-items:center;background:var(--acc)}
+.sheet .big svg{width:40px;height:40px;fill:#fff}
+.sheet.low .big{background:linear-gradient(135deg,var(--pink),var(--amber))}
+.sheet h3{font-size:22px;letter-spacing:-.3px}
+.sheet p{color:var(--dim);margin-top:6px;font-size:14.5px}
+.sheet .btn{margin-top:18px;width:100%}
+.shake{animation:shake .6s 2}
+@keyframes shake{20%,60%{transform:rotate(-6deg)}40%,80%{transform:rotate(6deg)}}
+
+@media (prefers-reduced-motion:reduce){.aurora i,.bolt,.ring.chg .glow{animation:none}}
+</style>
+</head>
+<body class="still">
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<div id="splash"><div class="c">
+  <svg viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2">
+    <path stroke="#F5F5F7" d="M19 4h26a15 15 0 0 1 15 15v26a15 15 0 0 1-15 15H19A15 15 0 0 1 4 45V19A15 15 0 0 1 19 4z"/>
+    <path stroke="#F5F5F7" d="M29 20v9L19.5 46.5Q17.6 52 23 52H41Q46.4 52 44.5 46.5L35 29v-9M26.5 20H37.5"/>
+    <path stroke="#30D985" d="M25.5 39.5l4 3-4 3M31 45.3h7"/>
+  </svg>
+  <h1>Battery</h1>
+  <p>bashlab</p>
+</div></div>
+
+<div class="app">
+  <div class="views" id="views">
+
+    <!-- BATERIJA -->
+    <section class="view on" id="v-bat">
+      <div class="hd"><div><small id="today">Danas</small><h2>Baterija</h2></div></div>
+      <div class="glass s hero">
+        <div class="ring" id="ring">
+          <svg viewBox="0 0 220 220">
+            <defs>
+              <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22D3A6"/><stop offset="1" stop-color="#7C5CFF"/></linearGradient>
+              <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4D8D"/><stop offset="1" stop-color="#FFB547"/></linearGradient>
+            </defs>
+            <circle cx="110" cy="110" r="96" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="14"/>
+            <circle class="glow" id="arcglow" cx="110" cy="110" r="96" fill="none" stroke="url(#g1)" stroke-width="22" stroke-linecap="round" stroke-dasharray="603.2" stroke-dashoffset="603.2" opacity=".18"/>
+            <circle id="arc" cx="110" cy="110" r="96" fill="none" stroke="url(#g1)" stroke-width="14" stroke-linecap="round" stroke-dasharray="603.2" stroke-dashoffset="603.2"/>
+          </svg>
+          <div class="in">
+            <div class="pct"><span id="pct">--</span><sup>%</sup></div>
+            <div class="st" id="st">Čitam bateriju…</div>
+          </div>
+        </div>
+        <div class="est" id="est">&nbsp;</div>
+        <div class="pills">
+          <div class="pill" id="p-w">— W</div>
+          <div class="pill none" id="p-mode"><i></i><span>Mod —</span></div>
+          <div class="pill" id="p-saver" style="display:none">Windows štednja</div>
+        </div>
+      </div>
+
+      <div class="tiles">
+        <div class="glass tile"><div class="l">Zdravlje</div><div class="v" id="t-health">—</div><div class="bar"><b id="t-healthbar" style="width:0"></b></div><div class="sub" id="t-healthsub">&nbsp;</div></div>
+        <div class="glass tile"><div class="l">Kapacitet</div><div class="v" id="t-cap">—</div><div class="sub" id="t-capsub">&nbsp;</div></div>
+        <div class="glass tile"><div class="l">Ciklusi</div><div class="v" id="t-cyc">—</div><div class="sub" id="t-cycsub">punjenja do sad</div></div>
+        <div class="glass tile"><div class="l">Napon</div><div class="v" id="t-volt">—</div><div class="sub" id="t-voltsub">&nbsp;</div></div>
+        <div class="glass tile" id="tile-temp"><div class="l">Temperatura</div><div class="v" id="t-temp">—</div><div class="sub">senzor sistema (ACPI)</div></div>
+        <div class="glass tile"><div class="l">Svjetlina</div><div class="v" id="t-bright">—</div><div class="sub" id="t-hz">&nbsp;</div></div>
+      </div>
+
+      <div class="glass chart">
+        <div class="top"><b>Zadnja 24 sata</b><span id="c-leg">procenat · <span style="color:#22D3A6">■</span> punjač</span></div>
+        <canvas id="chart"></canvas>
+        <div class="ax" id="axis"></div>
+      </div>
+
+      <div class="btns">
+        <button class="btn" data-act="report"><svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>Detaljan izvještaj o bateriji</button>
+      </div>
+      <div class="foot" id="batname">&nbsp;</div>
+    </section>
+
+    <!-- MODOVI -->
+    <section class="view" id="v-modes">
+      <div class="hd"><div><small>Optimizacija</small><h2>Modovi</h2></div></div>
+
+      <button class="glass mode eco" data-mode="eco">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z"/></svg></div>
+        <div><h3>Eco <span class="badge">Uključeno</span></h3>
+          <p>Najduže trajanje baterije. Za pretraživanje, YouTube, Word i rad na putu.</p>
+          <div class="chips" id="chips-eco"></div></div>
+      </button>
+      <button class="glass mode balans" data-mode="balans">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3c-.55 0-1 .45-1 1v1.07A7.002 7.002 0 0 0 5.07 11H4c-.55 0-1 .45-1 1s.45 1 1 1h1.07A7.002 7.002 0 0 0 11 18.93V20c0 .55.45 1 1 1s1-.45 1-1v-1.07A7.002 7.002 0 0 0 18.93 13H20c.55 0 1-.45 1-1s-.45-1-1-1h-1.07A7.002 7.002 0 0 0 13 5.07V4c0-.55-.45-1-1-1zm0 4a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></div>
+        <div><h3>Balans <span class="badge">Uključeno</span></h3>
+          <p>Windowsov Balanced plan, kao iz fabrike. Za svaki dan.</p>
+          <div class="chips" id="chips-balans"></div></div>
+      </button>
+      <button class="glass mode gaming" data-mode="gaming">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg></div>
+        <div><h3>Gaming <span class="badge">Uključeno</span></h3>
+          <p>Puna snaga procesora i ekrana. Najbolje na punjaču.</p>
+          <div class="chips" id="chips-gaming"></div></div>
+      </button>
+
+      <div id="result"></div>
+
+      <div class="glass card">
+        <div class="row">
+          <div class="t"><b>Auto Eco</b><span>Eco čim izvučeš punjač. Kad ga vratiš, prelazi na:</span></div>
+          <div class="sw" data-k="auto"></div>
+        </div>
+        <div class="row" style="border:0;padding-top:0;margin-top:10px">
+          <div class="seg" style="width:100%" id="seg-ac">
+            <button data-v="balans">Balans</button><button data-v="gaming">Gaming</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass card">
+        <div class="row"><div class="t"><b>Originalne postavke</b><span id="bk">Prije prve promjene aplikacija sačuva tvoje postavke.</span></div></div>
+        <div class="btns"><button class="btn danger" id="restore"><svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18z"/></svg>Vrati kako je bilo</button></div>
+      </div>
+      <div class="foot">Bash Battery pravi svoje planove „Bash Eco” i „Bash Gaming”.<br>Tvoji postojeći planovi napajanja se ne mijenjaju.</div>
+    </section>
+
+    <!-- POTROŠAČI -->
+    <section class="view" id="v-procs">
+      <div class="hd"><div><small>Uživo</small><h2>Potrošači</h2></div></div>
+      <p class="muted" style="margin:-6px 4px 14px;font-size:13.5px">Programi koji sad najviše opterećuju procesor, a time i bateriju. Zatvori ono što ti ne treba.</p>
+      <div class="glass list" id="procs"><div class="empty">Mjerim…</div></div>
+      <div class="btns"><button class="btn" data-act="usage"><svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>Windows: potrošnja po aplikacijama</button></div>
+      <div class="foot">Procenat je udio cijelog procesora. Windows sistemski procesi se ne mogu gasiti.</div>
+    </section>
+
+    <!-- POSTAVKE -->
+    <section class="view" id="v-set">
+      <div class="hd"><div><small>Bash Battery</small><h2>Postavke</h2></div></div>
+
+      <div class="sec">Alarm punjenja</div>
+      <div class="glass card">
+        <div class="row"><div class="t"><b>Javi kad je puna</b><span>Za duži vijek baterije izvuci punjač na <span class="val" id="v-full">80</span>%</span></div><div class="sw" data-k="alarm_full_on"></div></div>
+        <input type="range" class="sl" min="50" max="100" step="5" data-k="alarm_full" data-out="v-full">
+        <div class="row"><div class="t"><b>Javi kad je prazna</b><span>Upozori na <span class="val" id="v-low">20</span>%</span></div><div class="sw" data-k="alarm_low_on"></div></div>
+        <input type="range" class="sl" min="5" max="50" step="5" data-k="alarm_low" data-out="v-low">
+        <div class="row"><div class="t"><b>Zvuk alarma</b></div><div class="sw" data-k="alarm_sound"></div></div>
+        <div class="btns"><button class="btn" data-act="test_alarm">Testiraj alarm</button></div>
+      </div>
+
+      <div class="sec">Eco</div>
+      <div class="glass card">
+        <div class="row"><div class="t"><b>Svjetlina</b></div><span class="val"><span id="v-eb">40</span>%</span></div>
+        <input type="range" class="sl" min="10" max="100" step="5" data-k="eco_bright" data-out="v-eb">
+        <div class="row"><div class="t"><b>Procesor najviše</b><span>Manje toplote i duže trajanje</span></div><span class="val"><span id="v-ec">70</span>%</span></div>
+        <input type="range" class="sl" min="40" max="100" step="5" data-k="eco_cpu" data-out="v-ec">
+        <div class="row"><div class="t"><b>Spusti Hz ekrana</b><span id="hzinfo">Npr. 144 Hz → 60 Hz, velika ušteda na gaming laptopu</span></div><div class="sw" data-k="eco_hz"></div></div>
+      </div>
+
+      <div class="sec">Svjetlina u ostalim modovima</div>
+      <div class="glass card">
+        <div class="row"><div class="t"><b>Balans</b></div><span class="val"><span id="v-bb">70</span>%</span></div>
+        <input type="range" class="sl" min="10" max="100" step="5" data-k="balans_bright" data-out="v-bb">
+        <div class="row"><div class="t"><b>Gaming</b></div><span class="val"><span id="v-gb">100</span>%</span></div>
+        <input type="range" class="sl" min="10" max="100" step="5" data-k="gaming_bright" data-out="v-gb">
+      </div>
+
+      <div class="sec">Aplikacija</div>
+      <div class="glass card">
+        <div class="row"><div class="t"><b>Pokreni s Windowsom</b><span>Tiho u traci, da alarm i Auto Eco rade</span></div><div class="sw" data-k="autostart"></div></div>
+        <div class="row"><div class="t"><b>X šalje u traku</b><span>Zatvaranje prozora ne gasi aplikaciju</span></div><div class="sw" data-k="tray_close"></div></div>
+        <div class="row"><div class="t"><b>Verzija</b><span id="ver">—</span></div><button class="kill" id="upd">Ažuriraj</button></div>
+      </div>
+      <div class="foot">bashlab · basaofficial dev</div>
+    </section>
+  </div>
+
+  <nav class="glass s nav">
+    <button class="on" data-v="v-bat"><svg viewBox="0 0 24 24"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4zM11 20v-5.5H9L13 7v5.5h2L11 20z"/></svg>Baterija</button>
+    <button data-v="v-modes"><svg viewBox="0 0 24 24"><path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z"/></svg>Modovi</button>
+    <button data-v="v-procs"><svg viewBox="0 0 24 24"><path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z"/></svg>Potrošači</button>
+    <button data-v="v-set"><svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>Postavke<i class="dot" id="upddot"></i></button>
+  </nav>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="sheet" id="sheet"><div class="glass box">
+  <div class="big shake" id="sheet-ic"><svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></div>
+  <h3 id="sheet-t">Baterija</h3>
+  <p id="sheet-p"></p>
+  <button class="btn" id="sheet-ok">U redu</button>
+</div></div>
+
+<script>
+const TOKEN = new URLSearchParams(location.search).get('t') || '';
+const $ = id => document.getElementById(id);
+const nf = (n, d = 0) => Number(n).toFixed(d).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+let S = null, SET = {}, VIEW = 'v-bat', lastAlarm = 0, hzData = null;
+
+async function api(m, body = {}) {
+  const r = await fetch('/api/' + m, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Token': TOKEN}, body: JSON.stringify(body)});
+  const j = await r.json();
+  if (j && j.error && r.status >= 400) throw new Error(j.error);
+  return j;
+}
+function toast(t) {
+  const el = $('toast'); el.textContent = t; el.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600);
+}
+function dur(s) {
+  if (s == null) return '';
+  const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60);
+  return h ? `${h} h ${m} min` : `${m} min`;
+}
+
+// ---------- splash
+setTimeout(() => { $('splash').classList.add('out'); document.body.classList.remove('still'); }, 1500);
+const D = ['nedjelja','ponedjeljak','utorak','srijeda','četvrtak','petak','subota'];
+const MJ = ['januar','februar','mart','april','maj','juni','juli','august','septembar','oktobar','novembar','decembar'];
+{ const n = new Date(); $('today').textContent = `${D[n.getDay()]}, ${n.getDate()}. ${MJ[n.getMonth()]}`; }
+
+// ---------- navigacija
+document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.v));
+function go(v) {
+  VIEW = v;
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === v));
+  $('views').scrollTop = 0;
+  if (v === 'v-procs') loadProcs();
+  if (v === 'v-bat') drawChart();
+}
+
+// ---------- baterija
+const CIRC = 603.2;
+function render() {
+  if (!S) return;
+  const p = S.power || {}, inf = S.info || {};
+  const pct = p.percent;
+  $('pct').textContent = pct == null ? '--' : pct;
+  const off = CIRC - CIRC * Math.max(0, Math.min(100, pct || 0)) / 100;
+  $('arc').style.strokeDashoffset = off; $('arcglow').style.strokeDashoffset = off;
+  const low = pct != null && pct <= 20 && !p.plugged;
+  $('arc').setAttribute('stroke', low ? 'url(#g2)' : 'url(#g1)');
+  $('arcglow').setAttribute('stroke', low ? 'url(#g2)' : 'url(#g1)');
+  $('ring').classList.toggle('chg', !!p.charging);
+  const bolt = '<svg viewBox="0 0 24 24"><path class="bolt" d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>';
+  $('st').innerHTML = !p.present ? 'Nema baterije' : p.charging ? bolt + 'Puni se' : p.plugged ? 'Na punjaču' : 'Na bateriji';
+  const e = p.est || {};
+  $('est').textContent = e.kind === 'left' && e.secs ? `Još oko ${dur(e.secs)}` : e.kind === 'full' && e.secs ? `Do punog ${dur(e.secs)}` : (p.plugged && pct >= 99 ? 'Puna' : '\u00a0');
+  const w = p.watts || 0;
+  $('p-w').textContent = (w > 0 ? '+' : w < 0 ? '−' : '') + nf(Math.abs(w), 1) + ' W';
+  const m = S.mode || '';
+  const mn = {eco: 'Eco', balans: 'Balans', gaming: 'Gaming'}[m];
+  $('p-mode').className = 'pill ' + (m || 'none');
+  $('p-mode').querySelector('span').textContent = mn ? 'Mod ' + mn : 'Bez moda';
+  $('p-saver').style.display = p.saver ? '' : 'none';
+  document.body.classList.toggle('eco', m === 'eco');
+  document.body.classList.toggle('gaming', m === 'gaming');
+
+  const full = inf.full_mwh || p.full_mwh, des = inf.design_mwh;
+  if (full && des) {
+    const h = Math.min(100, Math.round(full / des * 100));
+    $('t-health').innerHTML = h + '<small> %</small>';
+    $('t-healthbar').style.width = h + '%';
+    $('t-healthsub').textContent = h >= 90 ? 'Odlično' : h >= 80 ? 'Dobro' : h >= 65 ? 'Istrošena' : 'Za zamjenu';
+    $('t-capsub').textContent = `od ${nf(des / 1000, 1)} Wh fabrički`;
+  } else {
+    $('t-health').textContent = '—'; $('t-healthsub').textContent = 'čitam izvještaj…';
+  }
+  $('t-cap').innerHTML = full ? nf(full / 1000, 1) + '<small> Wh</small>' : '—';
+  $('t-cyc').textContent = inf.cycles != null ? nf(inf.cycles) : '—';
+  if (inf.cycles == null) $('t-cycsub').textContent = 'laptop ne javlja';
+  $('t-volt').innerHTML = inf.volt ? nf(inf.volt, 2) + '<small> V</small>' : '—';
+  $('t-voltsub').textContent = p.remaining_mwh ? `${nf(p.remaining_mwh / 1000, 1)} Wh u bateriji` : '\u00a0';
+  $('tile-temp').style.display = inf.temp ? '' : 'none';
+  if (inf.temp) $('t-temp').innerHTML = nf(inf.temp, 1) + '<small> °C</small>';
+  $('t-bright').innerHTML = inf.bright != null ? inf.bright + '<small> %</small>' : '—';
+  if (hzData && hzData.hz) $('t-hz').textContent = `ekran ${hzData.hz} Hz`;
+  const nm = [inf.maker, inf.name, inf.chem].filter(Boolean).join(' · ');
+  $('batname').innerHTML = (nm ? nm + '<br>' : '') + `Bash Battery ${S.version}${S.build ? ' · build ' + S.build : ''}`;
+
+  // modovi
+  document.querySelectorAll('.mode').forEach(c => c.classList.toggle('on', c.dataset.mode === m));
+  const b = S.backup;
+  $('bk').textContent = b ? `Sačuvano ${b.time}: plan napajanja, svjetlina ${b.brightness ?? '—'}%, ekran ${b.hz ?? '—'} Hz.` : 'Prije prve promjene aplikacija sačuva tvoje postavke.';
+  $('restore').style.display = b ? '' : 'none';
+
+  // alarm
+  const a = S.alarm;
+  if (a && a.ts !== lastAlarm) { lastAlarm = a.ts; showAlarm(a); }
+}
+
+function showAlarm(a) {
+  const sh = $('sheet');
+  sh.classList.toggle('low', a.kind === 'low');
+  $('sheet-t').textContent = a.kind === 'low' ? 'Baterija je pri kraju' : a.kind === 'full' ? 'Baterija je napunjena' : 'Test alarma';
+  $('sheet-p').textContent = a.text;
+  const ic = $('sheet-ic'); ic.classList.remove('shake'); void ic.offsetWidth; ic.classList.add('shake');
+  sh.classList.add('on');
+}
+$('sheet-ok').onclick = () => { $('sheet').classList.remove('on'); api('dismiss'); };
+
+function chips() {
+  const e = SET;
+  const c = {
+    eco: [`Procesor ${e.eco_cpu}%`, 'Bez turbo boosta', `Svjetlina ${e.eco_bright}%`, e.eco_hz ? 'Manje Hz' : null, 'Wi-Fi i USB štede', 'Windows štednja'],
+    balans: ['Balanced plan', `Svjetlina ${e.balans_bright}%`, 'Puni Hz'],
+    gaming: ['Procesor 100%', 'Turbo boost', `Svjetlina ${e.gaming_bright}%`, 'Puni Hz', 'Game Mode'],
+  };
+  for (const k in c) $('chips-' + k).innerHTML = c[k].filter(Boolean).map(t => `<span>${t}</span>`).join('');
+}
+
+// ---------- grafik
+function drawChart() {
+  api('history').then(({history: H}) => {
+    const cv = $('chart'), dpr = window.devicePixelRatio || 1;
+    const W = cv.clientWidth, Hh = cv.clientHeight;
+    if (!W) return;
+    cv.width = W * dpr; cv.height = Hh * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, Hh);
+    const now = Date.now() / 1000, t0 = now - 24 * 3600;
+    const X = t => (t - t0) / (24 * 3600) * W, Y = v => 6 + (Hh - 12) * (1 - v / 100);
+    g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1;
+    [0, 50, 100].forEach(v => { g.beginPath(); g.moveTo(0, Y(v)); g.lineTo(W, Y(v)); g.stroke(); });
+    const pts = (H || []).filter(r => r[0] >= t0);
+    // punjač: zelene trake ispod
+    g.fillStyle = 'rgba(34,211,166,.16)';
+    for (let i = 0; i < pts.length - 1; i++) if (pts[i][2]) g.fillRect(X(pts[i][0]), 0, Math.max(1, X(pts[i + 1][0]) - X(pts[i][0])), Hh);
+    if (pts.length > 1) {
+      const grad = g.createLinearGradient(0, 0, 0, Hh);
+      grad.addColorStop(0, 'rgba(124,92,255,.45)'); grad.addColorStop(1, 'rgba(124,92,255,0)');
+      g.beginPath(); g.moveTo(X(pts[0][0]), Hh);
+      pts.forEach(r => g.lineTo(X(r[0]), Y(r[1])));
+      g.lineTo(X(pts[pts.length - 1][0]), Hh); g.closePath(); g.fillStyle = grad; g.fill();
+      const lg = g.createLinearGradient(0, 0, W, 0); lg.addColorStop(0, '#22D3A6'); lg.addColorStop(1, '#7C5CFF');
+      g.beginPath(); pts.forEach((r, i) => i ? g.lineTo(X(r[0]), Y(r[1])) : g.moveTo(X(r[0]), Y(r[1])));
+      g.strokeStyle = lg; g.lineWidth = 2.2; g.lineJoin = 'round'; g.stroke();
+      const l = pts[pts.length - 1];
+      g.beginPath(); g.arc(X(l[0]), Y(l[1]), 4, 0, 7); g.fillStyle = '#fff'; g.fill();
+    } else {
+      g.fillStyle = 'rgba(235,235,245,.45)'; g.font = '13px Segoe UI, sans-serif'; g.textAlign = 'center';
+      g.fillText('Grafik se puni dok aplikacija radi', W / 2, Hh / 2);
+    }
+    const hh = d => String(new Date(d * 1000).getHours()).padStart(2, '0') + ':00';
+    $('axis').innerHTML = [0, 6, 12, 18].map(k => `<span>${hh(t0 + k * 3600)}</span>`).join('') + '<span>sad</span>';
+  }).catch(() => {});
+}
+window.addEventListener('resize', () => VIEW === 'v-bat' && drawChart());
+
+// ---------- modovi
+document.querySelectorAll('.mode').forEach(c => c.onclick = async () => {
+  if (document.querySelector('.mode.busy')) return;
+  c.classList.add('busy');
+  try {
+    const r = await api('apply', {mode: c.dataset.mode});
+    if (r.error) throw new Error(r.error);
+    showResult(r.mode, r.steps);
+    toast({eco: 'Eco uključen', balans: 'Balans uključen', gaming: 'Gaming uključen'}[r.mode]);
+    await poll();
+  } catch (e) { toast(e.message); }
+  c.classList.remove('busy');
+});
+function showResult(mode, steps, title) {
+  const n = {eco: 'Eco', balans: 'Balans', gaming: 'Gaming'}[mode];
+  $('result').innerHTML = `<div class="glass res"><h4>${title || 'Šta je promijenjeno · ' + n}</h4><ul>` +
+    steps.map(s => `<li class="${s.ok ? 'ok' : 'no'}"><b>${s.ok ? '✓' : '✕'}</b><span>${s.t}</span></li>`).join('') + '</ul></div>';
+}
+let restoreArm = 0;
+$('restore').onclick = async () => {
+  const b = $('restore');
+  if (Date.now() - restoreArm > 3000) {
+    restoreArm = Date.now(); b.classList.add('warn'); b.lastChild.textContent = 'Klikni opet za vraćanje';
+    setTimeout(() => { b.classList.remove('warn'); b.lastChild.textContent = 'Vrati kako je bilo'; }, 3000);
+    return;
+  }
+  restoreArm = 0; b.classList.remove('warn'); b.lastChild.textContent = 'Vrati kako je bilo';
+  try {
+    const r = await api('restore');
+    if (r.error) throw new Error(r.error);
+    showResult('', r.steps, 'Vraćene originalne postavke');
+    toast('Sve je kao prije');
+    await poll();
+  } catch (e) { toast(e.message); }
+};
+
+// ---------- potrošači
+let procTimer = null;
+const COLORS = ['#7C5CFF', '#22D3A6', '#FF4D8D', '#FFB547', '#3DD6F5', '#9b8cff'];
+async function loadProcs() {
+  clearTimeout(procTimer);
+  if (VIEW !== 'v-procs' || document.hidden) return;
+  try {
+    const {procs} = await api('procs');
+    const max = Math.max(5, ...procs.map(p => p.cpu));
+    $('procs').innerHTML = procs.length ? procs.map((p, i) => `
+      <div class="proc">
+        <div class="av" style="color:${COLORS[i % COLORS.length]}">${(p.label[0] || '?').toUpperCase()}</div>
+        <div class="nm"><b>${esc(p.label)}${p.count > 1 ? ` <span>×${p.count}</span>` : ''}</b>
+          <span>${nf(p.cpu, 1)}% CPU · ${p.mem >= 1024 ? nf(p.mem / 1024, 1) + ' GB' : p.mem + ' MB'}</span>
+          <div class="bar"><b style="width:${Math.min(100, p.cpu / max * 100)}%"></b></div></div>
+        ${p.protected ? '<span class="tag">Windows</span>' : `<button class="kill" data-n="${esc(p.name)}">Zatvori</button>`}
+      </div>`).join('') : '<div class="empty">Nema podataka</div>';
+  } catch (e) { $('procs').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  procTimer = setTimeout(loadProcs, 3000);
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+$('procs').onclick = async e => {
+  const b = e.target.closest('.kill'); if (!b) return;
+  if (!b.classList.contains('sure')) {
+    clearTimeout(procTimer);
+    b.classList.add('sure'); b.textContent = 'Sigurno?';
+    procTimer = setTimeout(loadProcs, 3500);
+    return;
+  }
+  try {
+    const r = await api('kill', {name: b.dataset.n});
+    if (r.error) throw new Error(r.error);
+    toast(`Zatvoreno (${r.killed})`);
+  } catch (err) { toast(err.message); }
+  loadProcs();
+};
+
+// ---------- postavke
+function fillSettings() {
+  document.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', !!SET[s.dataset.k]));
+  document.querySelectorAll('input[type=range]').forEach(r => {
+    r.value = SET[r.dataset.k]; paintRange(r);
+    if (r.dataset.out) $(r.dataset.out).textContent = r.value;
+  });
+  document.querySelectorAll('#seg-ac button').forEach(b => b.classList.toggle('on', b.dataset.v === SET.auto_ac));
+  chips();
+}
+function paintRange(r) { r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); }
+async function setK(obj) {
+  try {
+    const r = await api('set', obj);
+    SET = r.settings; fillSettings();
+    if (r.error) toast(r.error);
+  } catch (e) { toast(e.message); }
+}
+document.querySelectorAll('.sw').forEach(s => s.onclick = () => setK({[s.dataset.k]: !SET[s.dataset.k]}));
+document.querySelectorAll('#seg-ac button').forEach(b => b.onclick = () => setK({auto_ac: b.dataset.v}));
+document.querySelectorAll('input[type=range]').forEach(r => {
+  r.oninput = () => { paintRange(r); if (r.dataset.out) $(r.dataset.out).textContent = r.value; };
+  r.onchange = () => setK({[r.dataset.k]: +r.value});
+});
+document.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
+  try {
+    const r = await api(b.dataset.act);
+    if (r.error) throw new Error(r.error);
+    if (b.dataset.act === 'report') toast('Izvještaj se otvara u pregledniku');
+  } catch (e) { toast(e.message); }
+});
+let updInfo = null;
+$('upd').onclick = async () => {
+  if (updInfo && updInfo.newer) { api('download'); return; }
+  $('upd').textContent = 'Provjeravam…';
+  try {
+    updInfo = await api('update');
+    if (updInfo.error) { toast('Nema interneta ili GitHub ne odgovara'); $('upd').textContent = 'Ažuriraj'; return; }
+    if (updInfo.newer) { $('upd').textContent = 'Preuzmi novu'; $('upddot').classList.add('on'); toast('Nova verzija: ' + updInfo.name); }
+    else { $('upd').textContent = 'Najnovija'; toast('Imaš najnoviju verziju'); }
+  } catch (e) { $('upd').textContent = 'Ažuriraj'; toast(e.message); }
+};
+
+// ---------- osvježavanje
+async function poll() {
+  try { S = await api('state'); render(); } catch (e) {}
+}
+async function boot() {
+  try {
+    SET = (await api('settings')).settings; fillSettings();
+    hzData = await api('hz');
+    if (hzData.rates && hzData.rates.length > 1) {
+      const lo = Math.min(...hzData.rates.filter(r => r >= 59).concat(hzData.rates));
+      $('hzinfo').textContent = `Ekran ${hzData.hz} Hz → u Eco ${lo} Hz`;
+    } else if (hzData.hz) $('hzinfo').textContent = `Ekran ima samo ${hzData.hz} Hz, ništa se ne mijenja`;
+  } catch (e) {}
+  await poll();
+  if (S) $('ver').textContent = `${S.version}${S.build ? ' · build ' + S.build : ''}`;
+  drawChart();
+  setInterval(() => { if (!document.hidden) poll(); }, 3000);
+  setInterval(() => { if (!document.hidden && VIEW === 'v-bat') drawChart(); }, 60000);
+  api('update').then(u => { updInfo = u; if (u.newer) { $('upddot').classList.add('on'); $('upd').textContent = 'Preuzmi novu'; } }).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => {
+  api('visible', {v: !document.hidden}).catch(() => {});
+  document.body.classList.toggle('still', document.hidden);
+  if (!document.hidden) { poll(); if (VIEW === 'v-procs') loadProcs(); }
+});
+document.addEventListener('contextmenu', e => e.preventDefault());
+boot();
+</script>
+</body>
+</html>
