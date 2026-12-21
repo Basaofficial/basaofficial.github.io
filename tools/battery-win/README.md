@@ -8,6 +8,9 @@ Optimizator baterije za Windows laptop, u staklenom stilu Bash Tonala.
 - **Gaming** (najviše FPS-a na punjaču): procesor stalno na punom taktu, turbo boost agresivno, sva jezgra budna (bez core parkinga), Windows mod najbolje performanse, najviši Hz, svjetlina (klizač), Wi-Fi/USB/PCIe bez štednje, bez spavanja na punjaču, Game Mode, bez Xbox Game DVR, igre na RTX grafici, igre na visokom prioritetu, zatvaranje pozadinskih programa, bez ubrzanja miša, bez prozirnosti, HAGS (admin)
 - Eco još: Efficiency mode za pozadinske programe (Discord, Spotify…), Bluetooth isključen (opcija)
 - Svaka optimizacija ima svoj prekidač
+- **Biblioteka igara** (SteamOS stil): Steam (appmanifest), Epic (manifesti), Riot, GOG, Ubisoft, Rockstar (registar) i ručno dodane; korice iz Steam keša ili Steam CDN-a
+- **Po igri**: prekidači za Gaming listu, RTX, prioritet, auto Gaming i fullscreen optimizacije; štikliranje postavki u igri; backup i vraćanje fajlova s postavkama igre (Dokumenti\Bash Battery\Backup igara)
+- **Profili**: provjereni profili u `battery/pro-settings.json` na sajtu; dugme *Provjeri nove postavke* pokaže razlike i preuzme ih; za ostale igre univerzalni profil prema PCGamingWiki podacima (DLSS/FSR/XeSS/Reflex/Frame Gen/RT i lokacije postavki); *Zatraži provjeren profil* šalje zahtjev na mail bashlaba
 - **Auto Gaming**: Gaming se uključi kad se pokrene igra s liste, a prethodni mod se vrati kad je zatvoriš
 - **FPS**: mjerenje prosječnog FPS-a i 1% low po igri i modu (Intel PresentMon 2.x, MIT licenca, ugrađen u .exe; traži admin dok mjeri)
 - **RTX nadzor** preko nvidia-smi (na bateriji se ne čita, da grafička spava)

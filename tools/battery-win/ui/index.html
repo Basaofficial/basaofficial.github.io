@@ -290,6 +290,46 @@ table.pt td:nth-child(2){font-weight:700;width:26%}
 table.pt td:nth-child(3){color:var(--dim);font-size:12.5px}
 .tips li{margin:6px 0 0 18px;color:var(--dim);font-size:13px;line-height:1.5}
 
+/* biblioteka (SteamOS stil) */
+.libbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.search{flex:1;min-width:180px;display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.search input{flex:1;outline:none;font-size:14px}
+.search input::placeholder{color:var(--faint)}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.gc{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:2/3;background:linear-gradient(160deg,#2a2440,#121420);border:1px solid rgba(255,255,255,.12);cursor:pointer;transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s;text-align:left}
+.gc:hover,.gc:focus-visible{transform:translateY(-4px) scale(1.03);box-shadow:0 18px 40px -14px rgba(124,92,255,.7);outline:none}
+.gc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gc .ph,.gd .cov .ph{position:absolute;inset:0;display:grid;place-content:center;font-size:54px;font-weight:800;color:rgba(255,255,255,.35);padding:14px;text-align:center;line-height:1}
+.gc .ph small{display:none}
+.gd .cov .ph small{display:block;font-size:20px;color:rgba(255,255,255,.85);font-weight:700;margin-top:10px;line-height:1.2}
+.gc .cap{position:absolute;left:0;right:0;bottom:0;padding:26px 10px 10px;background:linear-gradient(transparent,rgba(0,0,0,.85));font-size:12.5px;font-weight:600}
+.gc .cap span{display:block;font-size:10.5px;color:var(--dim);font-weight:500}
+.gc .bd{position:absolute;top:8px;left:8px;display:flex;gap:4px;flex-wrap:wrap}
+.gc .bd i{font-style:normal;font-size:10px;font-weight:700;padding:3px 7px;border-radius:99px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.2)}
+.gc .bd i.v{color:var(--mint)}.gc .bd i.g{color:#ff9cc0}
+.gd{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;align-items:start}
+.gd .cov{border-radius:18px;overflow:hidden;aspect-ratio:2/3;position:sticky;top:0;position:relative;background:linear-gradient(160deg,#2a2440,#121420);border:1px solid rgba(255,255,255,.12)}
+.gd .cov img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.gd h2{font-size:34px;font-weight:800;letter-spacing:-.8px;line-height:1.05}
+.gd .meta{color:var(--dim);margin-top:6px;font-size:13px}
+.vb{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:99px}
+.vb.ok{background:rgba(34,211,166,.15);color:var(--mint);border:1px solid rgba(34,211,166,.4)}
+.vb.gen{background:rgba(255,181,71,.12);color:var(--amber);border:1px solid rgba(255,181,71,.35)}
+table.pt td.ck{width:36px;padding-right:0}
+table.pt.c4 td:nth-child(2){color:var(--dim);width:32%;font-weight:400}
+table.pt.c4 td:nth-child(3){font-weight:700;width:26%;color:var(--text);font-size:13.5px}
+table.pt.c4 td:nth-child(4){color:var(--dim);font-size:12.5px}
+.cb{width:20px;height:20px;border-radius:6px;border:1.5px solid rgba(255,255,255,.35);display:grid;place-items:center;cursor:pointer;font-size:13px;color:#000}
+.cb.on{background:var(--mint);border-color:var(--mint)}
+.cb.on::after{content:"✓";font-weight:800}
+tr.done td:not(.ck){opacity:.55}
+.prog{height:6px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px}
+.prog b{display:block;height:100%;background:var(--acc)}
+.diff{font-size:12.5px;color:var(--dim);margin:4px 0 0 0}
+.diff s{opacity:.6}
+.diff b{color:var(--mint)}
+@media (max-width:900px){.gd{grid-template-columns:1fr}.gd .cov{position:static;max-width:200px}}
+
 /* uzak prozor: traka dolje kao na telefonu */
 @media (max-width:900px){
   .app{flex-direction:column-reverse;padding:0;gap:0}
@@ -308,6 +348,8 @@ table.pt td:nth-child(3){color:var(--dim);font-size:12.5px}
   .mb .badge{display:none!important}
   .nav button{min-width:0;font-size:9.5px}
   table.pt td:nth-child(3){display:none}
+  table.pt.c4 td:nth-child(3){display:table-cell}
+  table.pt.c4 td:nth-child(4){display:none}
 }
 @media (prefers-reduced-motion:reduce){.aurora i,.bolt,.ring.chg .glow{animation:none}}
 </style>
@@ -451,25 +493,41 @@ table.pt td:nth-child(3){color:var(--dim);font-size:12.5px}
       </div>
     </section>
 
-    <!-- IGRE -->
+    <!-- IGRE: biblioteka -->
     <section class="view" id="v-games">
-      <div class="hd"><div><small>Gaming</small><h2>Igre</h2><p>Kad je Gaming uključen, igre s ove liste rade na RTX (NVIDIA) grafici i dobiju visok prioritet. Dodaj .exe igre, ne launchera.</p></div></div>
-      <div class="glass card" style="margin-bottom:14px">
-        <div class="row"><div class="t"><b>Gaming sam kad pokreneš igru</b><span>Čim se pokrene igra s liste, uključi se Gaming. Kad je zatvoriš, vrati se mod koji si imao.</span></div><div class="sw" data-k="auto_game"></div></div>
+      <div id="libgrid">
+        <div class="hd"><div><small>Biblioteka</small><h2>Igre <span class="muted" id="libcount" style="font-size:18px;font-weight:600"></span></h2>
+          <p>Sve igre s tvog PC-a: Steam, Epic, Riot, GOG, Ubisoft i Rockstar. Klikni igru za optimizaciju i provjerene postavke.</p></div>
+          <div class="btns" style="margin:0">
+            <button class="btn sm" id="procheck"><svg viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>Provjeri nove postavke</button>
+            <button class="btn sm" id="libscan">Skeniraj PC</button>
+            <button class="btn sm pri" id="libadd">+ Dodaj igru</button>
+          </div>
+        </div>
+        <div class="glass card" style="margin-bottom:14px;padding:14px 18px">
+          <div class="row"><div class="t"><b>Gaming sam kad pokreneš igru</b><span>Za igre u Gaming listi: čim se pokrenu, uključi se Gaming, a kad ih zatvoriš, vrati se prethodni mod.</span></div><div class="sw" data-k="auto_game"></div></div>
+        </div>
+        <div class="banner" id="fpsbanner"><span id="fpsbanner-t"></span></div>
+        <div class="libbar">
+          <div class="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="rgba(235,235,245,.5)"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg><input id="libq" placeholder="Traži igru"></div>
+          <div class="seg sm" id="libf"><button class="on" data-f="">Sve</button><button data-f="Steam">Steam</button><button data-f="Epic">Epic</button><button data-f="Riot">Riot</button><button data-f="x">Ostalo</button></div>
+        </div>
+        <div class="lgrid" id="lgrid"><div class="empty">Skeniram igre…</div></div>
+        <div class="sec" style="margin-top:26px">Gaming lista (.exe)</div>
+        <div class="glass list" id="games"></div>
+        <div class="btns">
+          <button class="btn sm" id="addgame">Dodaj .exe</button>
+          <button class="btn sm" id="fromrun">Iz pokrenutih programa</button>
+          <button class="btn sm" data-act="graphics">Windows postavke grafike</button>
+        </div>
       </div>
-      <div class="banner" id="fpsbanner"><span id="fpsbanner-t"></span></div>
-      <div class="glass list" id="games"></div>
-      <div class="btns">
-        <button class="btn pri" id="addgame"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>Dodaj igru (.exe)</button>
-        <button class="btn" id="fromrun"><svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>Iz pokrenutih programa</button>
-        <button class="btn" data-act="graphics">Windows postavke grafike</button>
-      </div>
-      <div class="foot">Izmjeri FPS: pokreni igru, klikni „Izmjeri FPS” i igraj 60 sekundi. Windows će pitati za dozvolu (mjerenje traži admin).<br>Izmjeri u Normal pa u Gaming modu i vidjet ćeš razliku. Mjerenje radi Intel PresentMon.</div>
+      <div id="libdetail" style="display:none"></div>
     </section>
 
     <!-- PRO POSTAVKE -->
     <section class="view" id="v-pro">
-      <div class="hd"><div><small>Za što više FPS-a</small><h2>Pro postavke</h2><p>Postavke koje profi igrači koriste. Windows dio Bash Battery uradi sam, a postavke u igri namjestiš po tabeli.</p></div></div>
+      <div class="hd"><div><small>Za što više FPS-a</small><h2>Pro postavke</h2><p>Postavke koje profi igrači koriste. Windows dio Bash Battery uradi sam, a postavke u igri namjestiš po tabeli.</p></div>
+        <button class="btn sm" onclick="proCheck()">Provjeri nove postavke</button></div>
       <div class="pgames" id="pgames"></div>
       <div class="mlay">
         <div>
@@ -545,6 +603,12 @@ table.pt td:nth-child(3){color:var(--dim);font-size:12.5px}
   <p id="sheet-p"></p>
   <button class="btn" id="sheet-ok">U redu</button>
 </div></div>
+<div class="sheet" id="prosheet"><div class="glass box" style="text-align:left;width:min(560px,100%)">
+  <h3 id="ps-t">Provjeravam…</h3>
+  <p id="ps-p"></p>
+  <div class="glass list" id="ps-list" style="max-height:46vh"></div>
+  <div class="btns"><button class="btn pri" id="ps-ok" style="flex:1;margin:0">Preuzmi nove postavke</button><button class="btn" id="ps-x" style="flex:1;margin:0">Zatvori</button></div>
+</div></div>
 <div class="sheet" id="pick"><div class="glass box">
   <h3>Pokrenuti programi</h3>
   <p>Izaberi igru koja trenutno radi.</p>
@@ -597,7 +661,7 @@ function go(v) {
   if (v === 'v-procs' || v === 'v-home') loadProcs();
   if (v === 'v-home') drawChart();
   if (v === 'v-modes') { if (S && S.mode && !dirty[MSEL]) MSEL = S.mode; renderModes(); }
-  if (v === 'v-games') { renderGames(); loadFps(); }
+  if (v === 'v-games') { renderGames(); loadFps(); if (GSEL) openGame(GSEL); else loadLib(); }
   if (v === 'v-pro') loadPro();
   if (v === 'v-home') { loadGpu(); loadStats(); loadUsage(); }
 }
@@ -890,6 +954,144 @@ $('picklist').onclick = async e => {
   try { CFG = await api('list_add', {list: 'games', value: b.dataset.pk}); b.textContent = 'Dodano ✓'; b.disabled = true; renderGames(); } catch (er) { toast(er.message); }
 };
 $('pick-x').onclick = () => $('pick').classList.remove('on');
+
+// ---------- biblioteka
+let LIBD = null, LIBF = '', LIBQ = '', GSEL = null, GD = null;
+const fmtSize = b => b ? (b >= 1e9 ? nf(b / 1e9, 1) + ' GB' : nf(b / 1e6) + ' MB') : '';
+const PHC = [['#7C5CFF', '#22D3A6'], ['#FF4D8D', '#7C5CFF'], ['#FFB547', '#FF4D8D'], ['#22D3A6', '#3DD6F5'], ['#3DD6F5', '#7C5CFF'], ['#9b8cff', '#FF4D8D']];
+function coverHtml(g) {
+  let h = 0; for (const ch of g.name || '') h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const c = PHC[h % PHC.length];
+  return `<div class="ph" style="background:radial-gradient(circle at 30% 20%,${c[0]}99,transparent 60%),radial-gradient(circle at 80% 90%,${c[1]}88,transparent 55%),#101320">${esc((g.name || '?')[0].toUpperCase())}<small>${esc(g.name)}</small></div>` + (g.cover ? `<img src="${esc(g.cover)}" loading="lazy" alt="" onerror="this.remove()">` : '');
+}
+async function loadLib(scan) {
+  if (scan) $('lgrid').innerHTML = '<div class="empty">Skeniram Steam, Epic, Riot, GOG, Ubisoft i Rockstar…</div>';
+  try { LIBD = await api('lib', {scan: !!scan}); renderLib(); if (scan) toast(`Pronađeno igara: ${LIBD.games.length}`); } catch (e) { toast(e.message); }
+}
+function renderLib() {
+  if (!LIBD) return;
+  const q = LIBQ.toLowerCase();
+  const list = LIBD.games.filter(g => (!LIBF || (LIBF === 'x' ? !['Steam', 'Epic', 'Riot'].includes(g.store) : g.store === LIBF)) && (!q || g.name.toLowerCase().includes(q)));
+  $('libcount').textContent = LIBD.games.length ? `· ${LIBD.games.length}` : '';
+  $('lgrid').innerHTML = list.length ? list.map(g => `<button class="gc" data-id="${esc(g.id)}">${coverHtml(g)}
+    <div class="bd">${g.verified ? '<i class="v">✓ PRO</i>' : ''}${g.list ? '<i class="g">GAMING</i>' : ''}</div>
+    <div class="cap">${esc(g.name)}<span>${esc(g.store)}${g.size ? ' · ' + fmtSize(g.size) : ''}</span></div></button>`).join('')
+    : `<div class="empty" style="grid-column:1/-1">${LIBD.games.length ? 'Nema igre za ovu pretragu.' : 'Nisam našao igre. Klikni „Skeniraj PC” ili dodaj igru ručno.'}</div>`;
+}
+$('lgrid').onclick = e => { const c = e.target.closest('.gc'); if (c) openGame(c.dataset.id); };
+$('libq').oninput = e => { LIBQ = e.target.value; renderLib(); };
+document.querySelectorAll('#libf button').forEach(b => b.onclick = () => { LIBF = b.dataset.f; document.querySelectorAll('#libf button').forEach(x => x.classList.toggle('on', x === b)); renderLib(); });
+$('libscan').onclick = () => loadLib(true);
+$('libadd').onclick = async () => {
+  try { const r = await api('lib_add'); if (r.error) throw new Error(r.error); if (r.cancel) return; await loadLib(); openGame(r.id); } catch (e) { toast(e.message); }
+};
+async function openGame(id, pcgw, force) {
+  GSEL = id; $('libgrid').style.display = 'none'; $('libdetail').style.display = '';
+  if (!GD || GD.game.id !== id) $('libdetail').innerHTML = '<div class="empty">Učitavam…</div>';
+  try {
+    GD = await api('game_detail', {id, pcgw: !!pcgw, force: !!force});
+    if (GD.error) throw new Error(GD.error);
+    renderDetail();
+    if (!pcgw && GD.profile.kind === 'generic' && !(GD.pcgw && GD.pcgw.title !== undefined)) openGame(id, true);
+  } catch (e) { toast(e.message); closeGame(); }
+}
+function closeGame() { GSEL = null; GD = null; $('libdetail').style.display = 'none'; $('libgrid').style.display = ''; loadLib(); }
+const TECH = {dlss: 'DLSS', fsr: 'FSR', xess: 'XeSS', reflex: 'Reflex', framegen: 'Frame Gen', raytracing: 'Ray tracing', hfr: '120+ FPS'};
+function renderDetail() {
+  const d = GD, g = d.game, o = d.opt, pr = d.profile, done = new Set(d.done || []);
+  const opt = (k, t, sub, dis) => `<div class="row"><div class="t"><b>${t}</b><span>${sub}</span></div><div class="sw ${o && o[k] ? 'on' : ''}" data-gopt="${k}" style="${dis ? 'opacity:.4' : ''}"></div></div>`;
+  const tech = d.pcgw && d.pcgw.tech ? Object.entries(TECH).filter(([k]) => d.pcgw.tech[k]).map(([, v]) => `<span class="chip ro">${v}</span>`).join('') : '';
+  const rows = pr.settings || [], nd = rows.filter(r => done.has(r[0])).length;
+  const fps = (d.fps || []).map(r => `<span class="${r.mode}">${MN[r.mode] || r.mode}: <b>${nf(r.avg)}</b> FPS · 1% low ${nf(r.low1)}</span>`).join('');
+  $('libdetail').innerHTML = `<button class="kill" id="gd-back">← Biblioteka</button>
+  <div class="gd" style="margin-top:14px">
+    <div class="cov">${coverHtml({name: g.name, cover: d.cover})}</div>
+    <div>
+      <h2>${esc(g.name)}</h2>
+      <div class="meta">${esc(g.store)}${g.size ? ' · ' + fmtSize(g.size) : ''}${d.running ? ' · <b style="color:var(--mint)">radi sada</b>' : ''}</div>
+      <div class="meta" style="font-size:12px;word-break:break-all">${g.exe ? esc(g.exe) : 'Nisam našao .exe igre: izaberi ga ručno.'}</div>
+      <div class="btns"><button class="btn pri" id="gd-play">▶ Igraj</button><button class="btn" id="gd-fps">Izmjeri FPS</button><button class="btn" id="gd-exe">Izaberi .exe</button></div>
+      ${fps ? `<div class="fpsline" style="margin-top:10px">${fps}</div>` : ''}
+
+      <div class="glass card" style="margin-top:18px">
+        <div class="ct"><b>Optimizacija za ovu igru</b><span>Windows · svaku opciju pališ i gasiš</span></div>
+        ${o ? opt('list', 'U Gaming listi', 'Bez ovoga ostale opcije ispod ne rade.') +
+          opt('rtx', 'RTX grafika', 'Igra radi na NVIDIA grafici, ne na integrisanoj.', !o.list) +
+          opt('prio', 'Visok prioritet', 'Windows daje prednost igri nad ostalim programima.', !o.list) +
+          opt('auto', 'Gaming sam kad je pokreneš', 'Uključi Gaming mod, a poslije vrati prethodni.', !o.list) +
+          opt('fso', 'Bez fullscreen optimizacija', 'Manji input lag. Original se čuva u backupu.') : '<div class="muted">Prvo izaberi .exe igre.</div>'}
+      </div>
+
+      <div class="glass card" style="margin-top:14px">
+        <div class="ct"><b>Postavke u igri</b>${pr.kind === 'verified' ? `<span class="vb ok">✓ Provjeren profil · ${esc(pr.verified || '')}</span>` : '<span class="vb gen">Univerzalni profil</span>'}</div>
+        <p class="muted" style="font-size:13.5px;line-height:1.5">${esc(pr.intro || '')}</p>
+        ${tech ? `<div class="chips"><span class="muted" style="font-size:12px">PCGamingWiki: igra podržava</span>${tech}</div>` : ''}
+        ${pr.launch ? `<div class="code"><span id="gd-launch">${esc(pr.launch)}</span><button class="kill" id="gd-copy">Kopiraj</button></div><div class="muted" style="font-size:12px;margin-top:6px">${esc(pr.launch_where || '')}</div>` : ''}
+        <div class="row" style="margin-top:14px"><div class="t"><b>Namješteno ${nd} od ${rows.length}</b><span>Štikliraj šta si već namjestio u igri.</span></div></div>
+        <div class="prog"><b style="width:${rows.length ? nd / rows.length * 100 : 0}%"></b></div>
+        <table class="pt c4" style="margin-top:8px">${rows.map(r => `<tr class="${done.has(r[0]) ? 'done' : ''}"><td class="ck"><div class="cb ${done.has(r[0]) ? 'on' : ''}" data-done="${esc(r[0])}"></div></td><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2] || '')}</td></tr>`).join('')}</table>
+        ${(pr.tips || []).length ? `<ul class="tips">${pr.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+        <div class="btns">
+          ${pr.kind === 'generic' ? `<button class="btn sm" id="gd-pcgw">Osvježi s PCGamingWiki</button><button class="btn sm" id="gd-req">Zatraži provjeren profil</button>` : ''}
+          ${(pr.sources || []).slice(0, 3).map(u => `<button class="btn sm" data-link="${esc(u)}">Izvor: ${esc(u.split('/')[2] || u)}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="glass card" style="margin-top:14px">
+        <div class="ct"><b>Backup postavki igre</b><span>Prije nego mijenjaš postavke</span></div>
+        <div class="muted" style="font-size:12.5px;line-height:1.5;word-break:break-all">${d.cfg.length ? 'Igra čuva postavke ovdje:<br>' + d.cfg.map(esc).join('<br>') : 'Ne znam gdje ova igra čuva postavke na tvom PC-u.'}</div>
+        <div class="btns"><button class="btn sm" id="gd-bk" ${d.cfg.length ? '' : 'disabled style="opacity:.4"'}>Napravi backup</button><button class="btn sm" id="gd-bkopen">Otvori folder</button></div>
+        ${d.backups.length ? `<div class="list" style="margin-top:10px">${d.backups.map(b => `<div class="li"><div class="nm"><b>${esc(b.time)}</b><span>${b.files} fajlova${b.label ? ' · ' + esc(b.label) : ''}</span></div><button class="kill" data-restore="${esc(b.name)}">Vrati</button></div>`).join('')}</div>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+$('libdetail').addEventListener('click', async e => {
+  const t = e.target, id = GSEL;
+  const tgt = sel => t.closest(sel);
+  try {
+    if (tgt('#gd-back')) return closeGame();
+    if (tgt('#gd-play')) { const r = await api('game_launch', {id}); if (r.error) throw new Error(r.error); toast('Pokrećem ' + GD.game.name); poll(); return; }
+    if (tgt('#gd-fps')) { const r = await api('game_fps', {id}); if (r.error) throw new Error(r.error); toast('Mjerenje počinje. Vrati se u igru.'); poll(); return; }
+    if (tgt('#gd-exe')) { const r = await api('game_exe', {id}); if (r.error) throw new Error(r.error); if (!r.cancel) openGame(id); return; }
+    if (tgt('#gd-copy')) { const x = $('gd-launch').textContent; try { await navigator.clipboard.writeText(x); } catch (er) { await api('clip', {text: x}); } toast('Kopirano'); return; }
+    if (tgt('#gd-pcgw')) { toast('Tražim na PCGamingWiki…'); return openGame(id, true, true); }
+    if (tgt('#gd-req')) { const r = await api('pro_request', {name: GD.game.name, note: GD.game.store}); if (r.error) throw new Error(r.error); toast('Zahtjev poslan. Profil stiže preko „Provjeri nove postavke”.'); return; }
+    if (tgt('[data-link]')) { await api('open_link', {url: tgt('[data-link]').dataset.link}); return; }
+    if (tgt('#gd-bk')) { const r = await api('game_backup', {id}); if (r.error) throw new Error(r.error); toast(`Backup napravljen (${r.files} fajlova)`); return openGame(id); }
+    if (tgt('#gd-bkopen')) { await api('game_open_backups', {id}); return; }
+    const rs = tgt('[data-restore]');
+    if (rs) {
+      if (!rs.classList.contains('sure')) { rs.classList.add('sure'); rs.textContent = 'Sigurno?'; setTimeout(() => { rs.classList.remove('sure'); rs.textContent = 'Vrati'; }, 3000); return; }
+      const r = await api('game_restore', {id, name: rs.dataset.restore}); if (r.error) throw new Error(r.error); toast('Postavke igre vraćene'); return openGame(id);
+    }
+    const sw = tgt('[data-gopt]');
+    if (sw) { const k = sw.dataset.gopt; const r = await api('game_opt', {id, key: k, val: !GD.opt[k]}); if (r.error) throw new Error(r.error); GD.opt = r.opt; renderDetail(); loadCfg(); return; }
+    const cb = tgt('[data-done]');
+    if (cb) { const k = cb.dataset.done; const on = !cb.classList.contains('on'); const r = await api('game_done', {id, set: k, on}); GD.done = r.done; renderDetail(); return; }
+  } catch (er) { toast(er.message); }
+});
+
+// ---------- provjera novih postavki
+async function proCheck() {
+  const sh = $('prosheet'); sh.classList.add('on');
+  $('ps-t').textContent = 'Provjeravam nove postavke…'; $('ps-p').textContent = ''; $('ps-list').innerHTML = ''; $('ps-ok').style.display = 'none';
+  try {
+    const r = await api('pro_check');
+    if (r.error) throw new Error(r.error);
+    if (!r.newer) { $('ps-t').textContent = 'Imaš najnovije postavke'; $('ps-p').textContent = `Baza postavki ${r.local}. Čim izađe novi patch i postavke se provjere, pojavit će se ovdje.`; return; }
+    $('ps-t').textContent = 'Ima novih provjerenih postavki';
+    $('ps-p').textContent = `Tvoja baza: ${r.local} → nova: ${r.version}`;
+    $('ps-list').innerHTML = r.changes.map(c => `<div class="li" style="display:block"><div class="nm"><b>${esc(c.name)} ${c.kind === 'new' ? '<span class="vb ok">NOVO</span>' : ''}</b><span>Provjereno ${esc(c.verified || '')}${c.kind === 'new' ? ' · ' + c.rows + ' postavki' : ''}</span></div>
+      ${(c.diff || []).slice(0, 8).map(x => `<div class="diff">${esc(x.set)}: ${x.old ? `<s>${esc(x.old)}</s> → ` : ''}<b>${esc(x.new || '—')}</b></div>`).join('')}</div>`).join('');
+    $('ps-ok').style.display = '';
+  } catch (e) { $('ps-t').textContent = 'Provjera nije uspjela'; $('ps-p').textContent = 'Nema interneta ili sajt ne odgovara. ' + e.message; }
+}
+$('procheck').onclick = proCheck;
+$('ps-x').onclick = () => $('prosheet').classList.remove('on');
+$('ps-ok').onclick = async () => {
+  try { const r = await api('pro_install'); if (r.error) throw new Error(r.error); $('prosheet').classList.remove('on'); toast('Nove postavke preuzete'); PRO = null; loadLib(); if (GSEL) openGame(GSEL); } catch (e) { toast(e.message); }
+};
 
 // ---------- pro postavke
 let PRO = null, PSEL = 'cs2', PFSO = true;

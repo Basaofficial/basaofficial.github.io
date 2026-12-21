@@ -2323,6 +2323,11 @@ def lib_covers():
             g["appid_guess"] = steam_search_appid(g["name"])
         except Exception:
             g["appid_guess"] = None
+        if not g["appid_guess"]:
+            try:
+                pcgw_lookup(g)  # PCGamingWiki zna Steam ID i za igre s drugih prodavnica
+            except Exception:
+                pass
         changed = True
         time.sleep(0.3)
     if changed:
@@ -2362,9 +2367,12 @@ def pcgw_parse(wikitext):
         for k, v in re.findall(r"\|\s*([a-z0-9 ]+?)\s*=\s*([^\n|]*)", m.group(1), re.I):
             feats[k.strip().lower()] = v.strip()
     low = wikitext.lower()
+    yes = lambda v: str(v).strip().lower() in ("true", "limited", "hackable")
+    fg_keys = [k for k in feats if "frame gen" in k or k in ("framegen", "frame generation")]
     tech = {
         "dlss": bool(re.search(r"\bdlss\b", low)), "fsr": bool(re.search(r"\bfsr\b|fidelityfx super resolution", low)),
-        "xess": "xess" in low, "reflex": "reflex" in low, "framegen": bool(re.search(r"frame generation|framegen|dlss 3|fsr 3", low)),
+        "xess": "xess" in low, "reflex": bool(re.search(r"nvidia reflex|\breflex\b", low)),
+        "framegen": any(yes(feats[k]) for k in fg_keys) if fg_keys else bool(re.search(r"dlss frame generation|dlss 3|fsr 3|frame generation\s*=\s*true", low)),
         "raytracing": feats.get("ray tracing", "").lower() in ("true", "limited") or "ray tracing" in feats.get("ray tracing notes", "").lower(),
         "hfr": feats.get("120 fps", "").lower() in ("true", "limited"), "vsync": feats.get("vsync", "").lower() != "false",
         "borderless": feats.get("borderless windowed", "").lower() in ("true", "limited"),
@@ -2376,7 +2384,8 @@ def pcgw_parse(wikitext):
             part = part.strip()
             if part and "{{p|hk" not in part.lower():
                 cfg.append(part)
-    return {"features": feats, "tech": tech, "cfg": cfg}
+    m = re.search(r"\|\s*steam appid\s*=\s*(\d+)", wikitext, re.I)
+    return {"features": feats, "tech": tech, "cfg": cfg, "steam_appid": int(m.group(1)) if m else None}
 
 
 def pcgw_lookup(g, force=False):
@@ -2390,6 +2399,8 @@ def pcgw_lookup(g, force=False):
         wt_ = json.loads(body).get("parse", {}).get("wikitext", {}).get("*", "")
         g["pcgw"] = {"title": title, "url": "https://www.pcgamingwiki.com/wiki/" + urllib.parse.quote(title.replace(" ", "_")),
                      "ts": time.time(), **pcgw_parse(wt_)}
+        if not g.get("appid") and not g.get("appid_guess") and g["pcgw"].get("steam_appid"):
+            g["appid_guess"] = g["pcgw"]["steam_appid"]
     write_json(LIB_FILE, LIB)
     return g["pcgw"]
 
@@ -3156,6 +3167,13 @@ def api(name, body):
             threading.Thread(target=measure_fps, args=(g["exe"], 60), daemon=True).start()
             return {"ok": True}
         raise ValueError("Nepoznata komanda: " + name)
+    if name == "open_link":
+        url = str(body.get("url") or "")
+        allowed = {u for g in pro_games() for u in g.get("sources", [])} | {(g.get("pcgw") or {}).get("url") for g in LIB.get("games", [])}
+        if url.startswith("https://") and url in allowed:
+            open_url(url)
+            return {"ok": True}
+        return {"error": "Link nije dozvoljen."}
     if name == "lib_add":
         pth = file_dialog("open", file_types=("Igra (*.exe)",)) if WINDOW is not None else body.get("path")
         if not pth:
@@ -3402,11 +3420,12 @@ def selftest():
     t("pro db", lambda: (PRO_DB.get("version"), len(pro_games())))
     t("library scan", lambda: [(g["store"], g["name"], g.get("exe")) for g in scan_library()][:8])
     t("guess exe (Windows)", lambda: guess_exe(os.environ.get("SystemRoot", "/usr") + ("\\System32" if IS_WIN else "/bin"), "notepad"))
-    for nm, appid in (("Counter-Strike 2", 730), ("Cyberpunk 2077", 1091500), ("League of Legends", None)):
+    for nm, appid in (("Counter-Strike 2", 730), ("Cyberpunk 2077", 1091500), ("League of Legends", None), ("Rocket League", None)):
         def look(nm=nm, appid=appid):
             g = {"id": "test:" + nm, "name": nm, "appid": appid, "dir": "C:\\Games\\X", "exe": "C:\\Games\\X\\x.exe"}
             pw = pcgw_lookup(g, force=True)
-            return {"title": pw.get("title"), "tech": pw.get("tech"), "cfg": pw.get("cfg"), "expanded": [expand_path(c, g) for c in pw.get("cfg", [])],
+            return {"title": pw.get("title"), "tech": pw.get("tech"), "keys": sorted((pw.get("features") or {}).keys())[:60], "appid": pw.get("steam_appid"),
+                    "cfg": pw.get("cfg"), "expanded": [expand_path(c, g) for c in pw.get("cfg", [])],
                     "profile_rows": len(game_profile(g)["settings"]), "kind": game_profile(g)["kind"]}
         try:
             print("[net] pcgw " + nm + ":", json.dumps(look(), ensure_ascii=False)[:1500], flush=True)
