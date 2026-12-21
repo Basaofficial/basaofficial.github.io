@@ -29,7 +29,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Bash Battery"
-VERSION = "1.2"
+VERSION = "1.3"
 IS_WIN = os.name == "nt"
 FROZEN = getattr(sys, "frozen", False)
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -120,6 +120,8 @@ DEFAULTS = {
     "hotkeys": True,         # Ctrl+Alt+E / N / G
     "taskbar_text": True,    # trajanje baterije lijevo dole na traci
     "taskbar_x": 12,         # pomak od lijeve ivice trake (px)
+    "gopt": {},              # opcije po igri {exe: {rtx, prio, auto, fso}}
+    "gdone": {},             # štiklirane postavke u igri {id igre: [postavke]}
 }
 
 
@@ -139,6 +141,10 @@ def load_settings(raw=None):
                 pass
         elif isinstance(d, list) and isinstance(v, list):
             s[k] = [str(x) for x in v if str(x).strip()][:200]
+        elif k == "gopt" and isinstance(v, dict):
+            s[k] = {str(a): {str(x): bool(y) for x, y in b.items()} for a, b in v.items() if isinstance(b, dict)}
+        elif k == "gdone" and isinstance(v, dict):
+            s[k] = {str(a): [str(x) for x in b][:80] for a, b in v.items() if isinstance(b, list)}
         elif isinstance(d, dict) and isinstance(v, dict):
             s[k] = {str(a): bool(b) for a, b in v.items()}
         elif isinstance(d, str):
@@ -863,7 +869,7 @@ def mode_targets(mode):
             t[REG_TRANSP] = (0, "Prozirnost Windowsa isključena")
         if tw("g_gpu"):
             for pth in S["games"]:
-                if os.path.isfile(pth) or not IS_WIN:
+                if (os.path.isfile(pth) or not IS_WIN) and gopt(pth)["rtx"]:
                     t["gpu:" + pth] = ("GpuPreference=2;", "RTX grafika: " + os.path.basename(pth))
     return t
 
@@ -968,7 +974,7 @@ def boost_games() -> int:
         import psutil
     except ImportError:
         return 0
-    want = {os.path.normcase(g) for g in SETTINGS["games"]}
+    want = {os.path.normcase(g) for g in SETTINGS["games"] if gopt(g)["prio"]}
     n = 0
     for p in psutil.process_iter(["exe"]):
         try:
@@ -1386,7 +1392,7 @@ def running_game():
         import psutil
     except ImportError:
         return None
-    want = {os.path.basename(g).lower(): os.path.normcase(g) for g in SETTINGS["games"]}
+    want = {os.path.basename(g).lower(): os.path.normcase(g) for g in SETTINGS["games"] if gopt(g)["auto"]}
     for p in psutil.process_iter(["name"]):
         try:
             n = (p.info["name"] or "").lower()
@@ -1913,122 +1919,6 @@ def steam_libraries():
     return list(dict.fromkeys(libs))
 
 
-PRO = [
-    {"id": "cs2", "name": "Counter-Strike 2", "short": "CS2", "exe": ["cs2.exe"],
-     "steam": [r"Counter-Strike Global Offensive\game\bin\win64\cs2.exe"], "paths": [],
-     "launch": "-novid -console -fullscreen -freq 144",
-     "launch_where": "Steam → desni klik na Counter-Strike 2 → Properties → Launch Options. Broj iza -freq neka bude Hz tvog ekrana.",
-     "intro": "Profiji igraju što više FPS-a i jasnu sliku. Većina igra 1280×960 rastegnuto (4:3), a efekte drži nisko.",
-     "settings": [
-         ["Rezolucija", "1280×960, 4:3 Stretched", "Više FPS-a i širi modeli igrača. Ako ti je ružno: 1920×1080."],
-         ["Display Mode", "Fullscreen", "Manji input lag nego prozor."],
-         ["Boost Player Contrast", "Enabled", "Igrači se bolje vide, bez gubitka FPS-a."],
-         ["Wait for Vertical Sync", "Disabled", "V-Sync dodaje kašnjenje."],
-         ["NVIDIA Reflex", "Enabled + Boost", "Manji input lag na RTX grafici."],
-         ["Max FPS (u igri)", "0 (bez limita)", "Ako imaš G-Sync: Hz ekrana minus 3."],
-         ["Multisampling Anti-Aliasing", "None ili CMAA2", "4x MSAA samo ako imaš FPS viška."],
-         ["Global Shadow Quality", "Low", "Uz Dynamic Shadows: All sjene igrača ostaju vidljive."],
-         ["Dynamic Shadows", "All", "Vidiš sjene igrača iza ugla."],
-         ["Model / Texture Detail", "Low ili Medium", "Samo izgled, bez prednosti u igri."],
-         ["Shader Detail", "Low", "Velik dobitak FPS-a."],
-         ["Particle Detail", "Low", "Manje dima i iskri, stabilniji FPS u borbi."],
-         ["Ambient Occlusion", "Disabled", "Stalan dobitak FPS-a."],
-         ["High Dynamic Range", "Performance", "Mali dobitak FPS-a."],
-         ["FidelityFX Super Resolution", "Disabled", "Mutni neprijatelji u daljini."],
-         ["Texture Filtering", "Bilinear", "Najlakše za grafičku."],
-     ],
-     "tips": ["Ne dodaji stare CS:GO komande (-high, -threads, +cl_forcepreload). U CS2 ne pomažu ili smetaju.",
-              "U Windowsu isključi ubrzanje miša (Bash Battery → Gaming → Bez ubrzanja miša)."]},
-    {"id": "lol", "name": "League of Legends", "short": "LoL", "exe": ["League of Legends.exe"],
-     "steam": [], "paths": [r"Riot Games\League of Legends\Game\League of Legends.exe"],
-     "launch": None, "launch_where": "",
-     "intro": "LoL najviše opterećuje procesor. Sjene su najveći gubitak FPS-a, a profiji drže stabilan FPS u timskim borbama.",
-     "settings": [
-         ["Rezolucija", "Rezolucija ekrana", ""],
-         ["Window Mode", "Borderless ili Full Screen", "Borderless za brzi Alt+Tab."],
-         ["Character Quality", "Medium", "Dovoljno jasno, manje posla."],
-         ["Environment Quality", "Low", ""],
-         ["Effects Quality", "Low", "Stabilniji FPS u timskim borbama."],
-         ["Shadows", "Off", "Najveći dobitak FPS-a."],
-         ["Character Inking", "Off", ""],
-         ["Anti-Aliasing", "Off", ""],
-         ["Wait for Vertical Sync", "Off", "Dodaje input lag."],
-         ["Frame Rate Cap", "Hz ekrana (npr. 144) ili 240", "Ujednačen FPS bolje izgleda nego skokovi."],
-         ["Hide Eye Candy", "On", "Manje ukrasa na mapi."],
-         ["Klijent: Low Spec Mode", "On", "Klijent troši manje dok si u lobiju."],
-         ["Klijent: Close client during game", "On", "Klijent ne radi u pozadini dok igraš."],
-     ],
-     "tips": ["Uključi Quick Cast za sve sposobnosti, kao većina profija."]},
-    {"id": "gta5", "name": "GTA V", "short": "GTA V", "exe": ["GTA5.exe", "GTA5_Enhanced.exe"],
-     "steam": [r"Grand Theft Auto V\GTA5.exe", r"Grand Theft Auto V Enhanced\GTA5_Enhanced.exe"],
-     "paths": [r"Program Files\Rockstar Games\Grand Theft Auto V\GTA5.exe", r"Program Files\Epic Games\GTAV\GTA5.exe"],
-     "launch": None, "launch_where": "",
-     "intro": "U GTA V najviše FPS-a jedu trava, MSAA i duge sjene, a u vožnji se jedva vide. Ovo je postavka za 144 Hz.",
-     "settings": [
-         ["DirectX", "DirectX 11 (Legacy)", "Enhanced verzija: DLSS umjesto MSAA."],
-         ["FXAA", "On", "Gotovo besplatno zaglađivanje."],
-         ["MSAA", "Off", "Jedna od najskupljih opcija."],
-         ["DLSS (Enhanced)", "Quality ili Balanced", "Na RTX kartici više FPS-a uz lijepu sliku."],
-         ["Ray Tracing (Enhanced)", "Off", "Velik gubitak FPS-a na laptopu."],
-         ["VSync", "Off", ""],
-         ["Population Density", "50–60%", "U Online ionako ima drugih igrača."],
-         ["Population Variety", "50%", ""],
-         ["Distance Scaling", "50%", ""],
-         ["Texture Quality", "High", "RTX 4050 ima 6 GB VRAM-a, to je dovoljno."],
-         ["Shader Quality", "Normal", ""],
-         ["Shadow Quality", "Normal", ""],
-         ["Reflection Quality / Reflection MSAA", "Normal / Off", ""],
-         ["Water / Particles Quality", "Normal", ""],
-         ["Grass Quality", "Normal", "Najveći ubica FPS-a, na Ultra i do -18%."],
-         ["Soft Shadows", "Sharp", ""],
-         ["Post FX", "Normal", ""],
-         ["Long Shadows / High Resolution Shadows", "Off", ""],
-         ["High Detail Streaming While Flying", "Off", "Manje trzanja u letu."],
-         ["Extended Distance Scaling", "0", ""],
-     ],
-     "tips": ["Prvo snizi Grass, MSAA i sjene. To daje najviše FPS-a za najmanje razlike u slici."]},
-    {"id": "valorant", "name": "Valorant", "short": "Valorant", "exe": ["VALORANT-Win64-Shipping.exe"],
-     "steam": [], "paths": [r"Riot Games\VALORANT\live\ShooterGame\Binaries\Win64\VALORANT-Win64-Shipping.exe"],
-     "launch": None, "launch_where": "",
-     "intro": "Valorant radi i na slabim kartama. Profiji drže sve nisko radi čiste slike i najmanjeg kašnjenja.",
-     "settings": [
-         ["Display Mode", "Fullscreen", ""],
-         ["Rezolucija", "Rezolucija ekrana", ""],
-         ["Limit FPS", "Off", "Ili malo iznad Hz ekrana."],
-         ["Material / Texture / Detail / UI Quality", "Low", ""],
-         ["Vignette", "Off", ""],
-         ["VSync", "Off", ""],
-         ["Anti-Aliasing", "MSAA 2x ili None", ""],
-         ["Anisotropic Filtering", "1x–4x", ""],
-         ["Improve Clarity", "Off", ""],
-         ["Bloom / Distortion / Cast Shadows", "Off", ""],
-         ["NVIDIA Reflex Low Latency", "On + Boost", ""],
-     ],
-     "tips": ["Vanguard (anti-cheat) mora raditi, nemoj ga gasiti preko Potrošača."]},
-    {"id": "fortnite", "name": "Fortnite", "short": "Fortnite", "exe": ["FortniteClient-Win64-Shipping.exe"],
-     "steam": [], "paths": [r"Program Files\Epic Games\Fortnite\FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe"],
-     "launch": None, "launch_where": "",
-     "intro": "Profiji gotovo svi igraju Performance mod: igra izgleda jednostavnije, ali FPS višestruko skoči.",
-     "settings": [
-         ["Rendering Mode", "Performance", "Najveći skok FPS-a u igri."],
-         ["Window Mode", "Fullscreen", ""],
-         ["Frame Rate Limit", "Hz ekrana ili Unlimited", ""],
-         ["3D Resolution", "100%", ""],
-         ["View Distance", "Medium ili Far", "Daleki igrači ostaju vidljivi."],
-         ["Meshes", "Low", ""],
-         ["Show Grass", "Off", ""],
-         ["VSync / Motion Blur", "Off", ""],
-         ["NVIDIA Reflex Low Latency", "On + Boost", ""],
-     ],
-     "tips": ["Uključi i „Pre-download streamed objects” da nema trzanja na početku meča."]},
-]
-PRO_GENERAL = [
-    ["NVIDIA Control Panel → Low Latency Mode", "On (Ultra samo ako igra nema Reflex)"],
-    ["NVIDIA Control Panel → Power management mode", "Prefer maximum performance (samo za igre)"],
-    ["NVIDIA Control Panel → Preferred refresh rate", "Highest available"],
-    ["NVIDIA driver", "Uvijek najnoviji Game Ready"],
-    ["Laptop", "Na punjaču, na tvrdoj podlozi, ventilacija slobodna"],
-]
 FSO_KEY = r"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers"
 
 
@@ -2046,13 +1936,13 @@ def find_game(prof):
     except ImportError:
         pass
     for lib in steam_libraries():
-        for rel in prof["steam"]:
+        for rel in prof.get("find_steam", []):
             c = os.path.join(lib, "steamapps", "common", rel)
             if os.path.isfile(c):
                 found.append(c)
     if IS_WIN:
         for drv in "CDEFG":
-            for rel in prof["paths"]:
+            for rel in prof.get("find_paths", []):
                 c = f"{drv}:\\{rel}"
                 if os.path.isfile(c):
                     found.append(c)
@@ -2066,7 +1956,7 @@ def find_game(prof):
 
 
 def apply_pro(gid, fso=True):
-    prof = next((p for p in PRO if p["id"] == gid), None)
+    prof = next((p for p in pro_games() if p["id"] == gid), None)
     if not prof:
         return {"error": "Nepoznata igra"}
     paths = find_game(prof)
@@ -2087,6 +1977,617 @@ def apply_pro(gid, fso=True):
         apply_mode("gaming")
         steps.append({"t": "Gaming ponovo primijenjen", "ok": True})
     return {"ok": True, "steps": steps, "paths": paths}
+
+
+
+
+# ---------------------------------------------------------------- baza profi postavki (online, s provjerom novih)
+
+PRO_URL = "https://basaofficial.github.io/battery/pro-settings.json"
+PRO_LOCAL = os.path.join(DATA_DIR, "pro.json")
+
+
+def _bundled_pro():
+    for c in (os.path.join(BASE, "pro-settings.json"),
+              os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "battery", "pro-settings.json")):
+        d = read_json(c, None)
+        if d:
+            return d
+    return {"version": "0", "games": [], "general": []}
+
+
+def load_pro_db():
+    b, l = _bundled_pro(), read_json(PRO_LOCAL, None)
+    return l if l and str(l.get("version", "")) > str(b.get("version", "")) else b
+
+
+PRO_DB = load_pro_db()
+
+
+def pro_games():
+    return PRO_DB.get("games", [])
+
+
+def pro_check():
+    """Skine najnoviju bazu sa sajta i kaže šta je novo, bez da išta mijenja."""
+    req = urllib.request.Request(PRO_URL + "?t=" + str(int(time.time())), headers={"User-Agent": "BashBattery"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        remote = json.load(r)
+    if not isinstance(remote, dict) or not isinstance(remote.get("games"), list):
+        raise ValueError("Neispravna baza postavki")
+    cur = {g["id"]: g for g in pro_games()}
+    changes = []
+    for g in remote["games"]:
+        old = cur.get(g.get("id"))
+        if not old:
+            changes.append({"id": g["id"], "name": g.get("name"), "kind": "new", "verified": g.get("verified"), "rows": len(g.get("settings", []))})
+            continue
+        if str(g.get("verified", "")) > str(old.get("verified", "")) or g.get("settings") != old.get("settings") or g.get("launch") != old.get("launch"):
+            od = {r[0]: r[1] for r in old.get("settings", [])}
+            diff = [{"set": r[0], "old": od.get(r[0]), "new": r[1]} for r in g.get("settings", []) if od.get(r[0]) != r[1]]
+            if g.get("launch") != old.get("launch"):
+                diff.append({"set": "Launch options", "old": old.get("launch"), "new": g.get("launch")})
+            changes.append({"id": g["id"], "name": g.get("name"), "kind": "update", "verified": g.get("verified"), "diff": diff})
+    PRO_CHECK["remote"] = remote
+    return {"version": remote.get("version"), "local": PRO_DB.get("version"), "changes": changes,
+            "newer": bool(changes) or str(remote.get("version", "")) > str(PRO_DB.get("version", ""))}
+
+
+PRO_CHECK = {"remote": None}
+
+
+def pro_install():
+    global PRO_DB
+    remote = PRO_CHECK.get("remote")
+    if not remote:
+        pro_check()
+        remote = PRO_CHECK["remote"]
+    write_json(PRO_LOCAL, remote)
+    PRO_DB = remote
+    return {"ok": True, "version": remote.get("version")}
+
+
+def pro_request(name, note=""):
+    """Zahtjev za provjeren profil igre (stiže na mail bashlaba preko FormSubmit)."""
+    data = json.dumps({"_subject": f"Bash Battery: zahtjev za FPS profil — {name}", "igra": name, "poruka": note or "-",
+                       "verzija": f"{VERSION} build {BUILD}", "_template": "table"}).encode("utf-8")
+    req = urllib.request.Request("https://formsubmit.co/ajax/wbash.dev@gmail.com", data=data, method="POST",
+                                 headers={"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "BashBattery"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return {"ok": 200 <= r.status < 300}
+
+
+# ---------------------------------------------------------------- biblioteka igara (Steam, Epic, Riot, GOG, Ubisoft, Rockstar, ručno)
+
+LIB_FILE = os.path.join(DATA_DIR, "library.json")
+LIB = read_json(LIB_FILE, {"games": [], "scanned": 0})
+SKIP_EXE = re.compile(r"(unins|uninstall|crash|report|redist|vcredist|vc_redist|dxsetup|dxwebsetup|setup|install|prereq|launcher|"
+                      r"easyanticheat|beservice|battleye|update|helper|cefprocess|ue4prereq|dotnet|physx|touchup|cleanup|config)", re.I)
+STEAM_SKIP = {228980, 1070560, 1391110, 1493710, 1628350, 2180100, 250820, 1826330}  # redist, runtime, Proton, SteamVR…
+
+
+def _hklm(path, name):
+    if not IS_WIN:
+        return None
+    import winreg
+    for view in (winreg.KEY_WOW64_32KEY, winreg.KEY_WOW64_64KEY):
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, path, 0, winreg.KEY_READ | view) as k:
+                return winreg.QueryValueEx(k, name)[0]
+        except OSError:
+            pass
+    return None
+
+
+def _hklm_subkeys(path):
+    if not IS_WIN:
+        return []
+    import winreg
+    out = []
+    for view in (winreg.KEY_WOW64_32KEY, winreg.KEY_WOW64_64KEY):
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, path, 0, winreg.KEY_READ | view) as k:
+                i = 0
+                while True:
+                    try:
+                        out.append(winreg.EnumKey(k, i))
+                    except OSError:
+                        break
+                    i += 1
+        except OSError:
+            pass
+    return list(dict.fromkeys(out))
+
+
+def guess_exe(folder, name=""):
+    """Najvjerovatniji .exe igre u folderu: bez instalera i launchera, sličan imenu, najveći."""
+    if not folder or not os.path.isdir(folder):
+        return ""
+    want = re.sub(r"[^a-z0-9]", "", name.lower())
+    best, best_score = "", -1
+    base_depth = folder.rstrip("\\/").count(os.sep)
+    for root, dirs, files in os.walk(folder):
+        if root.count(os.sep) - base_depth >= 5:
+            dirs[:] = []
+        dirs[:] = [d for d in dirs if not re.search(r"(redist|_commonredist|directx|support|installer|__installer|prereq)", d, re.I)]
+        for f in files:
+            if not f.lower().endswith(".exe") or SKIP_EXE.search(f):
+                continue
+            p = os.path.join(root, f)
+            try:
+                size = os.path.getsize(p)
+            except OSError:
+                continue
+            stem = re.sub(r"[^a-z0-9]", "", f[:-4].lower())
+            score = size / 1e6
+            if want and (stem in want or want in stem):
+                score += 500
+            if re.search(r"shipping|win64|x64", p, re.I):
+                score += 40
+            if score > best_score:
+                best, best_score = p, score
+    return best
+
+
+def scan_steam():
+    out = []
+    for lib in steam_libraries():
+        sa = os.path.join(lib, "steamapps")
+        try:
+            names = os.listdir(sa)
+        except OSError:
+            continue
+        for fn in names:
+            if not (fn.startswith("appmanifest_") and fn.endswith(".acf")):
+                continue
+            try:
+                with open(os.path.join(sa, fn), encoding="utf-8", errors="replace") as f:
+                    t = f.read()
+            except OSError:
+                continue
+            g = dict(re.findall(r'"(appid|name|installdir|SizeOnDisk)"\s+"([^"]*)"', t))
+            try:
+                appid = int(g.get("appid") or 0)
+            except ValueError:
+                continue
+            nm = g.get("name") or ""
+            if not appid or appid in STEAM_SKIP or re.search(r"redistributable|proton|steamworks|runtime|soundtrack|dedicated server|sdk", nm, re.I):
+                continue
+            d = os.path.join(sa, "common", g.get("installdir", ""))
+            out.append({"id": f"steam:{appid}", "store": "Steam", "name": nm, "appid": appid, "dir": d,
+                        "size": int(g.get("SizeOnDisk") or 0), "launch": f"steam://rungameid/{appid}"})
+    return out
+
+
+def scan_epic():
+    out = []
+    md = os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "Epic", "EpicGamesLauncher", "Data", "Manifests")
+    try:
+        files = os.listdir(md)
+    except OSError:
+        return out
+    for fn in files:
+        if not fn.endswith(".item"):
+            continue
+        d = read_json(os.path.join(md, fn), {})
+        if not d or d.get("bIsIncompleteInstall") or "games" not in [c.lower() for c in d.get("AppCategories", ["games"])]:
+            continue
+        loc = d.get("InstallLocation", "")
+        exe = os.path.join(loc, d.get("LaunchExecutable", "")) if d.get("LaunchExecutable") else ""
+        out.append({"id": f"epic:{d.get('AppName')}", "store": "Epic", "name": d.get("DisplayName", "?"), "dir": loc,
+                    "exe": exe if os.path.isfile(exe) else "", "size": int(d.get("InstallSize") or 0),
+                    "launch": f"com.epicgames.launcher://apps/{d.get('CatalogNamespace','')}%3A{d.get('CatalogItemId','')}%3A{d.get('AppName','')}?action=launch&silent=true"})
+    return out
+
+
+def scan_riot():
+    out = []
+    rcs = None
+    for drv in "CDEFG":
+        c = f"{drv}:\\Riot Games\\Riot Client\\RiotClientServices.exe"
+        if os.path.isfile(c):
+            rcs = c
+            break
+    for gid, name, rel, product in (("riot:lol", "League of Legends", r"Riot Games\League of Legends\Game\League of Legends.exe", "league_of_legends"),
+                                    ("riot:valorant", "VALORANT", r"Riot Games\VALORANT\live\ShooterGame\Binaries\Win64\VALORANT-Win64-Shipping.exe", "valorant")):
+        for drv in "CDEFG":
+            exe = f"{drv}:\\{rel}"
+            if os.path.isfile(exe):
+                out.append({"id": gid, "store": "Riot", "name": name, "dir": os.path.dirname(exe), "exe": exe,
+                            "launch": f'"{rcs}" --launch-product={product} --launch-patchline=live' if rcs else exe})
+                break
+    return out
+
+
+def scan_registry_stores():
+    out = []
+    for gid in _hklm_subkeys(r"SOFTWARE\GOG.com\Games"):
+        k = r"SOFTWARE\GOG.com\Games" + "\\" + gid
+        exe, name, path = _hklm(k, "exe"), _hklm(k, "gameName"), _hklm(k, "path")
+        if exe and os.path.isfile(exe):
+            out.append({"id": f"gog:{gid}", "store": "GOG", "name": name or os.path.basename(path or exe), "dir": path or os.path.dirname(exe),
+                        "exe": exe, "launch": exe})
+    for uid in _hklm_subkeys(r"SOFTWARE\Ubisoft\Launcher\Installs"):
+        d = _hklm(r"SOFTWARE\Ubisoft\Launcher\Installs" + "\\" + uid, "InstallDir")
+        if d and os.path.isdir(d):
+            nm = os.path.basename(d.rstrip("\\/"))
+            out.append({"id": f"ubi:{uid}", "store": "Ubisoft", "name": nm, "dir": d, "launch": f"uplay://launch/{uid}/0"})
+    for title in _hklm_subkeys(r"SOFTWARE\Rockstar Games"):
+        d = _hklm(r"SOFTWARE\Rockstar Games" + "\\" + title, "InstallFolder")
+        if d and os.path.isdir(d) and "launcher" not in title.lower() and "social club" not in title.lower():
+            out.append({"id": f"rockstar:{title}", "store": "Rockstar", "name": title, "dir": d, "launch": ""})
+    return out
+
+
+def scan_library():
+    found = []
+    for fn in (scan_steam, scan_epic, scan_riot, scan_registry_stores):
+        try:
+            found += fn()
+        except Exception:
+            log("scan", fn.__name__, traceback.format_exc())
+    if not IS_WIN and not found:
+        found = [
+            {"id": "steam:730", "store": "Steam", "name": "Counter-Strike 2", "appid": 730, "dir": "/demo/cs2", "exe": "C:\\Steam\\cs2.exe", "size": 38e9, "launch": "steam://rungameid/730"},
+            {"id": "steam:271590", "store": "Steam", "name": "Grand Theft Auto V", "appid": 271590, "dir": "/demo/gta", "exe": "C:\\Steam\\GTA5.exe", "size": 110e9, "launch": "steam://rungameid/271590"},
+            {"id": "steam:1091500", "store": "Steam", "name": "Cyberpunk 2077", "appid": 1091500, "dir": "/demo/cp", "exe": "C:\\Steam\\Cyberpunk2077.exe", "size": 70e9, "launch": "steam://rungameid/1091500"},
+            {"id": "steam:1245620", "store": "Steam", "name": "ELDEN RING", "appid": 1245620, "dir": "/demo/er", "exe": "C:\\Steam\\eldenring.exe", "size": 60e9, "launch": "steam://rungameid/1245620"},
+            {"id": "steam:2357570", "store": "Steam", "name": "Overwatch 2", "appid": 2357570, "dir": "/demo/ow", "exe": "C:\\Steam\\Overwatch.exe", "size": 50e9, "launch": "steam://rungameid/2357570"},
+            {"id": "steam:1172470", "store": "Steam", "name": "Apex Legends", "appid": 1172470, "dir": "/demo/apex", "exe": "C:\\Steam\\r5apex.exe", "size": 75e9, "launch": "steam://rungameid/1172470"},
+            {"id": "riot:lol", "store": "Riot", "name": "League of Legends", "dir": "/demo/lol", "exe": "C:\\Riot Games\\League of Legends\\Game\\League of Legends.exe", "launch": ""},
+            {"id": "riot:valorant", "store": "Riot", "name": "VALORANT", "dir": "/demo/val", "exe": "C:\\Riot Games\\VALORANT\\VALORANT-Win64-Shipping.exe", "launch": ""},
+            {"id": "epic:Fortnite", "store": "Epic", "name": "Fortnite", "dir": "/demo/fn", "exe": "C:\\Epic\\FortniteClient-Win64-Shipping.exe", "size": 33e9, "launch": ""},
+            {"id": "epic:RocketLeague", "store": "Epic", "name": "Rocket League", "dir": "/demo/rl", "exe": "C:\\Epic\\RocketLeague.exe", "size": 25e9, "launch": ""},
+        ]
+    old = {g["id"]: g for g in LIB.get("games", [])}
+    out = []
+    for g in found:
+        o = old.get(g["id"], {})
+        if o.get("exe_manual"):
+            g["exe"], g["exe_manual"] = o["exe"], True
+        if not g.get("exe"):
+            g["exe"] = o.get("exe") if o.get("exe") and os.path.isfile(o.get("exe", "")) else guess_exe(g.get("dir"), g.get("name", ""))
+        for k in ("cover", "appid_guess", "pcgw"):
+            if k in o and k not in g:
+                g[k] = o[k]
+        out.append(g)
+    for g in LIB.get("games", []):  # ručno dodane igre ostaju
+        if g.get("store") == "Ručno" and g["id"] not in {x["id"] for x in out}:
+            out.append(g)
+    out.sort(key=lambda g: g["name"].lower())
+    LIB["games"], LIB["scanned"] = out, int(time.time())
+    write_json(LIB_FILE, LIB)
+    return out
+
+
+def lib_game(gid):
+    return next((g for g in LIB.get("games", []) if g["id"] == gid), None)
+
+
+def lib_add_manual(exe):
+    nm = re.sub(r"[-_]", " ", os.path.basename(os.path.dirname(exe)) or os.path.basename(exe)[:-4]).strip()
+    g = {"id": "manual:" + os.path.normcase(exe), "store": "Ručno", "name": nm or os.path.basename(exe), "dir": os.path.dirname(exe),
+         "exe": exe, "exe_manual": True, "launch": exe}
+    LIB["games"] = [x for x in LIB.get("games", []) if x["id"] != g["id"]] + [g]
+    write_json(LIB_FILE, LIB)
+    return g
+
+
+def steam_cover_local(appid):
+    """Korica iz Steamove keš memorije (radi i bez interneta)."""
+    for lib in steam_libraries()[:1]:
+        lc = os.path.join(lib, "appcache", "librarycache")
+        for c in (os.path.join(lc, f"{appid}_library_600x900.jpg"), os.path.join(lc, str(appid), "library_600x900.jpg")):
+            if os.path.isfile(c):
+                return c
+        d = os.path.join(lc, str(appid))
+        if os.path.isdir(d):
+            for root, _, files in os.walk(d):
+                for f in files:
+                    if f.startswith("library_600x900") and f.endswith((".jpg", ".png")):
+                        return os.path.join(root, f)
+    return None
+
+
+def steam_search_appid(name):
+    """Za igre koje nisu sa Steama: nađi Steam appid po imenu (za koricu i PCGamingWiki)."""
+    q = urllib.parse.quote(name)
+    req = urllib.request.Request(f"https://store.steampowered.com/api/storesearch/?term={q}&l=english&cc=US", headers={"User-Agent": "BashBattery"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        items = json.load(r).get("items", [])
+    norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
+    for it in items:
+        if norm(it.get("name", "")) == norm(name):
+            return it.get("id")
+    return items[0]["id"] if items else None
+
+
+def cover_url(g):
+    appid = g.get("appid") or g.get("appid_guess")
+    if g.get("appid") and IS_WIN:
+        local = steam_cover_local(g["appid"])
+        if local:
+            return "/img?p=" + urllib.parse.quote(local) + "&t=" + TOKEN
+    if appid:
+        return f"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/{appid}/library_600x900.jpg"
+    return ""
+
+
+def lib_covers():
+    """Pozadinski: za igre bez Steam appid-a potraži appid po imenu (samo jednom)."""
+    changed = False
+    for g in LIB.get("games", []):
+        if g.get("appid") or "appid_guess" in g:
+            continue
+        try:
+            g["appid_guess"] = steam_search_appid(g["name"])
+        except Exception:
+            g["appid_guess"] = None
+        changed = True
+        time.sleep(0.3)
+    if changed:
+        write_json(LIB_FILE, LIB)
+
+
+# ---------------------------------------------------------------- PCGamingWiki: šta igra podržava i gdje čuva postavke
+
+PCGW_API = "https://www.pcgamingwiki.com/w/api.php"
+
+
+def _get(url, timeout=15):
+    req = urllib.request.Request(url, headers={"User-Agent": "BashBattery/1.3 (bashlab; basaofficial.github.io)"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.geturl(), r.read().decode("utf-8", "replace")
+
+
+def pcgw_title(g):
+    appid = g.get("appid") or g.get("appid_guess")
+    if appid:
+        try:
+            final, _ = _get(f"https://www.pcgamingwiki.com/api/appid.php?appid={appid}")
+            m = re.search(r"/wiki/([^?#]+)", final)
+            if m:
+                return urllib.parse.unquote(m.group(1))
+        except Exception:
+            pass
+    _, body = _get(f"{PCGW_API}?action=opensearch&format=json&limit=1&search=" + urllib.parse.quote(g["name"]))
+    res = json.loads(body)
+    return res[1][0] if len(res) > 1 and res[1] else None
+
+
+def pcgw_parse(wikitext):
+    feats = {}
+    m = re.search(r"\{\{Video\s*\|(.*?)\n\}\}", wikitext, re.S)
+    if m:
+        for k, v in re.findall(r"\|\s*([a-z0-9 ]+?)\s*=\s*([^\n|]*)", m.group(1), re.I):
+            feats[k.strip().lower()] = v.strip()
+    low = wikitext.lower()
+    tech = {
+        "dlss": bool(re.search(r"\bdlss\b", low)), "fsr": bool(re.search(r"\bfsr\b|fidelityfx super resolution", low)),
+        "xess": "xess" in low, "reflex": "reflex" in low, "framegen": bool(re.search(r"frame generation|framegen|dlss 3|fsr 3", low)),
+        "raytracing": feats.get("ray tracing", "").lower() in ("true", "limited") or "ray tracing" in feats.get("ray tracing notes", "").lower(),
+        "hfr": feats.get("120 fps", "").lower() in ("true", "limited"), "vsync": feats.get("vsync", "").lower() != "false",
+        "borderless": feats.get("borderless windowed", "").lower() in ("true", "limited"),
+        "upscaling": feats.get("upscaling", "").lower() in ("true", "limited"),
+    }
+    cfg = []
+    for block in re.findall(r"\{\{Game data/config\|Windows\|(.*?)\}\}\s*\n", wikitext, re.S | re.I):
+        for part in re.split(r"\|(?![^{]*\}\})", block):
+            part = part.strip()
+            if part and "{{p|hk" not in part.lower():
+                cfg.append(part)
+    return {"features": feats, "tech": tech, "cfg": cfg}
+
+
+def pcgw_lookup(g, force=False):
+    if g.get("pcgw") and not force and time.time() - g["pcgw"].get("ts", 0) < 14 * 86400:
+        return g["pcgw"]
+    title = pcgw_title(g)
+    if not title:
+        g["pcgw"] = {"title": None, "ts": time.time()}
+    else:
+        _, body = _get(f"{PCGW_API}?action=parse&format=json&prop=wikitext&redirects=1&page=" + urllib.parse.quote(title))
+        wt_ = json.loads(body).get("parse", {}).get("wikitext", {}).get("*", "")
+        g["pcgw"] = {"title": title, "url": "https://www.pcgamingwiki.com/wiki/" + urllib.parse.quote(title.replace(" ", "_")),
+                     "ts": time.time(), **pcgw_parse(wt_)}
+    write_json(LIB_FILE, LIB)
+    return g["pcgw"]
+
+
+def expand_path(p, g):
+    """PCGamingWiki / baza putanje -> stvarne putanje na disku (s *)."""
+    home = os.path.expanduser("~")
+    steam = (steam_libraries() or [""])[0]
+    rep = {
+        "game": g.get("dir", ""), "steam": steam, "uid": "*", "userprofile": home,
+        "userprofile\\documents": os.path.join(home, "Documents"), "documents": os.path.join(home, "Documents"),
+        "userprofile\\appdata\\locallow": os.path.join(home, "AppData", "LocalLow"),
+        "localappdata": os.environ.get("LOCALAPPDATA", os.path.join(home, "AppData", "Local")),
+        "appdata": os.environ.get("APPDATA", os.path.join(home, "AppData", "Roaming")),
+        "programdata": os.environ.get("ProgramData", r"C:\ProgramData"), "public": os.environ.get("PUBLIC", r"C:\Users\Public"),
+        "username": os.path.basename(home), "exedir": os.path.dirname(g.get("exe", "")),
+    }
+    s = re.sub(r"<ref[^>]*>.*?</ref>|<ref[^>]*/>|<[^>]+>", "", p, flags=re.S)
+    s = re.sub(r"\{\{p\|([^}]+)\}\}", lambda m: rep.get(m.group(1).strip().lower(), "*"), s, flags=re.I)
+    s = re.sub(r"\{([a-z\\]+)\}", lambda m: rep.get(m.group(1).lower(), m.group(0)), s)
+    s = re.sub(r"\{\{[^}]*\}\}", "*", s)
+    s = re.sub(r"<[^>]*>", "*", s).strip().rstrip("\\/")
+    return os.path.normpath(s) if s else ""
+
+
+def game_profile(g):
+    """Provjeren profil iz baze ako postoji, inače univerzalni profil prilagođen igri (PCGamingWiki)."""
+    exe = os.path.basename(g.get("exe", "")).lower()
+    appid = g.get("appid") or g.get("appid_guess")
+    for p in pro_games():
+        if (appid and appid in p.get("appid", [])) or exe in [e.lower() for e in p.get("exe", [])] or p.get("name", "").lower() == g["name"].lower():
+            return {"kind": "verified", **{k: v for k, v in p.items() if k not in ("find_steam", "find_paths")}}
+    pw = g.get("pcgw") or {}
+    t = pw.get("tech") or {}
+    rows = [
+        ["Display Mode", "Fullscreen" + (" (ili Borderless ako alt-tabaš)" if t.get("borderless") else ""), "Najmanji input lag."],
+        ["V-Sync", "Off", "Dodaje kašnjenje. Uključi samo ako smeta kidanje slike."],
+        ["Frame rate limit", "Hz ekrana ili Unlimited" if t.get("hfr", True) else "Najviše što igra dozvoljava", ""],
+    ]
+    if t.get("dlss"):
+        rows.append(["Upscaling", "NVIDIA DLSS · Quality", "Na RTX 4050 najbolji odnos FPS-a i slike."])
+    elif t.get("fsr") or t.get("xess"):
+        rows.append(["Upscaling", ("AMD FSR" if t.get("fsr") else "Intel XeSS") + " · Quality", "Više FPS-a uz malo mekšu sliku."])
+    if t.get("reflex"):
+        rows.append(["NVIDIA Reflex", "On + Boost", "Manji input lag."])
+    if t.get("framegen"):
+        rows.append(["Frame Generation", "On u singleplayeru, Off u kompetitivnim", "Duplo više FPS-a, ali malo više kašnjenja."])
+    rows += [
+        ["Ray Tracing", "Off", "Najveći gubitak FPS-a na laptopu."] if t.get("raytracing") else None,
+        ["Shadows", "Medium ili Low", "Sjene su skoro uvijek najskuplje."],
+        ["Ambient Occlusion", "Low ili Off", ""],
+        ["Volumetric / Fog / Clouds", "Low", ""],
+        ["Motion Blur / Depth of Field / Film Grain", "Off", "Čišća slika i par FPS-a više."],
+        ["Texture Quality", "High", "RTX 4050 ima 6 GB VRAM-a. Ako trza, spusti na Medium."],
+        ["Anti-Aliasing", "Uz DLSS/FSR nije potreban" if (t.get("dlss") or t.get("fsr")) else "TAA ili FXAA", ""],
+        ["Anisotropic Filtering", "8x ili 16x", "Skoro ne košta FPS."],
+    ]
+    rows = [r for r in rows if r]
+    return {"kind": "generic", "id": g["id"], "name": g["name"], "intro": PRO_DB.get("generic", {}).get("intro", ""),
+            "settings": rows, "tips": [], "launch": None, "cfg": pw.get("cfg", []), "pcgw": pw.get("url"),
+            "verified": None, "sources": [pw["url"]] if pw.get("url") else []}
+
+
+# ---------------------------------------------------------------- backup postavki igre
+
+GBACK_DIR = os.path.join(os.path.expanduser("~"), "Documents", "Bash Battery", "Backup igara")
+
+
+def game_cfg_paths(g):
+    import glob
+    prof = game_profile(g)
+    out = []
+    for raw in prof.get("cfg") or []:
+        pth = expand_path(raw, g)
+        if not pth:
+            continue
+        for m in glob.glob(pth):
+            if os.path.exists(m) and m not in out:
+                out.append(m)
+    return out
+
+
+def _safe(name):
+    return re.sub(r'[\\/:*?"<>|]+', " ", name).strip() or "igra"
+
+
+def game_backup(g, label=""):
+    import shutil
+    paths = game_cfg_paths(g)
+    if not paths:
+        return {"error": "Ne znam gdje ova igra čuva postavke (nema podataka u bazi ni na PCGamingWiki)."}
+    stamp = time.strftime("%Y-%m-%d %H-%M-%S")
+    dest = os.path.join(GBACK_DIR, _safe(g["name"]), stamp)
+    os.makedirs(dest, exist_ok=True)
+    manifest, total = [], 0
+    for i, src in enumerate(paths):
+        tgt = os.path.join(dest, f"{i}_" + os.path.basename(src.rstrip("\\/")))
+        try:
+            if os.path.isdir(src):
+                size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(src) for f in fs)
+                if total + size > 300 * 1048576:
+                    continue
+                shutil.copytree(src, tgt)
+            else:
+                size = os.path.getsize(src)
+                shutil.copy2(src, tgt)
+            total += size
+            manifest.append({"src": src, "copy": os.path.basename(tgt), "dir": os.path.isdir(src)})
+        except Exception:
+            log("backup igre", src, traceback.format_exc())
+    write_json(os.path.join(dest, "bashbattery.json"), {"game": g["name"], "id": g["id"], "time": stamp, "label": label, "files": manifest})
+    return {"ok": True, "path": dest, "files": len(manifest), "size": total}
+
+
+def game_backups(g):
+    d = os.path.join(GBACK_DIR, _safe(g["name"]))
+    out = []
+    try:
+        for n in sorted(os.listdir(d), reverse=True):
+            m = read_json(os.path.join(d, n, "bashbattery.json"), None)
+            if m:
+                out.append({"name": n, "time": m.get("time"), "label": m.get("label", ""), "files": len(m.get("files", []))})
+    except OSError:
+        pass
+    return out
+
+
+def game_restore(g, name):
+    import shutil
+    src_dir = os.path.join(GBACK_DIR, _safe(g["name"]), name)
+    m = read_json(os.path.join(src_dir, "bashbattery.json"), None)
+    if not m:
+        return {"error": "Backup nije pronađen."}
+    game_backup(g, label="Automatski prije vraćanja")
+    n = 0
+    for f in m.get("files", []):
+        c = os.path.join(src_dir, f["copy"])
+        try:
+            if f.get("dir"):
+                if os.path.isdir(f["src"]):
+                    shutil.rmtree(f["src"])
+                shutil.copytree(c, f["src"])
+            else:
+                os.makedirs(os.path.dirname(f["src"]), exist_ok=True)
+                shutil.copy2(c, f["src"])
+            n += 1
+        except Exception:
+            log("restore igre", f, traceback.format_exc())
+    return {"ok": True, "files": n}
+
+
+# ---------------------------------------------------------------- opcije po igri (prekidači)
+
+GOPT_DEF = {"list": True, "rtx": True, "prio": True, "auto": True, "fso": False}
+
+
+def gopt(path):
+    o = dict(GOPT_DEF)
+    o.update(SETTINGS["gopt"].get(os.path.normcase(path), {}))
+    o["list"] = any(os.path.normcase(x) == os.path.normcase(path) for x in SETTINGS["games"])
+    return o
+
+
+def gopt_set(g, key, val):
+    exe = g.get("exe")
+    if not exe:
+        return {"error": "Ova igra nema .exe. Izaberi ga ručno."}
+    k = os.path.normcase(exe)
+    if key == "list":
+        if val and not gopt(exe)["list"]:
+            SETTINGS["games"].append(exe)
+        if not val:
+            SETTINGS["games"] = [x for x in SETTINGS["games"] if os.path.normcase(x) != k]
+    elif key == "fso":
+        b = load_backup()
+        backup_key(b, "fso:" + exe)
+        kset("fso:" + exe, "~ DISABLEDXMAXIMIZEDWINDOWEDMODE" if val else b["values"].get("fso:" + exe))
+        SETTINGS["gopt"].setdefault(k, {})["fso"] = bool(val)
+    elif key in GOPT_DEF:
+        SETTINGS["gopt"].setdefault(k, {})[key] = bool(val)
+    save_settings()
+    return {"ok": True, "opt": gopt(exe)}
+
+
+def launch_game(g):
+    cmd = g.get("launch") or g.get("exe")
+    if not cmd:
+        return {"error": "Ne znam kako pokrenuti ovu igru."}
+    exe = g.get("exe")
+    if exe and gopt(exe)["list"] and gopt(exe)["auto"] and SETTINGS["mode"] != "gaming":
+        GAME.update(active=True, game=os.path.basename(exe), prev=SETTINGS["mode"] or "normal", miss=-6)
+        apply_mode("gaming", source="game")
+    if IS_WIN:
+        if cmd.startswith('"'):
+            subprocess.Popen(cmd, creationflags=NO_WINDOW)
+        else:
+            os.startfile(cmd)
+    return {"ok": True}
 
 
 # ---------------------------------------------------------------- potrošači
@@ -2582,9 +3083,88 @@ def api(name, body):
         threading.Thread(target=measure_fps, args=(game, int(body.get("secs") or 60)), daemon=True).start()
         return {"ok": True}
     if name == "pro":
-        return {"games": [{k: v for k, v in g.items() if k not in ("steam", "paths")} for g in PRO], "general": PRO_GENERAL}
+        return {"games": [{k: v for k, v in g.items() if k not in ("find_steam", "find_paths")} for g in pro_games()],
+                "general": PRO_DB.get("general", []), "version": PRO_DB.get("version")}
+    if name == "pro_check":
+        return pro_check()
+    if name == "pro_install":
+        return pro_install()
+    if name == "pro_request":
+        return pro_request(str(body.get("name") or "")[:120], str(body.get("note") or "")[:500])
+    if name == "lib":
+        if body.get("scan") or not LIB.get("games"):
+            scan_library()
+            threading.Thread(target=lib_covers, daemon=True).start()
+        rows = []
+        for g in LIB["games"]:
+            o = gopt(g["exe"]) if g.get("exe") else None
+            prof = game_profile(g)
+            rows.append({"id": g["id"], "name": g["name"], "store": g["store"], "cover": cover_url(g), "exe": g.get("exe", ""),
+                         "size": g.get("size", 0), "list": bool(o and o["list"]), "verified": prof["kind"] == "verified"})
+        return {"games": rows, "scanned": LIB.get("scanned"), "pro_version": PRO_DB.get("version")}
+    if name.startswith("game_"):
+        g = lib_game(body.get("id", ""))
+        if not g:
+            return {"error": "Igra nije pronađena. Skeniraj ponovo."}
+        if name == "game_detail":
+            if body.get("pcgw"):
+                try:
+                    pcgw_lookup(g, force=bool(body.get("force")))
+                except Exception as e:
+                    log("pcgw", traceback.format_exc())
+                    g.setdefault("pcgw", {})["error"] = str(e)
+            exe = g.get("exe", "")
+            return {"game": {k: v for k, v in g.items() if k != "pcgw"}, "cover": cover_url(g), "opt": gopt(exe) if exe else None,
+                    "profile": game_profile(g), "pcgw": {k: v for k, v in (g.get("pcgw") or {}).items() if k != "features"},
+                    "cfg": game_cfg_paths(g), "backups": game_backups(g), "done": SETTINGS["gdone"].get(g["id"], []),
+                    "fps": [r for r in FPS if exe and os.path.normcase(r["game"]) == os.path.normcase(exe)][-6:],
+                    "running": running_game_path(exe) if exe else False}
+        if name == "game_opt":
+            return gopt_set(g, body.get("key"), bool(body.get("val")))
+        if name == "game_done":
+            lst = SETTINGS["gdone"].setdefault(g["id"], [])
+            k = str(body.get("set"))
+            if body.get("on") and k not in lst:
+                lst.append(k)
+            if not body.get("on") and k in lst:
+                lst.remove(k)
+            save_settings()
+            return {"ok": True, "done": lst}
+        if name == "game_exe":
+            pth = file_dialog("open", directory=g.get("dir", ""), file_types=("Igra (*.exe)",)) if WINDOW is not None else None
+            if not pth:
+                return {"cancel": True}
+            g["exe"], g["exe_manual"] = pth, True
+            write_json(LIB_FILE, LIB)
+            return {"ok": True}
+        if name == "game_launch":
+            return launch_game(g)
+        if name == "game_backup":
+            return game_backup(g, str(body.get("label") or ""))
+        if name == "game_restore":
+            return game_restore(g, str(body.get("name") or ""))
+        if name == "game_open_backups":
+            d = os.path.join(GBACK_DIR, _safe(g["name"]))
+            os.makedirs(d, exist_ok=True)
+            open_url(d)
+            return {"ok": True}
+        if name == "game_fps":
+            if FPS_JOB["status"] == "run":
+                return {"error": "Mjerenje već traje."}
+            if not g.get("exe") or not running_game_path(g["exe"]):
+                return {"error": "Prvo pokreni igru, pa klikni Izmjeri FPS."}
+            threading.Thread(target=measure_fps, args=(g["exe"], 60), daemon=True).start()
+            return {"ok": True}
+        raise ValueError("Nepoznata komanda: " + name)
+    if name == "lib_add":
+        pth = file_dialog("open", file_types=("Igra (*.exe)",)) if WINDOW is not None else body.get("path")
+        if not pth:
+            return {"cancel": True}
+        g = lib_add_manual(pth)
+        threading.Thread(target=lib_covers, daemon=True).start()
+        return {"ok": True, "id": g["id"]}
     if name == "pro_find":
-        prof = next((g for g in PRO if g["id"] == body.get("id")), None)
+        prof = next((g for g in pro_games() if g["id"] == body.get("id")), None)
         return {"paths": find_game(prof) if prof else []}
     if name == "pro_apply":
         r = apply_pro(body.get("id"), bool(body.get("fso", True)))
@@ -2658,6 +3238,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urllib.parse.urlsplit(self.path)
         qs = urllib.parse.parse_qs(u.query)
+        if u.path == "/img":
+            p = (qs.get("p") or [""])[0]
+            if (qs.get("t") or [""])[0] != TOKEN or "librarycache" not in p.lower() or not p.lower().endswith((".jpg", ".png")) or not os.path.isfile(p):
+                return self._send(404, b"", "text/plain")
+            with open(p, "rb") as f:
+                return self._send(200, f.read(), "image/png" if p.lower().endswith(".png") else "image/jpeg", {"Cache-Control": "max-age=86400"})
         if u.path in ("/", "/index.html"):
             if (qs.get("t") or [""])[0] != TOKEN:
                 return self._send(403, b"Forbidden", "text/plain")
@@ -2810,9 +3396,30 @@ def selftest():
     t("stats", lambda: (stats_add({"present": True, "plugged": False, "watts": -10.0}, 60), stats_view())[1])
     t("tray icon", lambda: tray_image("eco", 71).size)
     t("taskbar image", lambda: render_text_image("71%  ·  još 3 h 5 min", 48, 1.25, False, "eco").size)
-    t("pro list", lambda: [g["id"] for g in PRO])
+    t("pro list", lambda: [g["id"] for g in pro_games()])
     t("steam libs", steam_libraries)
-    t("find cs2", lambda: find_game(PRO[0]))
+    t("find cs2", lambda: find_game(pro_games()[0]))
+    t("pro db", lambda: (PRO_DB.get("version"), len(pro_games())))
+    t("library scan", lambda: [(g["store"], g["name"], g.get("exe")) for g in scan_library()][:8])
+    t("guess exe (Windows)", lambda: guess_exe(os.environ.get("SystemRoot", "/usr") + ("\\System32" if IS_WIN else "/bin"), "notepad"))
+    for nm, appid in (("Counter-Strike 2", 730), ("Cyberpunk 2077", 1091500), ("League of Legends", None)):
+        def look(nm=nm, appid=appid):
+            g = {"id": "test:" + nm, "name": nm, "appid": appid, "dir": "C:\\Games\\X", "exe": "C:\\Games\\X\\x.exe"}
+            pw = pcgw_lookup(g, force=True)
+            return {"title": pw.get("title"), "tech": pw.get("tech"), "cfg": pw.get("cfg"), "expanded": [expand_path(c, g) for c in pw.get("cfg", [])],
+                    "profile_rows": len(game_profile(g)["settings"]), "kind": game_profile(g)["kind"]}
+        try:
+            print("[net] pcgw " + nm + ":", json.dumps(look(), ensure_ascii=False)[:1500], flush=True)
+        except Exception:
+            print("[net-greška] pcgw " + nm, traceback.format_exc()[-600:], flush=True)
+    try:
+        print("[net] steam search:", steam_search_appid("Rocket League"), flush=True)
+    except Exception:
+        print("[net-greška] steam search", traceback.format_exc()[-400:], flush=True)
+    try:
+        print("pro_check:", pro_check(), flush=True)
+    except Exception as e:
+        print("pro_check (sajt možda još nije objavljen):", e, flush=True)
 
     def csv_test():
         f = os.path.join(DATA_DIR, "t.csv")

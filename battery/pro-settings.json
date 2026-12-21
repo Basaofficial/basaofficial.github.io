@@ -1,0 +1,528 @@
+{
+ "version": "2026-12-22",
+ "updated": "22.12.2026.",
+ "note": "Provjerene postavke za što više FPS-a. Bash Battery ih preuzima dugmetom Provjeri nove postavke.",
+ "games": [
+  {
+   "id": "cs2",
+   "name": "Counter-Strike 2",
+   "short": "CS2",
+   "exe": [
+    "cs2.exe"
+   ],
+   "launch": "-novid -console -fullscreen -freq 144",
+   "launch_where": "Steam → desni klik na Counter-Strike 2 → Properties → Launch Options. Broj iza -freq neka bude Hz tvog ekrana.",
+   "intro": "Profiji igraju što više FPS-a i jasnu sliku. Većina igra 1280×960 rastegnuto (4:3), a efekte drži nisko.",
+   "settings": [
+    [
+     "Rezolucija",
+     "1280×960, 4:3 Stretched",
+     "Više FPS-a i širi modeli igrača. Ako ti je ružno: 1920×1080."
+    ],
+    [
+     "Display Mode",
+     "Fullscreen",
+     "Manji input lag nego prozor."
+    ],
+    [
+     "Boost Player Contrast",
+     "Enabled",
+     "Igrači se bolje vide, bez gubitka FPS-a."
+    ],
+    [
+     "Wait for Vertical Sync",
+     "Disabled",
+     "V-Sync dodaje kašnjenje."
+    ],
+    [
+     "NVIDIA Reflex",
+     "Enabled + Boost",
+     "Manji input lag na RTX grafici."
+    ],
+    [
+     "Max FPS (u igri)",
+     "0 (bez limita)",
+     "Ako imaš G-Sync: Hz ekrana minus 3."
+    ],
+    [
+     "Multisampling Anti-Aliasing",
+     "None ili CMAA2",
+     "4x MSAA samo ako imaš FPS viška."
+    ],
+    [
+     "Global Shadow Quality",
+     "Low",
+     "Uz Dynamic Shadows: All sjene igrača ostaju vidljive."
+    ],
+    [
+     "Dynamic Shadows",
+     "All",
+     "Vidiš sjene igrača iza ugla."
+    ],
+    [
+     "Model / Texture Detail",
+     "Low ili Medium",
+     "Samo izgled, bez prednosti u igri."
+    ],
+    [
+     "Shader Detail",
+     "Low",
+     "Velik dobitak FPS-a."
+    ],
+    [
+     "Particle Detail",
+     "Low",
+     "Manje dima i iskri, stabilniji FPS u borbi."
+    ],
+    [
+     "Ambient Occlusion",
+     "Disabled",
+     "Stalan dobitak FPS-a."
+    ],
+    [
+     "High Dynamic Range",
+     "Performance",
+     "Mali dobitak FPS-a."
+    ],
+    [
+     "FidelityFX Super Resolution",
+     "Disabled",
+     "Mutni neprijatelji u daljini."
+    ],
+    [
+     "Texture Filtering",
+     "Bilinear",
+     "Najlakše za grafičku."
+    ]
+   ],
+   "tips": [
+    "Ne dodaji stare CS:GO komande (-high, -threads, +cl_forcepreload). U CS2 ne pomažu ili smetaju.",
+    "U Windowsu isključi ubrzanje miša (Bash Battery → Gaming → Bez ubrzanja miša)."
+   ],
+   "find_steam": [
+    "Counter-Strike Global Offensive\\game\\bin\\win64\\cs2.exe"
+   ],
+   "find_paths": [],
+   "appid": [
+    730
+   ],
+   "cfg": [
+    "{steam}\\userdata\\*\\730\\local\\cfg"
+   ],
+   "sources": [
+    "https://steamdb.com/en/articles/cs2-best-settings-for-competitive",
+    "https://www.evetech.co.za/best-settings-counter-strike-2-pc/e/3806"
+   ],
+   "verified": "2026-12-22"
+  },
+  {
+   "id": "lol",
+   "name": "League of Legends",
+   "short": "LoL",
+   "exe": [
+    "League of Legends.exe"
+   ],
+   "launch": null,
+   "launch_where": "",
+   "intro": "LoL najviše opterećuje procesor. Sjene su najveći gubitak FPS-a, a profiji drže stabilan FPS u timskim borbama.",
+   "settings": [
+    [
+     "Rezolucija",
+     "Rezolucija ekrana",
+     ""
+    ],
+    [
+     "Window Mode",
+     "Borderless ili Full Screen",
+     "Borderless za brzi Alt+Tab."
+    ],
+    [
+     "Character Quality",
+     "Medium",
+     "Dovoljno jasno, manje posla."
+    ],
+    [
+     "Environment Quality",
+     "Low",
+     ""
+    ],
+    [
+     "Effects Quality",
+     "Low",
+     "Stabilniji FPS u timskim borbama."
+    ],
+    [
+     "Shadows",
+     "Off",
+     "Najveći dobitak FPS-a."
+    ],
+    [
+     "Character Inking",
+     "Off",
+     ""
+    ],
+    [
+     "Anti-Aliasing",
+     "Off",
+     ""
+    ],
+    [
+     "Wait for Vertical Sync",
+     "Off",
+     "Dodaje input lag."
+    ],
+    [
+     "Frame Rate Cap",
+     "Hz ekrana (npr. 144) ili 240",
+     "Ujednačen FPS bolje izgleda nego skokovi."
+    ],
+    [
+     "Hide Eye Candy",
+     "On",
+     "Manje ukrasa na mapi."
+    ],
+    [
+     "Klijent: Low Spec Mode",
+     "On",
+     "Klijent troši manje dok si u lobiju."
+    ],
+    [
+     "Klijent: Close client during game",
+     "On",
+     "Klijent ne radi u pozadini dok igraš."
+    ]
+   ],
+   "tips": [
+    "Uključi Quick Cast za sve sposobnosti, kao većina profija."
+   ],
+   "find_steam": [],
+   "find_paths": [
+    "Riot Games\\League of Legends\\Game\\League of Legends.exe"
+   ],
+   "appid": [],
+   "cfg": [
+    "{exedir}\\..\\Config"
+   ],
+   "sources": [
+    "https://prosettings.net/guides/league-of-legends-options/",
+    "https://support.riotgames.com/en-us/riot/performance/optimize-graphics-settings-for-better-fps-windows-and-mac"
+   ],
+   "verified": "2026-12-22"
+  },
+  {
+   "id": "gta5",
+   "name": "GTA V",
+   "short": "GTA V",
+   "exe": [
+    "GTA5.exe",
+    "GTA5_Enhanced.exe"
+   ],
+   "launch": null,
+   "launch_where": "",
+   "intro": "U GTA V najviše FPS-a jedu trava, MSAA i duge sjene, a u vožnji se jedva vide. Ovo je postavka za 144 Hz.",
+   "settings": [
+    [
+     "DirectX",
+     "DirectX 11 (Legacy)",
+     "Enhanced verzija: DLSS umjesto MSAA."
+    ],
+    [
+     "FXAA",
+     "On",
+     "Gotovo besplatno zaglađivanje."
+    ],
+    [
+     "MSAA",
+     "Off",
+     "Jedna od najskupljih opcija."
+    ],
+    [
+     "DLSS (Enhanced)",
+     "Quality ili Balanced",
+     "Na RTX kartici više FPS-a uz lijepu sliku."
+    ],
+    [
+     "Ray Tracing (Enhanced)",
+     "Off",
+     "Velik gubitak FPS-a na laptopu."
+    ],
+    [
+     "VSync",
+     "Off",
+     ""
+    ],
+    [
+     "Population Density",
+     "50–60%",
+     "U Online ionako ima drugih igrača."
+    ],
+    [
+     "Population Variety",
+     "50%",
+     ""
+    ],
+    [
+     "Distance Scaling",
+     "50%",
+     ""
+    ],
+    [
+     "Texture Quality",
+     "High",
+     "RTX 4050 ima 6 GB VRAM-a, to je dovoljno."
+    ],
+    [
+     "Shader Quality",
+     "Normal",
+     ""
+    ],
+    [
+     "Shadow Quality",
+     "Normal",
+     ""
+    ],
+    [
+     "Reflection Quality / Reflection MSAA",
+     "Normal / Off",
+     ""
+    ],
+    [
+     "Water / Particles Quality",
+     "Normal",
+     ""
+    ],
+    [
+     "Grass Quality",
+     "Normal",
+     "Najveći ubica FPS-a, na Ultra i do -18%."
+    ],
+    [
+     "Soft Shadows",
+     "Sharp",
+     ""
+    ],
+    [
+     "Post FX",
+     "Normal",
+     ""
+    ],
+    [
+     "Long Shadows / High Resolution Shadows",
+     "Off",
+     ""
+    ],
+    [
+     "High Detail Streaming While Flying",
+     "Off",
+     "Manje trzanja u letu."
+    ],
+    [
+     "Extended Distance Scaling",
+     "0",
+     ""
+    ]
+   ],
+   "tips": [
+    "Prvo snizi Grass, MSAA i sjene. To daje najviše FPS-a za najmanje razlike u slici."
+   ],
+   "find_steam": [
+    "Grand Theft Auto V\\GTA5.exe",
+    "Grand Theft Auto V Enhanced\\GTA5_Enhanced.exe"
+   ],
+   "find_paths": [
+    "Program Files\\Rockstar Games\\Grand Theft Auto V\\GTA5.exe",
+    "Program Files\\Epic Games\\GTAV\\GTA5.exe"
+   ],
+   "appid": [
+    271590,
+    3240220
+   ],
+   "cfg": [
+    "{documents}\\Rockstar Games\\GTA V\\settings.xml",
+    "{documents}\\Rockstar Games\\GTAV Enhanced\\settings.xml"
+   ],
+   "sources": [
+    "https://www.evetech.co.za/best-settings-gta-v-online/e/3808",
+    "https://hone.gg/blog/gta-5-settings/"
+   ],
+   "verified": "2026-12-22"
+  },
+  {
+   "id": "valorant",
+   "name": "Valorant",
+   "short": "Valorant",
+   "exe": [
+    "VALORANT-Win64-Shipping.exe"
+   ],
+   "launch": null,
+   "launch_where": "",
+   "intro": "Valorant radi i na slabim kartama. Profiji drže sve nisko radi čiste slike i najmanjeg kašnjenja.",
+   "settings": [
+    [
+     "Display Mode",
+     "Fullscreen",
+     ""
+    ],
+    [
+     "Rezolucija",
+     "Rezolucija ekrana",
+     ""
+    ],
+    [
+     "Limit FPS",
+     "Off",
+     "Ili malo iznad Hz ekrana."
+    ],
+    [
+     "Material / Texture / Detail / UI Quality",
+     "Low",
+     ""
+    ],
+    [
+     "Vignette",
+     "Off",
+     ""
+    ],
+    [
+     "VSync",
+     "Off",
+     ""
+    ],
+    [
+     "Anti-Aliasing",
+     "MSAA 2x ili None",
+     ""
+    ],
+    [
+     "Anisotropic Filtering",
+     "1x–4x",
+     ""
+    ],
+    [
+     "Improve Clarity",
+     "Off",
+     ""
+    ],
+    [
+     "Bloom / Distortion / Cast Shadows",
+     "Off",
+     ""
+    ],
+    [
+     "NVIDIA Reflex Low Latency",
+     "On + Boost",
+     ""
+    ]
+   ],
+   "tips": [
+    "Vanguard (anti-cheat) mora raditi, nemoj ga gasiti preko Potrošača."
+   ],
+   "find_steam": [],
+   "find_paths": [
+    "Riot Games\\VALORANT\\live\\ShooterGame\\Binaries\\Win64\\VALORANT-Win64-Shipping.exe"
+   ],
+   "appid": [],
+   "cfg": [
+    "{localappdata}\\VALORANT\\Saved\\Config"
+   ],
+   "sources": [],
+   "verified": "2026-12-22"
+  },
+  {
+   "id": "fortnite",
+   "name": "Fortnite",
+   "short": "Fortnite",
+   "exe": [
+    "FortniteClient-Win64-Shipping.exe"
+   ],
+   "launch": null,
+   "launch_where": "",
+   "intro": "Profiji gotovo svi igraju Performance mod: igra izgleda jednostavnije, ali FPS višestruko skoči.",
+   "settings": [
+    [
+     "Rendering Mode",
+     "Performance",
+     "Najveći skok FPS-a u igri."
+    ],
+    [
+     "Window Mode",
+     "Fullscreen",
+     ""
+    ],
+    [
+     "Frame Rate Limit",
+     "Hz ekrana ili Unlimited",
+     ""
+    ],
+    [
+     "3D Resolution",
+     "100%",
+     ""
+    ],
+    [
+     "View Distance",
+     "Medium ili Far",
+     "Daleki igrači ostaju vidljivi."
+    ],
+    [
+     "Meshes",
+     "Low",
+     ""
+    ],
+    [
+     "Show Grass",
+     "Off",
+     ""
+    ],
+    [
+     "VSync / Motion Blur",
+     "Off",
+     ""
+    ],
+    [
+     "NVIDIA Reflex Low Latency",
+     "On + Boost",
+     ""
+    ]
+   ],
+   "tips": [
+    "Uključi i „Pre-download streamed objects” da nema trzanja na početku meča."
+   ],
+   "find_steam": [],
+   "find_paths": [
+    "Program Files\\Epic Games\\Fortnite\\FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe"
+   ],
+   "appid": [],
+   "cfg": [
+    "{localappdata}\\FortniteGame\\Saved\\Config\\WindowsClient\\GameUserSettings.ini"
+   ],
+   "sources": [],
+   "verified": "2026-12-22"
+  }
+ ],
+ "general": [
+  [
+   "NVIDIA Control Panel → Low Latency Mode",
+   "On (Ultra samo ako igra nema Reflex)"
+  ],
+  [
+   "NVIDIA Control Panel → Power management mode",
+   "Prefer maximum performance (samo za igre)"
+  ],
+  [
+   "NVIDIA Control Panel → Preferred refresh rate",
+   "Highest available"
+  ],
+  [
+   "NVIDIA driver",
+   "Uvijek najnoviji Game Ready"
+  ],
+  [
+   "Laptop",
+   "Na punjaču, na tvrdoj podlozi, ventilacija slobodna"
+  ]
+ ],
+ "generic": {
+  "intro": "Univerzalni FPS profil za igre koje još nemaju provjeren profil. Prilagođen je onome što igra podržava (podaci s PCGamingWiki)."
+ }
+}

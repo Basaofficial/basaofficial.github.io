@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "tools/battery-win/**"
+      - "battery/pro-settings.json"
       - ".github/workflows/battery-windows.yml"
   workflow_dispatch:
 
@@ -62,6 +63,7 @@ jobs:
             --add-data "tools/battery-win/icon.ico;." \
             --add-data "tools/battery-win/build.txt;." \
             --add-binary "tools/battery-win/PresentMon.exe;." \
+            --add-data "battery/pro-settings.json;." \
             --hidden-import pystray._win32 \
             tools/battery-win/app.py
 
