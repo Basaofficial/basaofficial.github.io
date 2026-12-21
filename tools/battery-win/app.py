@@ -29,7 +29,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Bash Battery"
-VERSION = "1.1"
+VERSION = "1.2"
 IS_WIN = os.name == "nt"
 FROZEN = getattr(sys, "frozen", False)
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -115,6 +115,11 @@ DEFAULTS = {
                  "Discord.exe", "Spotify.exe", "Code.exe"],
     "eco_kill": ["steam.exe", "EpicGamesLauncher.exe", "Battle.net.exe", "EADesktop.exe", "upc.exe"],
     "gaming_kill": ["OneDrive.exe", "ms-teams.exe", "Teams.exe", "PhoneExperienceHost.exe", "Widgets.exe"],
+    "eco_eff_apps": ["Discord.exe", "Spotify.exe", "OneDrive.exe", "ms-teams.exe", "Teams.exe", "WhatsApp.exe", "Telegram.exe"],
+    "auto_game": True,       # Gaming sam kad se pokrene igra s liste
+    "hotkeys": True,         # Ctrl+Alt+E / N / G
+    "taskbar_text": True,    # trajanje baterije lijevo dole na traci
+    "taskbar_x": 12,         # pomak od lijeve ivice trake (px)
 }
 
 
@@ -404,6 +409,9 @@ TWEAKS = [
      {"list": "eco_apps", "kind": "names"}),
     ("eco_kill", "eco", True, "Zatvori launchere igrica", "Steam, Epic i slični drže RTX budnim i troše bateriju.",
      {"list": "eco_kill", "kind": "names"}),
+    ("eco_eff", "eco", True, "Efficiency mode za pozadinske programe", "Programi s liste rade dalje, ali štedljivo, kao „Efficiency mode” u Task Manageru.",
+     {"list": "eco_eff_apps", "kind": "names"}),
+    ("eco_bt", "eco", False, "Isključi Bluetooth", "Štedi bateriju. Pazi: isključi i Bluetooth slušalice i miš."),
     ("normal_bright", "normal", False, "Postavi svjetlinu", "Ako je isključeno, ostaje svjetlina koju imaš.",
      {"slider": "normal_bright", "min": 10, "max": 100}),
     ("g_cpu", "gaming", True, "Procesor uvijek na punom taktu", "Na punjaču procesor ne spušta takt, pa nema naglih padova FPS-a."),
@@ -656,6 +664,10 @@ def kget(key):
         return reg_get(path, name)
     if key.startswith("gpu:"):
         return reg_get(GPU_KEY, key[4:])
+    if key.startswith("fso:"):
+        return reg_get(FSO_KEY, key[4:])
+    if key == "bt":
+        return get_bt()
     raise KeyError(key)
 
 
@@ -676,6 +688,10 @@ def kset(key, val) -> bool:
         return ok
     if key.startswith("gpu:"):
         return reg_set(GPU_KEY, key[4:], val)
+    if key.startswith("fso:"):
+        return reg_set(FSO_KEY, key[4:], val)
+    if key == "bt":
+        return set_bt(val)
     raise KeyError(key)
 
 
@@ -820,6 +836,9 @@ def mode_targets(mode):
             t[REG_TRANSP] = (0, "Prozirnost Windowsa isključena")
         if tw("eco_bg"):
             t[REG_BGAPPS] = (1, "Store aplikacije miruju u pozadini")
+        if tw("eco_bt"):
+            if kget("bt") is not None:
+                t["bt"] = ("Off", "Bluetooth isključen")
         if tw("eco_gpu"):
             for pth in app_paths(S["eco_apps"]):
                 t["gpu:" + pth] = ("GpuPreference=1;", "Štedljiva grafika: " + os.path.basename(pth))
@@ -849,7 +868,9 @@ def mode_targets(mode):
     return t
 
 
-def apply_mode(mode: str) -> dict:
+def apply_mode(mode: str, source: str = "user") -> dict:
+    if source == "user":
+        GAME["prev"] = None  # ručna promjena: ne vraćaj mod kad se igra zatvori
     if mode == "balans":
         mode = "normal"
     if mode not in MODE_NAMES:
@@ -899,7 +920,7 @@ def apply_mode(mode: str) -> dict:
         targets = mode_targets(mode)
         restored = 0
         for key, orig in list(b["values"].items()):
-            if key in targets or key == "brightness":
+            if key in targets or key == "brightness" or key.startswith("fso:"):
                 continue  # svjetlinu ne vraćamo pri promjeni moda, samo kod "Vrati kako je bilo"
             try:
                 if kget(key) != orig and kset(key, orig):
@@ -921,6 +942,11 @@ def apply_mode(mode: str) -> dict:
         if kill_tid and tw(kill_tid):
             closed = close_apps(SETTINGS[kill_list])
             step("Zatvoreno: " + ", ".join(closed) if closed else "Nijedan program s liste nije radio", True)
+        if mode == "eco" and tw("eco_eff"):
+            eff = eff_apply()
+            step("Efficiency mode: " + ", ".join(eff) if eff else "Efficiency mode: nijedan program s liste ne radi (uključi se kad ga pokreneš)", True)
+        else:
+            eff_restore()
         if mode == "gaming" and tw("g_prio"):
             n = boost_games()
             step("Visok prioritet za igre s liste" + (f" (radi: {n})" if n else ", čim ih pokreneš"), True)
@@ -969,14 +995,14 @@ def restore_original(delete_plans=True) -> dict:
             steps.append({"t": "Originalni plan napajanja", "ok": code == 0})
         names = {"overlay": "Windows mod napajanja", "brightness": "Svjetlina", "hz": "Hz ekrana", "mouse": "Miš",
                  REG_TRANSP: "Prozirnost", REG_GAMEMODE: "Game Mode", REG_DVR1: "Xbox Game DVR", REG_DVR2: "Snimanje u pozadini",
-                 REG_BGAPPS: "Store aplikacije u pozadini"}
+                 REG_BGAPPS: "Store aplikacije u pozadini", "bt": "Bluetooth"}
         gpu = 0
         for key, orig in b.get("values", {}).items():
             try:
                 ok = kset(key, orig) if kget(key) != orig else True
             except Exception:
                 ok = False
-            if key.startswith("gpu:"):
+            if key.startswith("gpu:") or key.startswith("fso:"):
                 gpu += 1
                 continue
             label = names.get(key, key)
@@ -986,7 +1012,8 @@ def restore_original(delete_plans=True) -> dict:
                 label = f"Ekran {orig} Hz"
             steps.append({"t": label + " kao prije", "ok": bool(ok)})
         if gpu:
-            steps.append({"t": f"Izbor grafike za {gpu} aplikacija kao prije", "ok": True})
+            steps.append({"t": f"Postavke grafike i fullscreen za {gpu} programa kao prije", "ok": True})
+        eff_restore()
         if "hags" in b and get_hags() != b["hags"]:
             r = set_hags(None if b["hags"] is None else b["hags"] == 2)
             steps.append({"t": "HAGS kao prije (restart)", "ok": bool(r.get("ok"))})
@@ -1047,6 +1074,1019 @@ def running_apps(n=30):
         rows = [{"name": "cs2.exe", "exe": "/demo/Steam/cs2.exe", "mem": 3100},
                 {"name": "FortniteClient-Win64-Shipping.exe", "exe": "/demo/Epic/Fortnite.exe", "mem": 4200}]
     return rows
+
+
+# ---------------------------------------------------------------- dodaci: admin pokretanje, Efficiency mode, Bluetooth
+
+if IS_WIN:
+    class SHELLEXECUTEINFOW(ctypes.Structure):
+        _fields_ = [
+            ("cbSize", wt.DWORD), ("fMask", ctypes.c_ulong), ("hwnd", wt.HWND), ("lpVerb", wt.LPCWSTR),
+            ("lpFile", wt.LPCWSTR), ("lpParameters", wt.LPCWSTR), ("lpDirectory", wt.LPCWSTR), ("nShow", ctypes.c_int),
+            ("hInstApp", wt.HINSTANCE), ("lpIDList", ctypes.c_void_p), ("lpClass", wt.LPCWSTR), ("hkeyClass", wt.HKEY),
+            ("dwHotKey", wt.DWORD), ("hIconOrMonitor", wt.HANDLE), ("hProcess", wt.HANDLE),
+        ]
+
+    class PROCESS_POWER_THROTTLING_STATE(ctypes.Structure):
+        _fields_ = [("Version", wt.ULONG), ("ControlMask", wt.ULONG), ("StateMask", wt.ULONG)]
+
+    _sh32 = ctypes.WinDLL("shell32", use_last_error=True)
+    _sh32.ShellExecuteExW.argtypes = [ctypes.POINTER(SHELLEXECUTEINFOW)]
+    _sh32.ShellExecuteExW.restype = wt.BOOL
+    _k32.WaitForSingleObject.argtypes = [wt.HANDLE, wt.DWORD]
+    _k32.WaitForSingleObject.restype = wt.DWORD
+    _k32.GetExitCodeProcess.argtypes = [wt.HANDLE, ctypes.POINTER(wt.DWORD)]
+    _k32.CloseHandle.argtypes = [wt.HANDLE]
+    _k32.OpenProcess.argtypes = [wt.DWORD, wt.BOOL, wt.DWORD]
+    _k32.OpenProcess.restype = wt.HANDLE
+    _k32.SetProcessInformation.argtypes = [wt.HANDLE, ctypes.c_int, ctypes.c_void_p, wt.DWORD]
+    _k32.SetProcessInformation.restype = wt.BOOL
+
+
+def run_admin(exe, params, wait_ms=60000, show=0):
+    """Pokrene program kao administrator (Windows pita za dozvolu). Vraća izlazni kod ili None."""
+    if not IS_WIN:
+        return 0
+    sei = SHELLEXECUTEINFOW()
+    sei.cbSize = ctypes.sizeof(SHELLEXECUTEINFOW)
+    sei.fMask = 0x40 | 0x8000  # SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NO_CONSOLE
+    sei.lpVerb = "runas"
+    sei.lpFile = exe
+    sei.lpParameters = params
+    sei.nShow = show
+    if not _sh32.ShellExecuteExW(ctypes.byref(sei)):
+        return None  # korisnik odbio ili greška
+    if not sei.hProcess:
+        return 0
+    _k32.WaitForSingleObject(sei.hProcess, wait_ms)
+    code = wt.DWORD()
+    _k32.GetExitCodeProcess(sei.hProcess, ctypes.byref(code))
+    _k32.CloseHandle(sei.hProcess)
+    return int(code.value)
+
+
+EFF_PIDS = {}
+
+
+def _throttle(pid, on) -> bool:
+    if not IS_WIN:
+        return True
+    h = _k32.OpenProcess(0x0200 | 0x1000, False, pid)  # PROCESS_SET_INFORMATION | QUERY_LIMITED
+    if not h:
+        return False
+    st = PROCESS_POWER_THROTTLING_STATE(1, 1 if on else 0, 1 if on else 0)  # EXECUTION_SPEED
+    ok = bool(_k32.SetProcessInformation(h, 4, ctypes.byref(st), ctypes.sizeof(st)))  # ProcessPowerThrottling
+    _k32.CloseHandle(h)
+    try:
+        import psutil
+        psutil.Process(pid).nice(psutil.IDLE_PRIORITY_CLASS if on else psutil.NORMAL_PRIORITY_CLASS)
+    except Exception:
+        pass
+    return ok
+
+
+def eff_apply() -> list:
+    """Efficiency mode (EcoQoS + nizak prioritet) za programe s liste, kao u Task Manageru."""
+    try:
+        import psutil
+    except ImportError:
+        return []
+    want = {n.lower() for n in SETTINGS["eco_eff_apps"] if n.lower() not in PROTECTED}
+    names = set()
+    for p in psutil.process_iter(["name"]):
+        try:
+            n = p.info["name"] or ""
+            if n.lower() in want and p.pid not in EFF_PIDS and p.pid != os.getpid():
+                if _throttle(p.pid, True):
+                    EFF_PIDS[p.pid] = n
+            if n.lower() in want:
+                names.add(re.sub(r"\.exe$", "", n, flags=re.I))
+        except Exception:
+            pass
+    return sorted(names)
+
+
+def eff_restore():
+    for pid in list(EFF_PIDS):
+        try:
+            _throttle(pid, False)
+        except Exception:
+            pass
+        EFF_PIDS.pop(pid, None)
+
+
+BT_PS = r"""
+$ErrorActionPreference='Stop'
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$g = ([System.WindowsRuntimeSystemExtensions].GetMethods() | ? { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+Function Await($t, $r) { $a = $g.MakeGenericMethod($r); $n = $a.Invoke($null, @($t)); $n.Wait(-1) | Out-Null; $n.Result }
+[Windows.Devices.Radios.Radio,Windows.System.Devices,ContentType=WindowsRuntime] | Out-Null
+[Windows.Devices.Radios.RadioAccessStatus,Windows.System.Devices,ContentType=WindowsRuntime] | Out-Null
+[Windows.Devices.Radios.RadioState,Windows.System.Devices,ContentType=WindowsRuntime] | Out-Null
+Await ([Windows.Devices.Radios.Radio]::RequestAccessAsync()) ([Windows.Devices.Radios.RadioAccessStatus]) | Out-Null
+$radios = Await ([Windows.Devices.Radios.Radio]::GetRadiosAsync()) ([System.Collections.Generic.IReadOnlyList[Windows.Devices.Radios.Radio]])
+$bt = $radios | ? { $_.Kind -eq 'Bluetooth' } | Select-Object -First 1
+if (-not $bt) { 'NONE'; exit }
+WANT
+'STATE=' + $bt.State
+"""
+
+
+def get_bt():
+    if not IS_WIN:
+        return _DEMO_REG.get("bt", "On")
+    code, out = ps(BT_PS.replace("WANT", ""), 30)
+    m = re.search(r"STATE=(\w+)", out)
+    return m.group(1) if m else None
+
+
+def set_bt(state) -> bool:
+    if state not in ("On", "Off"):
+        return False
+    if not IS_WIN:
+        _DEMO_REG["bt"] = state
+        return True
+    cmd = f"Await ($bt.SetStateAsync([Windows.Devices.Radios.RadioState]::{state})) ([Windows.Devices.Radios.RadioAccessStatus]) | Out-Null"
+    code, out = ps(BT_PS.replace("WANT", cmd), 30)
+    m = re.search(r"STATE=(\w+)", out)
+    return bool(m and m.group(1) == state)
+
+
+# ---------------------------------------------------------------- RTX (nvidia-smi)
+
+_GPU = {"ts": 0, "data": None}
+
+
+def nvidia_smi():
+    if not IS_WIN:
+        return "demo"
+    import shutil
+    for c in (shutil.which("nvidia-smi"), os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "nvidia-smi.exe"),
+              r"C:\Program Files\NVIDIA Corporation\NVSMI\nvidia-smi.exe"):
+        if c and os.path.isfile(c):
+            return c
+    return None
+
+
+def gpu_info(force=False):
+    """RTX podaci. Na bateriji (osim u Gaming modu) se ne čita, da se grafička ne budi."""
+    p = STATE.get("power") or {}
+    if not force and p.get("present") and not p.get("plugged") and SETTINGS["mode"] != "gaming":
+        return {"sleep": True}
+    if time.time() - _GPU["ts"] < 2 and _GPU["data"]:
+        return _GPU["data"]
+    smi = nvidia_smi()
+    if not smi:
+        return {"none": True}
+    if smi == "demo":
+        d = {"name": "NVIDIA GeForce RTX 4050 Laptop GPU", "temp": 63, "power": 74.6, "limit": 115, "util": 96,
+             "clock": 2385, "mem": 4810, "memtotal": 6141, "pstate": "P0"}
+    else:
+        code, out = run([smi, "--query-gpu=name,temperature.gpu,power.draw,power.limit,utilization.gpu,clocks.gr,memory.used,memory.total,pstate",
+                         "--format=csv,noheader,nounits"], 8)
+        if code != 0 or not out.strip():
+            return {"error": "nvidia-smi ne odgovara"}
+        f = [x.strip() for x in out.strip().splitlines()[0].split(",")]
+
+        def num(x):
+            try:
+                return float(x)
+            except ValueError:
+                return None
+        f += [""] * (9 - len(f))
+        d = {"name": f[0], "temp": num(f[1]), "power": num(f[2]), "limit": num(f[3]), "util": num(f[4]),
+             "clock": num(f[5]), "mem": num(f[6]), "memtotal": num(f[7]), "pstate": f[8]}
+    _GPU.update(ts=time.time(), data=d)
+    return d
+
+
+# ---------------------------------------------------------------- FPS mjerenje (PresentMon)
+
+FPS_FILE = os.path.join(DATA_DIR, "fps.json")
+FPS = read_json(FPS_FILE, [])
+FPS_JOB = {"status": "", "game": "", "until": 0, "msg": ""}
+
+
+def presentmon_path():
+    for c in (os.path.join(BASE, "PresentMon.exe"), os.path.join(os.path.dirname(os.path.abspath(__file__)), "PresentMon.exe")):
+        if os.path.isfile(c):
+            return c
+    return None
+
+
+def parse_presentmon(path):
+    """Prosječni FPS i 1% low iz PresentMon CSV-a (kolona MsBetweenPresents ili FrameTime)."""
+    import csv
+    vals = []
+    with open(path, newline="", encoding="utf-8", errors="replace") as f:
+        r = csv.DictReader(f)
+        col = None
+        for c in (r.fieldnames or []):
+            if c.strip().lower() in ("msbetweenpresents", "frametime"):
+                col = c
+                break
+        if not col:
+            return None
+        for row in r:
+            try:
+                v = float(row[col])
+                if 0 < v < 1000:
+                    vals.append(v)
+            except (TypeError, ValueError):
+                pass
+    if len(vals) < 30:
+        return None
+    total = sum(vals)
+    s = sorted(vals)
+    p99 = s[min(len(s) - 1, int(len(s) * 0.99))]
+    return {"avg": round(len(vals) * 1000.0 / total, 1), "low1": round(1000.0 / p99, 1), "frames": len(vals),
+            "secs": round(total / 1000.0, 1)}
+
+
+def measure_fps(game_path, secs=60):
+    name = os.path.basename(game_path)
+    mode = current_mode() or SETTINGS["mode"] or "normal"
+    FPS_JOB.update(status="run", game=name, until=time.time() + secs + 8, msg="")
+    out = os.path.join(DATA_DIR, "fps-capture.csv")
+    try:
+        if os.path.isfile(out):
+            os.remove(out)
+        if IS_WIN:
+            pm = presentmon_path()
+            if not pm:
+                raise RuntimeError("PresentMon nije u aplikaciji")
+            args = (f'--process_name "{name}" --output_file "{out}" --timed {int(secs)} --terminate_after_timed '
+                    f'--v1_metrics --no_console_stats --session_name BashBattery --stop_existing_session')
+            code = run_admin(pm, args, wait_ms=(secs + 60) * 1000)
+            if code is None:
+                raise RuntimeError("Windows nije dao admin dozvolu")
+        else:  # demo
+            import random
+            time.sleep(min(secs, 3))
+            base_ms = {"gaming": 7.2, "normal": 8.6, "eco": 15.8}.get(mode, 8.6)
+            with open(out, "w") as f:
+                f.write("Application,MsBetweenPresents\n")
+                for _ in range(4000):
+                    f.write(f"{name},{base_ms * random.uniform(0.85, 1.2) + (12 if random.random() < 0.01 else 0):.3f}\n")
+        res = parse_presentmon(out) if os.path.isfile(out) else None
+        if not res:
+            raise RuntimeError("Nema podataka. Igra mora biti otvorena i u prvom planu dok traje mjerenje.")
+        entry = {"game": game_path, "name": name, "mode": mode, "time": time.strftime("%d.%m. %H:%M"),
+                 "plugged": bool((STATE.get("power") or {}).get("plugged")), **res}
+        FPS.append(entry)
+        del FPS[:-60]
+        write_json(FPS_FILE, FPS)
+        FPS_JOB.update(status="done", msg=f"{re.sub(r'.exe$', '', name, flags=re.I)}: {res['avg']} FPS u prosjeku, 1% low {res['low1']}")
+        try:
+            if TRAY is not None:
+                TRAY.notify(FPS_JOB["msg"], "Bash Battery · FPS")
+        except Exception:
+            pass
+    except Exception as e:
+        FPS_JOB.update(status="error", msg=str(e))
+        log("fps", traceback.format_exc())
+
+
+# ---------------------------------------------------------------- statistika po modu
+
+STATS_FILE = os.path.join(DATA_DIR, "stats.json")
+STATS = read_json(STATS_FILE, {})
+
+
+def stats_add(p, dt):
+    if not p.get("present") or p.get("plugged") or not p.get("watts") or p["watts"] >= 0 or dt <= 0:
+        return
+    m = current_mode() or "none"
+    s = STATS.setdefault(m, [0.0, 0.0])
+    s[0] += dt
+    s[1] += -p["watts"] * dt / 3600.0
+
+
+def stats_view():
+    full = INFO.get("full_mwh") or (STATE.get("power") or {}).get("full_mwh")
+    rows = {}
+    for m, (sec, wh) in STATS.items():
+        if sec <= 0:
+            continue
+        w = wh / (sec / 3600.0)
+        rows[m] = {"minutes": int(sec / 60), "watts": round(w, 1),
+                   "full_secs": int(full / 1000.0 / w * 3600) if full and w > 0.5 else None}
+    return {"rows": rows, "full_wh": round(full / 1000.0, 1) if full else None}
+
+
+# ---------------------------------------------------------------- auto Gaming kad se igra pokrene
+
+GAME = {"active": False, "prev": None, "game": "", "miss": 0}
+
+
+def running_game():
+    if not SETTINGS["games"]:
+        return None
+    try:
+        import psutil
+    except ImportError:
+        return None
+    want = {os.path.basename(g).lower(): os.path.normcase(g) for g in SETTINGS["games"]}
+    for p in psutil.process_iter(["name"]):
+        try:
+            n = (p.info["name"] or "").lower()
+            if n in want:
+                exe = p.exe() if IS_WIN else want[n]
+                if os.path.normcase(exe) == want[n]:
+                    return p.info["name"]
+        except Exception:
+            pass
+    return None
+
+
+def running_game_path(path) -> bool:
+    if not path:
+        return False
+    if not IS_WIN:
+        return True
+    try:
+        import psutil
+    except ImportError:
+        return False
+    want, base = os.path.normcase(path), os.path.basename(path).lower()
+    for p in psutil.process_iter(["name"]):
+        try:
+            if (p.info["name"] or "").lower() == base and os.path.normcase(p.exe()) == want:
+                return True
+        except Exception:
+            pass
+    return False
+
+
+def notify(text):
+    try:
+        if TRAY is not None:
+            TRAY.notify(text, "Bash Battery")
+    except Exception:
+        pass
+
+
+def check_game():
+    if not SETTINGS["auto_game"]:
+        GAME["active"] = False
+        return
+    g = running_game()
+    if g:
+        GAME["miss"] = 0
+        if not GAME["active"]:
+            GAME.update(active=True, game=g)
+            if SETTINGS["mode"] != "gaming":
+                GAME["prev"] = SETTINGS["mode"] or "normal"
+                log("igra pokrenuta:", g, "-> gaming")
+                apply_mode("gaming", source="game")
+                notify(f"{re.sub(r'.exe$', '', g, flags=re.I)} je pokrenut: Gaming uključen.")
+            else:
+                GAME["prev"] = None
+    elif GAME["active"]:
+        GAME["miss"] += 1
+        if GAME["miss"] >= 2:
+            prev = GAME["prev"]
+            GAME.update(active=False, prev=None, game="", miss=0)
+            if prev and SETTINGS["mode"] == "gaming":
+                log("igra zatvorena ->", prev)
+                apply_mode(prev, source="game")
+                notify(f"Igra zatvorena: vraćen {MODE_NAMES.get(prev, prev)}.")
+
+
+# ---------------------------------------------------------------- prečice s tastature
+
+HOTKEY = {"tid": 0, "status": "", "thread": None}
+HOTKEYS = [(1, 0x45, "eco"), (2, 0x4E, "normal"), (3, 0x47, "gaming")]  # Ctrl+Alt+E / N / G
+
+
+def _hotkey_loop():
+    _u32.RegisterHotKey.argtypes = [wt.HWND, ctypes.c_int, wt.UINT, wt.UINT]
+    _u32.GetMessageW.argtypes = [ctypes.POINTER(wt.MSG), wt.HWND, wt.UINT, wt.UINT]
+    HOTKEY["tid"] = _k32.GetCurrentThreadId()
+    bad = []
+    for hid, vk, mode in HOTKEYS:
+        if not _u32.RegisterHotKey(None, hid, 0x0001 | 0x0002 | 0x4000, vk):  # ALT | CONTROL | NOREPEAT
+            bad.append(MODE_NAMES[mode])
+    HOTKEY["status"] = ("Zauzeto: " + ", ".join(bad)) if bad else "ok"
+    msg = wt.MSG()
+    while _u32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+        if msg.message == 0x0312:  # WM_HOTKEY
+            for hid, vk, mode in HOTKEYS:
+                if msg.wParam == hid:
+                    def go(m=mode):
+                        apply_mode(m)
+                        notify(f"{MODE_NAMES[m]} uključen (prečica)")
+                    threading.Thread(target=go, daemon=True).start()
+    for hid, _, _ in HOTKEYS:
+        _u32.UnregisterHotKey(None, hid)
+    HOTKEY.update(tid=0, status="", thread=None)
+
+
+def hotkeys_start():
+    if not IS_WIN or HOTKEY["thread"]:
+        return
+    t = threading.Thread(target=_hotkey_loop, daemon=True)
+    HOTKEY["thread"] = t
+    t.start()
+
+
+def hotkeys_stop():
+    if IS_WIN and HOTKEY["tid"]:
+        _u32.PostThreadMessageW(HOTKEY["tid"], 0x0012, 0, 0)  # WM_QUIT
+
+
+# ---------------------------------------------------------------- ažuriranje jednim klikom
+
+EXE_URL = "https://github.com/Basaofficial/basaofficial.github.io/releases/download/bashbattery-exe/BashBattery.exe"
+UPD = {"status": "", "pct": 0, "msg": ""}
+
+
+def self_update():
+    if not FROZEN:
+        UPD.update(status="error", msg="Ažuriranje radi samo u .exe verziji.")
+        return
+    new = os.path.join(DATA_DIR, "BashBattery-new.exe")
+    try:
+        UPD.update(status="download", pct=0, msg="")
+        req = urllib.request.Request(EXE_URL, headers={"User-Agent": "BashBattery"})
+        with urllib.request.urlopen(req, timeout=30) as r, open(new, "wb") as f:
+            total = int(r.headers.get("Content-Length") or 0)
+            got = 0
+            while True:
+                b = r.read(262144)
+                if not b:
+                    break
+                f.write(b)
+                got += len(b)
+                UPD["pct"] = int(got * 100 / total) if total else 0
+        with open(new, "rb") as f:
+            if f.read(2) != b"MZ" or os.path.getsize(new) < 5_000_000:
+                raise RuntimeError("Preuzeti fajl nije ispravan.")
+        exe = sys.executable
+        bat = os.path.join(DATA_DIR, "update.cmd")
+        with open(bat, "w", encoding="utf-8") as f:
+            f.write(f'@echo off\r\nchcp 65001 >nul\r\n:w\r\ntasklist /FI "PID eq {os.getpid()}" | find "{os.getpid()}" >nul && (timeout /t 1 /nobreak >nul & goto w)\r\n'
+                    f'move /y "{new}" "{exe}" >nul\r\nstart "" "{exe}"\r\ndel "%~f0"\r\n')
+        UPD.update(status="restart", pct=100)
+        subprocess.Popen(["cmd", "/c", bat], creationflags=0x00000008 | 0x00000200 | NO_WINDOW, close_fds=True)
+        time.sleep(0.5)
+        quit_app()
+    except Exception as e:
+        UPD.update(status="error", msg=str(e))
+        log("update", traceback.format_exc())
+
+
+# ---------------------------------------------------------------- ikona u traci: boja moda + procenat
+
+MODE_COLORS = {"eco": (34, 211, 166), "normal": (124, 92, 255), "gaming": (255, 77, 141), "": (90, 92, 110)}
+
+
+def tray_image(mode, pct):
+    from PIL import Image, ImageDraw, ImageFont
+    S = 64
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    c = MODE_COLORS.get(mode or "", MODE_COLORS[""])
+    d.rounded_rectangle((0, 0, S - 1, S - 1), 16, fill=c + (255,))
+    txt = "?" if pct is None else ("F" if pct >= 100 else str(pct))
+    font = None
+    for fn in ("segoeuib.ttf", "arialbd.ttf", "DejaVuSans-Bold.ttf"):
+        try:
+            font = ImageFont.truetype(fn, 40 if len(txt) < 2 else 36)
+            break
+        except OSError:
+            pass
+    if font is None:
+        font = ImageFont.load_default()
+    x0, y0, x1, y1 = d.textbbox((0, 0), txt, font=font)
+    d.text(((S - (x1 - x0)) / 2 - x0, (S - (y1 - y0)) / 2 - y0), txt, font=font, fill="white")
+    return im
+
+
+# ---------------------------------------------------------------- vrijeme korištenja aplikacija
+
+USAGE_FILE = os.path.join(DATA_DIR, "usage.json")
+USAGE = read_json(USAGE_FILE, {})
+APP_NAMES = {
+    "chrome": "Chrome", "msedge": "Edge", "firefox": "Firefox", "brave": "Brave", "opera": "Opera", "claude": "Claude",
+    "code": "VS Code", "discord": "Discord", "spotify": "Spotify", "explorer": "File Explorer", "winword": "Word",
+    "excel": "Excel", "powerpnt": "PowerPoint", "outlook": "Outlook", "teams": "Teams", "ms-teams": "Teams",
+    "whatsapp": "WhatsApp", "telegram": "Telegram", "steam": "Steam", "steamwebhelper": "Steam", "cs2": "Counter-Strike 2",
+    "league of legends": "League of Legends", "leagueclientux": "LoL klijent", "gta5": "GTA V", "gta5_enhanced": "GTA V",
+    "valorant-win64-shipping": "Valorant", "fortniteclient-win64-shipping": "Fortnite", "vlc": "VLC", "notepad": "Notepad",
+    "bashbattery": "Bash Battery", "windowsterminal": "Terminal", "photoshop": "Photoshop", "obs64": "OBS",
+    "applicationframehost": "Windows aplikacija", "systemsettings": "Postavke", "lockapp": None, "searchhost": None,
+    "shellexperiencehost": None, "startmenuexperiencehost": None,
+}
+
+if IS_WIN:
+    class LASTINPUTINFO(ctypes.Structure):
+        _fields_ = [("cbSize", wt.UINT), ("dwTime", wt.DWORD)]
+    _u32.GetForegroundWindow.restype = wt.HWND
+    _u32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.POINTER(wt.DWORD)]
+
+
+def app_label(proc_name):
+    k = re.sub(r"\.exe$", "", proc_name or "", flags=re.I).lower()
+    if k in APP_NAMES:
+        return APP_NAMES[k]
+    return re.sub(r"\.exe$", "", proc_name or "?", flags=re.I)[:1].upper() + re.sub(r"\.exe$", "", proc_name or "?", flags=re.I)[1:]
+
+
+def idle_secs():
+    if not IS_WIN:
+        return 0
+    li = LASTINPUTINFO(ctypes.sizeof(LASTINPUTINFO), 0)
+    if not _u32.GetLastInputInfo(ctypes.byref(li)):
+        return 0
+    return max(0, (_k32.GetTickCount() - li.dwTime) / 1000.0)
+
+
+def foreground_app():
+    if not IS_WIN:
+        return "chrome.exe"
+    try:
+        import psutil
+        h = _u32.GetForegroundWindow()
+        if not h:
+            return None
+        pid = wt.DWORD()
+        _u32.GetWindowThreadProcessId(h, ctypes.byref(pid))
+        return psutil.Process(pid.value).name() if pid.value else None
+    except Exception:
+        return None
+
+
+def usage_add(dt):
+    if dt <= 0 or dt > 60 or idle_secs() > 300:
+        return
+    name = foreground_app()
+    if not name:
+        return
+    label = app_label(name)
+    if not label:
+        return
+    day = time.strftime("%Y-%m-%d")
+    d = USAGE.setdefault(day, {})
+    d[label] = d.get(label, 0) + dt
+    if len(USAGE) > 35:
+        for k in sorted(USAGE)[:-35]:
+            USAGE.pop(k, None)
+
+
+def usage_view(days=1):
+    keys = sorted(USAGE)[-days:] if days > 1 else [time.strftime("%Y-%m-%d")]
+    tot = {}
+    for k in keys:
+        for a, s in USAGE.get(k, {}).items():
+            tot[a] = tot.get(a, 0) + s
+    rows = sorted(({"app": a, "secs": int(s)} for a, s in tot.items() if s >= 60), key=lambda r: -r["secs"])
+    return {"rows": rows[:12], "total": int(sum(tot.values())), "days": days}
+
+
+if not IS_WIN and not USAGE:
+    USAGE[time.strftime("%Y-%m-%d")] = {"Chrome": 2 * 3600 + 940, "Claude": 1 * 3600 + 1730, "Counter-Strike 2": 1 * 3600 + 610,
+                                        "VS Code": 2700, "Discord": 1450, "Spotify": 900, "File Explorer": 420}
+
+
+# ---------------------------------------------------------------- tekst na Windows traci (lijevo dole, bez pozadine)
+
+if IS_WIN:
+    class _POINT(ctypes.Structure):
+        _fields_ = [("x", wt.LONG), ("y", wt.LONG)]
+
+    class _SIZE(ctypes.Structure):
+        _fields_ = [("cx", wt.LONG), ("cy", wt.LONG)]
+
+    class BLENDFUNCTION(ctypes.Structure):
+        _fields_ = [("BlendOp", ctypes.c_ubyte), ("BlendFlags", ctypes.c_ubyte), ("SourceConstantAlpha", ctypes.c_ubyte), ("AlphaFormat", ctypes.c_ubyte)]
+
+    class BITMAPINFOHEADER(ctypes.Structure):
+        _fields_ = [("biSize", wt.DWORD), ("biWidth", wt.LONG), ("biHeight", wt.LONG), ("biPlanes", wt.WORD), ("biBitCount", wt.WORD),
+                    ("biCompression", wt.DWORD), ("biSizeImage", wt.DWORD), ("biXPelsPerMeter", wt.LONG), ("biYPelsPerMeter", wt.LONG),
+                    ("biClrUsed", wt.DWORD), ("biClrImportant", wt.DWORD)]
+
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [("cbSize", wt.DWORD), ("rcMonitor", wt.RECT), ("rcWork", wt.RECT), ("dwFlags", wt.DWORD)]
+
+
+def fullscreen_foreground() -> bool:
+    """Igra ili video preko cijelog ekrana: tada se tekst sakrije da ne smeta."""
+    if not IS_WIN:
+        return False
+    h = _u32.GetForegroundWindow()
+    if not h:
+        return False
+    cls = ctypes.create_unicode_buffer(64)
+    _u32.GetClassNameW(h, cls, 64)
+    if cls.value in ("Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"):
+        return False
+    r = wt.RECT()
+    _u32.GetWindowRect(h, ctypes.byref(r))
+    _u32.MonitorFromWindow.restype = wt.HMONITOR
+    _u32.MonitorFromWindow.argtypes = [wt.HWND, wt.DWORD]
+    mon = _u32.MonitorFromWindow(h, 2)
+    mi = MONITORINFO()
+    mi.cbSize = ctypes.sizeof(MONITORINFO)
+    _u32.GetMonitorInfoW.argtypes = [wt.HMONITOR, ctypes.POINTER(MONITORINFO)]
+    if not _u32.GetMonitorInfoW(mon, ctypes.byref(mi)):
+        return False
+    m = mi.rcMonitor
+    return r.left <= m.left and r.top <= m.top and r.right >= m.right and r.bottom >= m.bottom
+
+
+def taskbar_text():
+    p = STATE.get("power") or {}
+    if not p.get("present") or p.get("percent") is None:
+        return None
+    pct = p["percent"]
+    e = p.get("est") or {}
+
+    def short(s):
+        h, m = int(s // 3600), int(round(s % 3600 / 60))
+        return f"{h} h {m} min" if h else f"{m} min"
+    if p.get("charging"):
+        return f"{pct}%  ·  puna za {short(e['secs'])}" if e.get("kind") == "full" and e.get("secs") else f"{pct}%  ·  puni se"
+    if p.get("plugged"):
+        return f"{pct}%  ·  na punjaču"
+    return f"{pct}%  ·  još {short(e['secs'])}" if e.get("kind") == "left" and e.get("secs") else f"{pct}%"
+
+
+def render_text_image(text, height, scale, light, mode):
+    from PIL import Image, ImageDraw, ImageFont
+    size = max(11, int(round(13.5 * scale)))
+    font = None
+    for fn in ("seguisb.ttf", "segoeui.ttf", "arial.ttf", "DejaVuSans.ttf"):
+        try:
+            font = ImageFont.truetype(fn, size)
+            break
+        except OSError:
+            pass
+    font = font or ImageFont.load_default()
+    tmp = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+    x0, y0, x1, y1 = tmp.textbbox((0, 0), text, font=font)
+    dot = int(round(8 * scale))
+    gap = int(round(8 * scale))
+    w = dot + gap + (x1 - x0) + int(4 * scale)
+    im = Image.new("RGBA", (max(w, 4), max(height, 4)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    cy = height // 2
+    c = MODE_COLORS.get(mode or "", MODE_COLORS[""])
+    d.ellipse((0, cy - dot // 2, dot, cy - dot // 2 + dot), fill=c + (255,))
+    col = (24, 24, 28, 255) if light else (240, 240, 245, 255)
+    d.text((dot + gap - x0, cy - (y1 - y0) / 2 - y0), text, font=font, fill=col)
+    return im
+
+
+class TaskbarText:
+    def __init__(self):
+        self.hwnd = None
+        self.tid = 0
+        self.thread = None
+        self.last = None
+        self.shown = False
+        self.err = ""
+
+    def start(self):
+        if not IS_WIN or self.thread:
+            return
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def _run(self):
+        try:
+            self._setup()
+        except Exception:
+            self.err = traceback.format_exc()
+            log("traka", self.err)
+
+    def _setup(self):
+        u, k = _u32, _k32
+        g = ctypes.WinDLL("gdi32")
+        self.g = g
+        WNDPROC = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM)
+        u.DefWindowProcW.argtypes = [wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM]
+        u.DefWindowProcW.restype = ctypes.c_ssize_t
+
+        class WNDCLASSEXW(ctypes.Structure):
+            _fields_ = [("cbSize", wt.UINT), ("style", wt.UINT), ("lpfnWndProc", WNDPROC), ("cbClsExtra", ctypes.c_int),
+                        ("cbWndExtra", ctypes.c_int), ("hInstance", wt.HINSTANCE), ("hIcon", wt.HICON), ("hCursor", wt.HANDLE),
+                        ("hbrBackground", wt.HBRUSH), ("lpszMenuName", wt.LPCWSTR), ("lpszClassName", wt.LPCWSTR), ("hIconSm", wt.HICON)]
+
+        def proc(h, m, w, l):
+            if m == 0x0113:  # WM_TIMER
+                try:
+                    self.tick()
+                except Exception:
+                    self.err = traceback.format_exc()
+                return 0
+            return u.DefWindowProcW(h, m, w, l)
+        self._proc = WNDPROC(proc)
+        k.GetModuleHandleW.restype = wt.HMODULE
+        hinst = k.GetModuleHandleW(None)
+        wc = WNDCLASSEXW()
+        wc.cbSize = ctypes.sizeof(WNDCLASSEXW)
+        wc.lpfnWndProc = self._proc
+        wc.hInstance = hinst
+        wc.lpszClassName = "BashBatteryTaskbarText"
+        u.RegisterClassExW(ctypes.byref(wc))
+        u.CreateWindowExW.argtypes = [wt.DWORD, wt.LPCWSTR, wt.LPCWSTR, wt.DWORD, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                                      wt.HWND, wt.HMENU, wt.HINSTANCE, wt.LPVOID]
+        u.CreateWindowExW.restype = wt.HWND
+        ex = 0x00080000 | 0x00000080 | 0x00000008 | 0x00000020 | 0x08000000  # LAYERED|TOOLWINDOW|TOPMOST|TRANSPARENT|NOACTIVATE
+        self.hwnd = u.CreateWindowExW(ex, "BashBatteryTaskbarText", "Bash Battery traka", 0x80000000, 0, 0, 10, 10, None, None, hinst, None)
+        if not self.hwnd:
+            raise OSError("CreateWindowEx nije uspio")
+        u.SetTimer.argtypes = [wt.HWND, ctypes.c_size_t, wt.UINT, ctypes.c_void_p]
+        u.SetTimer(self.hwnd, 1, 2000, None)
+        u.FindWindowW.restype = wt.HWND
+        u.GetDC.restype = wt.HDC
+        u.GetDC.argtypes = [wt.HWND]
+        u.ReleaseDC.argtypes = [wt.HWND, wt.HDC]
+        g.CreateCompatibleDC.restype = wt.HDC
+        g.CreateCompatibleDC.argtypes = [wt.HDC]
+        g.CreateDIBSection.restype = wt.HBITMAP
+        g.CreateDIBSection.argtypes = [wt.HDC, ctypes.c_void_p, wt.UINT, ctypes.POINTER(ctypes.c_void_p), wt.HANDLE, wt.DWORD]
+        g.SelectObject.restype = wt.HGDIOBJ
+        g.SelectObject.argtypes = [wt.HDC, wt.HGDIOBJ]
+        g.DeleteObject.argtypes = [wt.HGDIOBJ]
+        g.DeleteDC.argtypes = [wt.HDC]
+        u.UpdateLayeredWindow.argtypes = [wt.HWND, wt.HDC, ctypes.POINTER(_POINT), ctypes.POINTER(_SIZE), wt.HDC,
+                                          ctypes.POINTER(_POINT), wt.DWORD, ctypes.POINTER(BLENDFUNCTION), wt.DWORD]
+        u.SetWindowPos.argtypes = [wt.HWND, wt.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wt.UINT]
+        u.ShowWindow.argtypes = [wt.HWND, ctypes.c_int]
+        u.GetMessageW.argtypes = [ctypes.POINTER(wt.MSG), wt.HWND, wt.UINT, wt.UINT]
+        self.tid = k.GetCurrentThreadId()
+        self.tick()
+        msg = wt.MSG()
+        while u.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+            u.TranslateMessage(ctypes.byref(msg))
+            u.DispatchMessageW(ctypes.byref(msg))
+
+    def hide(self):
+        if self.shown and self.hwnd:
+            _u32.ShowWindow(self.hwnd, 0)
+            self.shown = False
+            self.last = None
+
+    def tick(self):
+        if not SETTINGS["taskbar_text"] or QUIT.is_set():
+            return self.hide()
+        if fullscreen_foreground():
+            return self.hide()
+        text = taskbar_text()
+        if not text:
+            return self.hide()
+        u = _u32
+        tb = u.FindWindowW("Shell_TrayWnd", None)
+        if not tb:
+            return self.hide()
+        r = wt.RECT()
+        u.GetWindowRect(tb, ctypes.byref(r))
+        try:
+            u.GetDpiForWindow.argtypes = [wt.HWND]
+            dpi = u.GetDpiForWindow(tb) or 96
+        except AttributeError:
+            dpi = 96
+        scale = dpi / 96.0
+        horizontal = (r.right - r.left) > (r.bottom - r.top)
+        height = (r.bottom - r.top) if horizontal else int(48 * scale)
+        light = reg_get(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme") == 1
+        mode = current_mode() or SETTINGS["mode"]
+        x = r.left + int(int(SETTINGS["taskbar_x"]) * scale)
+        y = r.top if horizontal else r.bottom - height
+        key = (text, x, y, height, light, mode)
+        if key == self.last:
+            u.SetWindowPos(self.hwnd, wt.HWND(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)  # ostani iznad trake
+            return
+        im = render_text_image(text, height, scale, light, mode)
+        self._paint(im, x, y)
+        self.last = key
+
+    def _paint(self, im, x, y):
+        from PIL import Image, ImageChops
+        u, g = _u32, self.g
+        r, gg, b, a = im.split()
+        r, gg, b = (ImageChops.multiply(ch, a) for ch in (r, gg, b))  # premultiplied alpha
+        data = Image.merge("RGBA", (b, gg, r, a)).tobytes()  # BGRA
+        w, h = im.size
+        screen = u.GetDC(None)
+        mem = g.CreateCompatibleDC(screen)
+        bmi = BITMAPINFOHEADER()
+        bmi.biSize = ctypes.sizeof(BITMAPINFOHEADER)
+        bmi.biWidth, bmi.biHeight, bmi.biPlanes, bmi.biBitCount = w, -h, 1, 32
+        bits = ctypes.c_void_p()
+        hbmp = g.CreateDIBSection(mem, ctypes.byref(bmi), 0, ctypes.byref(bits), None, 0)
+        ctypes.memmove(bits, data, len(data))
+        old = g.SelectObject(mem, hbmp)
+        blend = BLENDFUNCTION(0, 0, 255, 1)
+        u.UpdateLayeredWindow(self.hwnd, screen, ctypes.byref(_POINT(x, y)), ctypes.byref(_SIZE(w, h)), mem,
+                              ctypes.byref(_POINT(0, 0)), 0, ctypes.byref(blend), 2)
+        g.SelectObject(mem, old)
+        g.DeleteObject(hbmp)
+        g.DeleteDC(mem)
+        u.ReleaseDC(None, screen)
+        u.SetWindowPos(self.hwnd, wt.HWND(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040)  # TOPMOST, prikaži
+        self.shown = True
+
+
+TASKBAR = TaskbarText()
+
+
+# ---------------------------------------------------------------- profi postavke za igre
+
+def steam_libraries():
+    libs = []
+    p = None
+    if IS_WIN:
+        p = reg_get(r"Software\Valve\Steam", "SteamPath")
+    if p:
+        p = p.replace("/", "\\")
+        libs.append(p)
+        vdf = os.path.join(p, "steamapps", "libraryfolders.vdf")
+        try:
+            with open(vdf, encoding="utf-8", errors="replace") as f:
+                for m in re.finditer(r'"path"\s+"([^"]+)"', f.read()):
+                    libs.append(m.group(1).replace("\\\\", "\\"))
+        except OSError:
+            pass
+    return list(dict.fromkeys(libs))
+
+
+PRO = [
+    {"id": "cs2", "name": "Counter-Strike 2", "short": "CS2", "exe": ["cs2.exe"],
+     "steam": [r"Counter-Strike Global Offensive\game\bin\win64\cs2.exe"], "paths": [],
+     "launch": "-novid -console -fullscreen -freq 144",
+     "launch_where": "Steam → desni klik na Counter-Strike 2 → Properties → Launch Options. Broj iza -freq neka bude Hz tvog ekrana.",
+     "intro": "Profiji igraju što više FPS-a i jasnu sliku. Većina igra 1280×960 rastegnuto (4:3), a efekte drži nisko.",
+     "settings": [
+         ["Rezolucija", "1280×960, 4:3 Stretched", "Više FPS-a i širi modeli igrača. Ako ti je ružno: 1920×1080."],
+         ["Display Mode", "Fullscreen", "Manji input lag nego prozor."],
+         ["Boost Player Contrast", "Enabled", "Igrači se bolje vide, bez gubitka FPS-a."],
+         ["Wait for Vertical Sync", "Disabled", "V-Sync dodaje kašnjenje."],
+         ["NVIDIA Reflex", "Enabled + Boost", "Manji input lag na RTX grafici."],
+         ["Max FPS (u igri)", "0 (bez limita)", "Ako imaš G-Sync: Hz ekrana minus 3."],
+         ["Multisampling Anti-Aliasing", "None ili CMAA2", "4x MSAA samo ako imaš FPS viška."],
+         ["Global Shadow Quality", "Low", "Uz Dynamic Shadows: All sjene igrača ostaju vidljive."],
+         ["Dynamic Shadows", "All", "Vidiš sjene igrača iza ugla."],
+         ["Model / Texture Detail", "Low ili Medium", "Samo izgled, bez prednosti u igri."],
+         ["Shader Detail", "Low", "Velik dobitak FPS-a."],
+         ["Particle Detail", "Low", "Manje dima i iskri, stabilniji FPS u borbi."],
+         ["Ambient Occlusion", "Disabled", "Stalan dobitak FPS-a."],
+         ["High Dynamic Range", "Performance", "Mali dobitak FPS-a."],
+         ["FidelityFX Super Resolution", "Disabled", "Mutni neprijatelji u daljini."],
+         ["Texture Filtering", "Bilinear", "Najlakše za grafičku."],
+     ],
+     "tips": ["Ne dodaji stare CS:GO komande (-high, -threads, +cl_forcepreload). U CS2 ne pomažu ili smetaju.",
+              "U Windowsu isključi ubrzanje miša (Bash Battery → Gaming → Bez ubrzanja miša)."]},
+    {"id": "lol", "name": "League of Legends", "short": "LoL", "exe": ["League of Legends.exe"],
+     "steam": [], "paths": [r"Riot Games\League of Legends\Game\League of Legends.exe"],
+     "launch": None, "launch_where": "",
+     "intro": "LoL najviše opterećuje procesor. Sjene su najveći gubitak FPS-a, a profiji drže stabilan FPS u timskim borbama.",
+     "settings": [
+         ["Rezolucija", "Rezolucija ekrana", ""],
+         ["Window Mode", "Borderless ili Full Screen", "Borderless za brzi Alt+Tab."],
+         ["Character Quality", "Medium", "Dovoljno jasno, manje posla."],
+         ["Environment Quality", "Low", ""],
+         ["Effects Quality", "Low", "Stabilniji FPS u timskim borbama."],
+         ["Shadows", "Off", "Najveći dobitak FPS-a."],
+         ["Character Inking", "Off", ""],
+         ["Anti-Aliasing", "Off", ""],
+         ["Wait for Vertical Sync", "Off", "Dodaje input lag."],
+         ["Frame Rate Cap", "Hz ekrana (npr. 144) ili 240", "Ujednačen FPS bolje izgleda nego skokovi."],
+         ["Hide Eye Candy", "On", "Manje ukrasa na mapi."],
+         ["Klijent: Low Spec Mode", "On", "Klijent troši manje dok si u lobiju."],
+         ["Klijent: Close client during game", "On", "Klijent ne radi u pozadini dok igraš."],
+     ],
+     "tips": ["Uključi Quick Cast za sve sposobnosti, kao većina profija."]},
+    {"id": "gta5", "name": "GTA V", "short": "GTA V", "exe": ["GTA5.exe", "GTA5_Enhanced.exe"],
+     "steam": [r"Grand Theft Auto V\GTA5.exe", r"Grand Theft Auto V Enhanced\GTA5_Enhanced.exe"],
+     "paths": [r"Program Files\Rockstar Games\Grand Theft Auto V\GTA5.exe", r"Program Files\Epic Games\GTAV\GTA5.exe"],
+     "launch": None, "launch_where": "",
+     "intro": "U GTA V najviše FPS-a jedu trava, MSAA i duge sjene, a u vožnji se jedva vide. Ovo je postavka za 144 Hz.",
+     "settings": [
+         ["DirectX", "DirectX 11 (Legacy)", "Enhanced verzija: DLSS umjesto MSAA."],
+         ["FXAA", "On", "Gotovo besplatno zaglađivanje."],
+         ["MSAA", "Off", "Jedna od najskupljih opcija."],
+         ["DLSS (Enhanced)", "Quality ili Balanced", "Na RTX kartici više FPS-a uz lijepu sliku."],
+         ["Ray Tracing (Enhanced)", "Off", "Velik gubitak FPS-a na laptopu."],
+         ["VSync", "Off", ""],
+         ["Population Density", "50–60%", "U Online ionako ima drugih igrača."],
+         ["Population Variety", "50%", ""],
+         ["Distance Scaling", "50%", ""],
+         ["Texture Quality", "High", "RTX 4050 ima 6 GB VRAM-a, to je dovoljno."],
+         ["Shader Quality", "Normal", ""],
+         ["Shadow Quality", "Normal", ""],
+         ["Reflection Quality / Reflection MSAA", "Normal / Off", ""],
+         ["Water / Particles Quality", "Normal", ""],
+         ["Grass Quality", "Normal", "Najveći ubica FPS-a, na Ultra i do -18%."],
+         ["Soft Shadows", "Sharp", ""],
+         ["Post FX", "Normal", ""],
+         ["Long Shadows / High Resolution Shadows", "Off", ""],
+         ["High Detail Streaming While Flying", "Off", "Manje trzanja u letu."],
+         ["Extended Distance Scaling", "0", ""],
+     ],
+     "tips": ["Prvo snizi Grass, MSAA i sjene. To daje najviše FPS-a za najmanje razlike u slici."]},
+    {"id": "valorant", "name": "Valorant", "short": "Valorant", "exe": ["VALORANT-Win64-Shipping.exe"],
+     "steam": [], "paths": [r"Riot Games\VALORANT\live\ShooterGame\Binaries\Win64\VALORANT-Win64-Shipping.exe"],
+     "launch": None, "launch_where": "",
+     "intro": "Valorant radi i na slabim kartama. Profiji drže sve nisko radi čiste slike i najmanjeg kašnjenja.",
+     "settings": [
+         ["Display Mode", "Fullscreen", ""],
+         ["Rezolucija", "Rezolucija ekrana", ""],
+         ["Limit FPS", "Off", "Ili malo iznad Hz ekrana."],
+         ["Material / Texture / Detail / UI Quality", "Low", ""],
+         ["Vignette", "Off", ""],
+         ["VSync", "Off", ""],
+         ["Anti-Aliasing", "MSAA 2x ili None", ""],
+         ["Anisotropic Filtering", "1x–4x", ""],
+         ["Improve Clarity", "Off", ""],
+         ["Bloom / Distortion / Cast Shadows", "Off", ""],
+         ["NVIDIA Reflex Low Latency", "On + Boost", ""],
+     ],
+     "tips": ["Vanguard (anti-cheat) mora raditi, nemoj ga gasiti preko Potrošača."]},
+    {"id": "fortnite", "name": "Fortnite", "short": "Fortnite", "exe": ["FortniteClient-Win64-Shipping.exe"],
+     "steam": [], "paths": [r"Program Files\Epic Games\Fortnite\FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe"],
+     "launch": None, "launch_where": "",
+     "intro": "Profiji gotovo svi igraju Performance mod: igra izgleda jednostavnije, ali FPS višestruko skoči.",
+     "settings": [
+         ["Rendering Mode", "Performance", "Najveći skok FPS-a u igri."],
+         ["Window Mode", "Fullscreen", ""],
+         ["Frame Rate Limit", "Hz ekrana ili Unlimited", ""],
+         ["3D Resolution", "100%", ""],
+         ["View Distance", "Medium ili Far", "Daleki igrači ostaju vidljivi."],
+         ["Meshes", "Low", ""],
+         ["Show Grass", "Off", ""],
+         ["VSync / Motion Blur", "Off", ""],
+         ["NVIDIA Reflex Low Latency", "On + Boost", ""],
+     ],
+     "tips": ["Uključi i „Pre-download streamed objects” da nema trzanja na početku meča."]},
+]
+PRO_GENERAL = [
+    ["NVIDIA Control Panel → Low Latency Mode", "On (Ultra samo ako igra nema Reflex)"],
+    ["NVIDIA Control Panel → Power management mode", "Prefer maximum performance (samo za igre)"],
+    ["NVIDIA Control Panel → Preferred refresh rate", "Highest available"],
+    ["NVIDIA driver", "Uvijek najnoviji Game Ready"],
+    ["Laptop", "Na punjaču, na tvrdoj podlozi, ventilacija slobodna"],
+]
+FSO_KEY = r"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers"
+
+
+def find_game(prof):
+    found = []
+    try:
+        import psutil
+        want = {e.lower() for e in prof["exe"]}
+        for p in psutil.process_iter(["name", "exe"]):
+            try:
+                if (p.info["name"] or "").lower() in want and p.info["exe"]:
+                    found.append(p.info["exe"])
+            except Exception:
+                pass
+    except ImportError:
+        pass
+    for lib in steam_libraries():
+        for rel in prof["steam"]:
+            c = os.path.join(lib, "steamapps", "common", rel)
+            if os.path.isfile(c):
+                found.append(c)
+    if IS_WIN:
+        for drv in "CDEFG":
+            for rel in prof["paths"]:
+                c = f"{drv}:\\{rel}"
+                if os.path.isfile(c):
+                    found.append(c)
+    elif not found:
+        found = ["/demo/" + prof["exe"][0]]
+    out = []
+    for f in found:
+        if os.path.normcase(f) not in (os.path.normcase(x) for x in out):
+            out.append(f)
+    return out
+
+
+def apply_pro(gid, fso=True):
+    prof = next((p for p in PRO if p["id"] == gid), None)
+    if not prof:
+        return {"error": "Nepoznata igra"}
+    paths = find_game(prof)
+    if not paths:
+        return {"error": f"{prof['name']} nije pronađen. Pokreni igru pa probaj opet, ili je dodaj ručno pod Igre."}
+    steps = []
+    b = load_backup()
+    for pth in paths:
+        if pth.lower() not in (g.lower() for g in SETTINGS["games"]):
+            SETTINGS["games"].append(pth)
+        steps.append({"t": f"{os.path.basename(pth)} dodan u igre (RTX grafika + visok prioritet u Gamingu)", "ok": True})
+        if fso:
+            key = "fso:" + pth
+            backup_key(b, key)
+            steps.append({"t": "Fullscreen optimizacije isključene za " + os.path.basename(pth), "ok": kset(key, "~ DISABLEDXMAXIMIZEDWINDOWEDMODE")})
+    save_settings()
+    if SETTINGS["mode"] == "gaming":
+        apply_mode("gaming")
+        steps.append({"t": "Gaming ponovo primijenjen", "ok": True})
+    return {"ok": True, "steps": steps, "paths": paths}
 
 
 # ---------------------------------------------------------------- potrošači
@@ -1179,17 +2219,18 @@ def auto_mode(p, prev):
         return
     if prev.get("plugged") and not p.get("plugged"):
         log("auto: punjač izvučen -> eco")
-        threading.Thread(target=apply_mode, args=("eco",), daemon=True).start()
+        threading.Thread(target=apply_mode, args=("eco", "auto"), daemon=True).start()
     elif not prev.get("plugged") and p.get("plugged"):
         target = SETTINGS["auto_ac"] if SETTINGS["auto_ac"] in ("normal", "gaming") else "normal"
         log("auto: punjač priključen ->", target)
-        threading.Thread(target=apply_mode, args=(target,), daemon=True).start()
+        threading.Thread(target=apply_mode, args=(target, "auto"), daemon=True).start()
 
 
 def monitor():
     """Pozadinska petlja. Kad je prozor skriven, čita rjeđe da sama ne troši bateriju."""
     prev = None
-    last_hist = last_save = last_info = last_scheme = last_prio = 0
+    last_hist = last_save = last_info = last_scheme = last_prio = last_game = 0
+    last_t = time.time()
     while not QUIT.is_set():
         try:
             p = power_now()
@@ -1202,14 +2243,26 @@ def monitor():
                 last_scheme = now
             check_alarms(p, prev)
             auto_mode(p, prev)
+            dt = min(now - last_t, 60)
+            last_t = now
+            stats_add(p, dt)
+            usage_add(dt)
             if SETTINGS["mode"] == "gaming" and tw("g_prio") and now - last_prio >= 5:
                 boost_games()
                 last_prio = now
+            if SETTINGS["mode"] == "eco" and tw("eco_eff") and now - last_prio >= 5:
+                eff_apply()
+                last_prio = now
+            if now - last_game >= 5:
+                check_game()
+                last_game = now
             if now - last_hist >= 60:
                 add_history(p)
                 last_hist = now
             if now - last_save >= 600:
                 write_json(HISTORY_FILE, HISTORY)
+                write_json(STATS_FILE, STATS)
+                write_json(USAGE_FILE, USAGE)
                 last_save = now
             if STATE["visible"] and now - last_info > 120:
                 refresh_info()
@@ -1217,7 +2270,7 @@ def monitor():
             prev = p
         except Exception:
             log("monitor", traceback.format_exc())
-        QUIT.wait(3 if STATE["visible"] else 30)
+        QUIT.wait(3 if STATE["visible"] else 10)
 
 
 # ---------------------------------------------------------------- autostart
@@ -1275,8 +2328,13 @@ def show_window():
 
 def quit_app():
     QUIT.set()
+    for f, d in ((HISTORY_FILE, HISTORY), (STATS_FILE, STATS), (USAGE_FILE, USAGE)):
+        try:
+            write_json(f, d)
+        except Exception:
+            pass
     try:
-        write_json(HISTORY_FILE, HISTORY)
+        eff_restore()
     except Exception:
         pass
     try:
@@ -1295,6 +2353,10 @@ def update_tray():
         m = MODE_NAMES.get(current_mode() or SETTINGS["mode"], "—")
         pct = p.get("percent")
         TRAY.title = f"Bash Battery · {pct if pct is not None else '?'}% · {m}"
+        key = (current_mode() or SETTINGS["mode"], pct)
+        if getattr(update_tray, "last", None) != key:
+            TRAY.icon = tray_image(*key)
+            update_tray.last = key
         TRAY.update_menu()
     except Exception:
         pass
@@ -1319,11 +2381,12 @@ def start_tray():
         pystray.Menu.SEPARATOR,
         M("Izlaz", lambda: quit_app()),
     )
-    TRAY = pystray.Icon("BashBattery", _icon_image(), "Bash Battery", menu)
+    p = STATE.get("power") or {}
+    TRAY = pystray.Icon("BashBattery", tray_image(SETTINGS["mode"], p.get("percent")), "Bash Battery", menu)
     threading.Thread(target=TRAY.run, daemon=True).start()
 
     def ticker():
-        while not QUIT.wait(30):
+        while not QUIT.wait(15):
             update_tray()
     threading.Thread(target=ticker, daemon=True).start()
 
@@ -1372,10 +2435,11 @@ def config():
         "tweaks": [{"id": t[0], "mode": t[1], "def": t[2], "title": t[3], "desc": t[4], **(t[5] if len(t) > 5 else {}),
                     "on": tw(t[0])} for t in TWEAKS],
         "hz": hz, "rates": rates, "hags": get_hags(), "window": WINDOW is not None, "overlay": HAS_OVERLAY,
+        "hotkeys": HOTKEY["status"], "presentmon": bool(presentmon_path()) or not IS_WIN, "frozen": FROZEN,
     }
 
 
-LISTS = ("games", "eco_apps", "eco_kill", "gaming_kill")
+LISTS = ("games", "eco_apps", "eco_kill", "gaming_kill", "eco_eff_apps")
 
 
 def api(name, body):
@@ -1386,7 +2450,7 @@ def api(name, body):
             "power": dict(STATE["power"]), "info": INFO, "mode": current_mode(),
             "chosen": SETTINGS["mode"], "applied": STATE["applied"], "alarm": STATE["alarm"],
             "backup": {"time": b.get("time"), "count": len(b.get("values", {}))} if b else None,
-            "version": VERSION, "build": BUILD,
+            "version": VERSION, "build": BUILD, "game": GAME, "fps_job": FPS_JOB, "upd": UPD,
         }
     if name == "config":
         return config()
@@ -1429,6 +2493,10 @@ def api(name, body):
             SETTINGS["autostart"] = False
             save_settings()
             return {"error": "Autostart nije uspio.", "settings": SETTINGS}
+        if "hotkeys" in changed:
+            hotkeys_start() if changed["hotkeys"] else hotkeys_stop()
+        if any(k in changed for k in ("taskbar_text", "taskbar_x")):
+            TASKBAR.last = None
         if any(k in changed for k in ("alarm_full", "alarm_full_on")):
             _alarm_flags["full"] = False
         if any(k in changed for k in ("alarm_low", "alarm_low_on")):
@@ -1493,6 +2561,46 @@ def api(name, body):
             write_json(BACKUP_FILE, data["backup"])
         set_autostart(SETTINGS["autostart"])
         return {"ok": True, **config()}
+    if name == "gpu":
+        return gpu_info(force=bool(body.get("force")))
+    if name == "stats":
+        return stats_view()
+    if name == "stats_reset":
+        STATS.clear()
+        write_json(STATS_FILE, STATS)
+        return stats_view()
+    if name == "usage":
+        return usage_view(int(body.get("days") or 1))
+    if name == "fps":
+        return {"results": FPS[-40:], "job": FPS_JOB}
+    if name == "fps_measure":
+        if FPS_JOB["status"] == "run":
+            return {"error": "Mjerenje već traje."}
+        game = body.get("game") or ""
+        if not running_game_path(game):
+            return {"error": "Prvo pokreni igru, pa klikni Izmjeri FPS."}
+        threading.Thread(target=measure_fps, args=(game, int(body.get("secs") or 60)), daemon=True).start()
+        return {"ok": True}
+    if name == "pro":
+        return {"games": [{k: v for k, v in g.items() if k not in ("steam", "paths")} for g in PRO], "general": PRO_GENERAL}
+    if name == "pro_find":
+        prof = next((g for g in PRO if g["id"] == body.get("id")), None)
+        return {"paths": find_game(prof) if prof else []}
+    if name == "pro_apply":
+        r = apply_pro(body.get("id"), bool(body.get("fso", True)))
+        if r.get("ok"):
+            r.update(config())
+        return r
+    if name == "clip":
+        txt = str(body.get("text") or "")
+        if IS_WIN:
+            ps("Set-Clipboard -Value " + "'" + txt.replace("'", "''") + "'")
+        return {"ok": True}
+    if name == "self_update":
+        if UPD["status"] == "download":
+            return {"ok": True}
+        threading.Thread(target=self_update, daemon=True).start()
+        return {"ok": True}
     if name == "dismiss":
         STATE["alarm"] = None
         return {"ok": True}
@@ -1688,6 +2796,82 @@ def selftest():
         return after
     t("sve vraćeno kao prije", same)
     t("export", lambda: api("export", {}))
+    if IS_WIN:
+        t("SHELLEXECUTEINFOW size", lambda: size_is(SHELLEXECUTEINFOW, 112))
+        t("POWER_THROTTLING size", lambda: size_is(PROCESS_POWER_THROTTLING_STATE, 12))
+        t("BITMAPINFOHEADER size", lambda: size_is(BITMAPINFOHEADER, 40))
+        t("MONITORINFO size", lambda: size_is(MONITORINFO, 40))
+    t("gpu", lambda: gpu_info(force=True))
+    t("bluetooth", get_bt)
+    t("fullscreen", fullscreen_foreground)
+    t("idle", idle_secs)
+    t("foreground", foreground_app)
+    t("usage", lambda: (usage_add(5), usage_view())[1])
+    t("stats", lambda: (stats_add({"present": True, "plugged": False, "watts": -10.0}, 60), stats_view())[1])
+    t("tray icon", lambda: tray_image("eco", 71).size)
+    t("taskbar image", lambda: render_text_image("71%  ·  još 3 h 5 min", 48, 1.25, False, "eco").size)
+    t("pro list", lambda: [g["id"] for g in PRO])
+    t("steam libs", steam_libraries)
+    t("find cs2", lambda: find_game(PRO[0]))
+
+    def csv_test():
+        f = os.path.join(DATA_DIR, "t.csv")
+        with open(f, "w") as fh:
+            fh.write("Application,ProcessID,MsBetweenPresents\n" + "".join(f"x.exe,1,{7 + (i % 5) * 0.5}\n" for i in range(500)))
+        r = parse_presentmon(f)
+        assert r and 110 < r["avg"] < 130, r
+        return r
+    t("presentmon csv", csv_test)
+    pm = presentmon_path()
+    print("PresentMon:", pm, flush=True)
+    if IS_WIN and pm:
+        t("presentmon help", lambda: run([pm, "--help"], 20)[1][:200])
+
+    def notepad_test():
+        import subprocess as sp
+        exe = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "notepad.exe")
+        pr = sp.Popen([exe])
+        time.sleep(3)
+        try:
+            SETTINGS["eco_eff_apps"] = ["notepad.exe"]
+            names = eff_apply()
+            n_eff = len(EFF_PIDS)
+            eff_restore()
+            SETTINGS["games"] = [exe]
+            SETTINGS["auto_game"] = True
+            SETTINGS["mode"] = "normal"
+            GAME.update(active=False, prev=None, game="", miss=0)
+            check_game()
+            m1 = SETTINGS["mode"]
+            return {"eff": names, "eff_pids": n_eff, "running": running_game(), "mode_after_start": m1}
+        finally:
+            pr.kill()
+            time.sleep(2)
+            check_game()
+            check_game()
+            print("mode after close:", SETTINGS["mode"], flush=True)
+    if IS_WIN:
+        t("notepad: efficiency + auto gaming", notepad_test)
+
+    def hk():
+        hotkeys_start()
+        time.sleep(1.5)
+        st = HOTKEY["status"]
+        hotkeys_stop()
+        return st
+    if IS_WIN:
+        t("hotkeys", hk)
+
+    def tb():
+        TASKBAR.start()
+        time.sleep(4)
+        assert TASKBAR.hwnd, "nema prozora: " + TASKBAR.err
+        TASKBAR._paint(render_text_image("71%  ·  još 3 h 5 min", 48, 1.0, False, "eco"), 20, 20)
+        assert not TASKBAR.err, TASKBAR.err
+        return {"hwnd": bool(TASKBAR.hwnd), "shown": TASKBAR.shown}
+    if IS_WIN:
+        t("taskbar overlay", tb)
+    t("restore na kraju", restore_original)
     t("config", lambda: len(config()["tweaks"]))
     t("api state", lambda: list(api("state", {}).keys()))
     t("tray image", lambda: _icon_image().size)
@@ -1712,6 +2896,9 @@ def main():
     threading.Thread(target=lambda: refresh_info(full=True), daemon=True).start()
     if SETTINGS["autostart"]:
         set_autostart(True)  # osvježi putanju ako je .exe premješten
+    if SETTINGS["hotkeys"]:
+        hotkeys_start()
+    TASKBAR.start()
     url = f"http://127.0.0.1:{port}/?t={TOKEN}"
     if "--browser" not in sys.argv:
         try:

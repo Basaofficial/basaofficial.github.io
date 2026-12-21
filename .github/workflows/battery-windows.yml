@@ -25,6 +25,27 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r tools/battery-win/requirements.txt pyinstaller
 
+      - name: Preuzmi PresentMon (mjerenje FPS-a, MIT licenca)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, re, subprocess, sys
+          rels = json.loads(subprocess.check_output(["gh", "api", "repos/GameTechDev/PresentMon/releases?per_page=30"]))
+          for r in rels:
+              if r.get("draft") or r.get("prerelease"):
+                  continue
+              for a in r.get("assets", []):
+                  if re.fullmatch(r"PresentMon-[\d.]+-x64\.exe", a["name"]):
+                      print(r["tag_name"], a["name"])
+                      subprocess.check_call(["gh", "release", "download", r["tag_name"], "--repo", "GameTechDev/PresentMon",
+                                             "--pattern", a["name"], "--output", "tools/battery-win/PresentMon.exe", "--clobber"])
+                      sys.exit(0)
+          sys.exit("PresentMon nije pronađen")
+          PY
+          ls -la tools/battery-win/PresentMon.exe
+
       - name: Provjera Windows funkcija (selftest)
         env:
           PYTHONIOENCODING: utf-8
@@ -40,6 +61,7 @@ jobs:
             --add-data "tools/battery-win/ui;ui" \
             --add-data "tools/battery-win/icon.ico;." \
             --add-data "tools/battery-win/build.txt;." \
+            --add-binary "tools/battery-win/PresentMon.exe;." \
             --hidden-import pystray._win32 \
             tools/battery-win/app.py
 
@@ -66,7 +88,7 @@ jobs:
             --target "$GITHUB_SHA" \
             --latest=false \
             --title "Bash Battery ${VER} (build ${GITHUB_RUN_NUMBER})" \
-            --notes "Optimizator baterije za Windows laptop: Eco, Balans i Gaming mod, stanje i zdravlje baterije, alarm punjenja i lista najvećih potrošača.
+            --notes "Baterija i FPS za Windows laptop: Eco, Normal i Gaming mod s prekidačima, auto Gaming kad pokreneš igru, mjerenje FPS-a, RTX nadzor, profi postavke za igre, vrijeme korištenja aplikacija i trajanje baterije na traci. Uključuje Intel PresentMon (MIT licenca) za mjerenje FPS-a.
 
           **Preuzmi \`BashBattery.exe\` ispod i pokreni ga.** Stranica: https://basaofficial.github.io/battery/
 
