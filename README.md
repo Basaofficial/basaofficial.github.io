@@ -4,7 +4,7 @@ Portfolio od **basaofficial dev** — web aplikacije, igre i Android APK projekt
 
 https://basaofficial.github.io
 
-- **Bash Battery** — optimizator baterije za Windows laptop: Eco, Balans, Gaming, alarm punjenja (EXE): https://basaofficial.github.io/battery/
+- **Bash Battery** — baterija i FPS za Windows laptop: Eco, Normal i Gaming mod s prekidačima i backupom (EXE): https://basaofficial.github.io/battery/
 - **Bash Play** — launcher u stilu SteamOS-a za prave emulatore: PC, Xbox 360, Switch, PSP, Nintendo (Android APK): https://basaofficial.github.io/play/
 - **Bash Rok** — odbrojavanje rokova s alarmom, bilješke, audio i S Pen crtanje (Android APK): https://basaofficial.github.io/rok/
 - **Bash Auto** — dash ekran za Android Auto (APK): https://basaofficial.github.io/auto/

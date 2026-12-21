@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bash Battery — optimizator baterije za Windows laptop | bashlab</title>
-<meta name="description" content="Bash Battery produži bateriju laptopa: Eco, Balans i Gaming mod, zdravlje i ciklusi baterije, alarm punjenja na 80% i lista programa koji najviše troše. Besplatno za Windows.">
+<title>Bash Battery — optimizator baterije i FPS-a za Windows laptop | bashlab</title>
+<meta name="description" content="Bash Battery za Windows laptop: Eco mod za najdužu bateriju, Gaming mod za najviše FPS-a na punjaču i Normal. Svaka optimizacija ima prekidač, a originalne postavke se čuvaju. Besplatno.">
 <link rel="canonical" href="https://basaofficial.github.io/battery/">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Bash Battery · bashlab">
-<meta property="og:description" content="Optimizator baterije za Windows laptop: Eco, Balans i Gaming mod, zdravlje baterije, alarm punjenja i najveći potrošači.">
+<meta property="og:description" content="Eco za najdužu bateriju, Gaming za najviše FPS-a, Normal za originalne postavke. Za Windows laptop.">
 <meta property="og:url" content="https://basaofficial.github.io/battery/">
 <meta property="og:image" content="https://basaofficial.github.io/assets/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3a6'/%3E%3Cstop offset='1' stop-color='%237c5cff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='24' height='24' rx='6' fill='url(%23g)'/%3E%3Crect x='4.5' y='8' width='13' height='8' rx='2' fill='none' stroke='white' stroke-width='1.8'/%3E%3Cpath d='M19 10.5v3' stroke='white' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M11.6 8.8 9.4 12.3h2.2l-.8 2.9 2.6-3.7h-2.2z' fill='white'/%3E%3C/svg%3E">
@@ -34,7 +34,7 @@ main{max-width:1020px;margin:0 auto;padding:max(1.25rem,env(safe-area-inset-top)
 .top{display:flex;justify-content:space-between;align-items:center}
 .back{color:var(--t2);text-decoration:none;font-size:.95rem;font-weight:500;padding:.5rem .9rem;border-radius:99px;background:var(--gl);border:1px solid var(--gb);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .glass{background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:1px solid var(--gb);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border-radius:1.6rem}
-.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:2.5rem;align-items:center;padding:3.5rem 0 2rem}
+.hero{display:grid;grid-template-columns:1fr;gap:2.5rem;padding:3.5rem 0 1rem}
 .ic{width:84px;height:84px;border-radius:22px;background:linear-gradient(135deg,var(--a),var(--b));display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
 .ic svg{width:50px;height:50px}
 .ey{margin-top:1.4rem;color:var(--t2);font-weight:600;font-size:1.05rem}
@@ -47,14 +47,14 @@ h1 span{background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-c
 .btn.pri{background:#f5f5f7;color:#000;border-color:#f5f5f7}
 .btn svg{width:20px;height:20px}
 .meta{color:var(--t2);font-size:.9rem;margin-top:.9rem}
-.win{justify-self:center;width:min(330px,82vw);border-radius:14px;overflow:hidden;border:1px solid var(--gb);background:#0b0c12;box-shadow:0 40px 90px -30px rgba(124,92,255,.55)}
+.win{width:100%;border-radius:14px;overflow:hidden;border:1px solid var(--gb);background:#0b0c12;box-shadow:0 40px 90px -30px rgba(124,92,255,.55)}
 .win .bar{display:flex;align-items:center;gap:.5rem;padding:.55rem .8rem;font-size:.75rem;color:var(--t2);background:#14151c;border-bottom:1px solid rgba(255,255,255,.06)}
 .win .bar b{width:14px;height:14px;border-radius:4px;background:linear-gradient(135deg,var(--a),var(--b))}
 .win .bar span{flex:1}
 .win .bar i{font-style:normal;letter-spacing:.9rem;color:rgba(255,255,255,.4)}
-.win img{display:block;width:100%;height:auto;aspect-ratio:1080/2340;object-fit:cover;object-position:top}
+.win img{display:block;width:100%;height:auto;aspect-ratio:1860/1230}
 .shots{display:flex;gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:.5rem}
-.shots img{flex:none;width:min(260px,70vw);border-radius:1.4rem;border:1px solid var(--gb);scroll-snap-align:start;aspect-ratio:1080/2340;height:auto}
+.shots img{flex:none;width:min(560px,85vw);border-radius:1rem;border:1px solid var(--gb);scroll-snap-align:start;aspect-ratio:1860/1230;height:auto}
 h2{font-size:clamp(2rem,1.5rem + 2.5vw,3.2rem);font-weight:800;letter-spacing:-.04em;line-height:1.05;margin:4rem 0 1.4rem}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
 .m{padding:1.5rem}
@@ -77,7 +77,7 @@ h2{font-size:clamp(2rem,1.5rem + 2.5vw,3.2rem);font-weight:800;letter-spacing:-.
 .priv strong{color:var(--t)}
 footer{text-align:center;margin-top:3rem;color:var(--t2);font-size:.9rem}
 footer a{color:var(--t);text-decoration:none}
-@media (max-width:800px){.hero{grid-template-columns:1fr;padding-top:2rem}.modes,.feats{grid-template-columns:1fr 1fr}.win{margin-top:1rem}}
+@media (max-width:800px){.hero{padding-top:2rem}.modes,.feats{grid-template-columns:1fr 1fr}}
 @media (max-width:520px){.modes,.feats{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.bg i{animation:none}}
 </style>
@@ -94,7 +94,7 @@ footer a{color:var(--t);text-decoration:none}
       <div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="16" height="10" rx="2.5"/><path d="M21.5 10.5v3"/><path d="M11.4 8.6 8.6 12.4h3.2l-1.2 3 3.2-4h-3.1z" fill="#fff" stroke="none"/></svg></div>
       <div class="ey">Windows aplikacija za laptop</div>
       <h1>Bash <span>Battery</span></h1>
-      <p class="lead">Jedan klik i laptop traje duže. Eco mod spusti procesor, svjetlinu i Hz ekrana, Gaming vrati punu snagu, a alarm te podsjeti da izvučeš punjač na 80%.</p>
+      <p class="lead">Na putu Eco izvuče najduže trajanje baterije za browser i Claude. Na punjaču Gaming pusti sve na maksimum za što više FPS-a. Svaka optimizacija ima svoj prekidač, a tvoje originalne postavke su uvijek sačuvane.</p>
       <div class="cta">
         <a class="btn pri" id="dl" href="https://github.com/Basaofficial/basaofficial.github.io/releases/download/bashbattery-exe/BashBattery.exe" data-dl="BashBattery.exe" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Preuzmi za Windows</a>
         <a class="btn" href="#kako">Kako instalirati</a>
@@ -104,7 +104,7 @@ footer a{color:var(--t);text-decoration:none}
 
     <div class="win" aria-label="Izgled aplikacije">
       <div class="bar"><b></b><span>Bash Battery</span><i>–□×</i></div>
-      <img src="../assets/shots/battery-1.webp" alt="Bash Battery: procenat, preostalo vrijeme, zdravlje i kapacitet baterije" width="1080" height="2340">
+      <img src="../assets/shots/battery-1.webp" alt="Bash Battery: baterija, Eco, Normal i Gaming mod, zdravlje baterije i grafik" width="1860" height="1230">
     </div>
   </section>
 
@@ -113,47 +113,49 @@ footer a{color:var(--t);text-decoration:none}
     <div class="glass m">
       <div class="mi" style="background:linear-gradient(135deg,#22d3a6,#0f8f6f)"><svg viewBox="0 0 24 24"><path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z"/></svg></div>
       <h3>Eco</h3>
-      <p>Za rad na putu, YouTube i pretraživanje. Laptop se manje grije i baterija traje primjetno duže.</p>
-      <ul><li>Procesor do 70%</li><li>Bez turbo boosta</li><li>Svjetlina 40%</li><li>144 Hz → 60 Hz</li><li>Wi-Fi, USB i PCIe štede</li><li>Windows štednja</li></ul>
+      <p>Kad izlaziš bez punjača. Browser, Claude, YouTube i Word rade glatko, a baterija traje što duže.</p>
+      <ul><li>Procesor do 70%</li><li>Bez turbo boosta</li><li>144 → 60 Hz</li><li>Svjetlina 40%</li><li>Browser na štedljivoj grafici</li><li>Zatvori Steam i Epic</li><li>Wi-Fi i USB štede</li><li>Windows štednja</li></ul>
     </div>
     <div class="glass m">
       <div class="mi" style="background:linear-gradient(135deg,#7c5cff,#4a35b8)"><svg viewBox="0 0 24 24"><path d="M12 3c-.55 0-1 .45-1 1v1.07A7.002 7.002 0 0 0 5.07 11H4c-.55 0-1 .45-1 1s.45 1 1 1h1.07A7.002 7.002 0 0 0 11 18.93V20c0 .55.45 1 1 1s1-.45 1-1v-1.07A7.002 7.002 0 0 0 18.93 13H20c.55 0 1-.45 1-1s-.45-1-1-1h-1.07A7.002 7.002 0 0 0 13 5.07V4c0-.55-.45-1-1-1zm0 4a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></div>
-      <h3>Balans</h3>
-      <p>Windowsov Balanced plan, tačno kako je došao iz fabrike. Za svaki dan.</p>
-      <ul><li>Balanced plan</li><li>Svjetlina 70%</li><li>Puni Hz</li></ul>
+      <h3>Normal</h3>
+      <p>Tvoje originalne Windows postavke. Sve što su Eco i Gaming promijenili vraća se kako je bilo.</p>
+      <ul><li>Tvoj plan napajanja</li><li>Tvoj Hz i prozirnost</li><li>Izbor grafike kao prije</li></ul>
     </div>
     <div class="glass m">
-      <div class="mi" style="background:linear-gradient(135deg,#ff4d8d,#a0265a)"><svg viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg></div>
+      <div class="mi" style="background:linear-gradient(135deg,#ff4d8d,#a0265a)"><svg viewBox="0 0 24 24"><path d="M21.58 16.09l-1.09-7.66A3.996 3.996 0 0 0 16.53 5H7.47C5.48 5 3.79 6.46 3.51 8.43l-1.09 7.66A2.545 2.545 0 0 0 4.94 19c.68 0 1.32-.27 1.8-.75L9 16h6l2.25 2.25c.48.48 1.13.75 1.8.75 1.56 0 2.75-1.38 2.53-2.91zM11 11H9v2H8v-2H6v-1h2V8h1v2h2v1zm4-1c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm2 3c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/></svg></div>
       <h3>Gaming</h3>
-      <p>Sve na maksimum za igrice i render. Najbolje radi kad je punjač priključen.</p>
-      <ul><li>Procesor 100%</li><li>Turbo boost</li><li>Svjetlina 100%</li><li>Najviši Hz</li><li>Game Mode</li></ul>
+      <p>Na punjaču sve na maksimum za što više FPS-a i bez trzanja.</p>
+      <ul><li>Procesor stalno na punom taktu</li><li>Sva jezgra budna</li><li>Turbo boost agresivno</li><li>Igre na RTX grafici</li><li>Igre na visokom prioritetu</li><li>Najviši Hz</li><li>Bez Xbox snimanja</li><li>Game Mode</li><li>Zatvori OneDrive i Teams</li><li>HAGS</li></ul>
     </div>
   </div>
 
-  <h2>Sve o bateriji</h2>
+  <h2>Ti biraš šta se mijenja</h2>
   <div class="shots">
-    <img src="../assets/shots/battery-1.webp" alt="Stanje baterije" loading="lazy" width="1080" height="2340">
-    <img src="../assets/shots/battery-2.webp" alt="Eco, Balans i Gaming mod" loading="lazy" width="1080" height="2340">
-    <img src="../assets/shots/battery-3.webp" alt="Zdravlje, ciklusi i grafik zadnja 24 sata" loading="lazy" width="1080" height="2340">
+    <img src="../assets/shots/battery-2.webp" alt="Gaming mod: svaka optimizacija s prekidačem" loading="lazy" width="1860" height="1230">
+    <img src="../assets/shots/battery-4.webp" alt="Eco mod: aplikacije na štedljivoj grafici i zatvaranje launchera" loading="lazy" width="1860" height="1230">
+    <img src="../assets/shots/battery-3.webp" alt="Lista igara koje rade na RTX grafici" loading="lazy" width="1860" height="1230">
   </div>
   <div class="feats" style="margin-top:1.5rem">
     <div class="glass f"><div class="e">🔋</div><h3>Zdravlje i ciklusi</h3><p>Koliko tvoja baterija stvarno prima u odnosu na fabrički kapacitet, broj ciklusa punjenja i napon.</p></div>
     <div class="glass f"><div class="e">⏱️</div><h3>Koliko još traje</h3><p>Potrošnja u vatima uživo, procjena koliko još traje na bateriji ili koliko treba do punog.</p></div>
     <div class="glass f"><div class="e">🔔</div><h3>Alarm punjenja</h3><p>Javi na 80% da izvučeš punjač i čuvaš bateriju, i na 20% da ga priključiš. Oba procenta biraš sam.</p></div>
-    <div class="glass f"><div class="e">🔌</div><h3>Auto Eco</h3><p>Izvučeš punjač i Eco se sam uključi. Vratiš punjač i laptop prelazi na Balans ili Gaming.</p></div>
+    <div class="glass f"><div class="e">🔌</div><h3>Auto</h3><p>Izvučeš punjač i Eco se sam uključi. Vratiš punjač i laptop prelazi na Gaming ili Normal, kako izabereš.</p></div>
     <div class="glass f"><div class="e">📈</div><h3>Najveći potrošači</h3><p>Programi koji sad najviše opterećuju procesor, s dugmetom Zatvori. Windows procesi su zaštićeni.</p></div>
-    <div class="glass f"><div class="e">↩️</div><h3>Sve se može vratiti</h3><p>Prije prve promjene sačuva tvoj plan napajanja, svjetlinu, Hz i Game Mode. Jedan klik vrati sve kako je bilo.</p></div>
+    <div class="glass f"><div class="e">🎮</div><h3>Igre na RTX grafici</h3><p>Dodaj .exe igre ili ih izaberi među pokrenutim programima. U Gaming modu rade na NVIDIA grafici i s visokim prioritetom.</p></div>
+    <div class="glass f"><div class="e">🎚️</div><h3>Prekidač za svaku opciju</h3><p>Procesor, Hz, svjetlina, Wi-Fi, prozirnost, miš: uključi samo ono što želiš. Klizači za procesor i svjetlinu.</p></div>
+    <div class="glass f"><div class="e">↩️</div><h3>Backup i vraćanje</h3><p>Prije prve promjene app sačuva originalne Windows vrijednosti. Tvoje postavke možeš sačuvati u fajl i učitati na drugom laptopu.</p></div>
   </div>
 
   <h2 id="kako">Kako instalirati</h2>
   <div class="steps">
     <div class="glass step"><p><strong>Preuzmi BashBattery.exe</strong> dugmetom gore. Nema instalacije, samo pokreneš fajl.</p></div>
     <div class="glass step"><p><strong>Ako Windows kaže „Windows protected your PC”</strong>, klikni <strong>More info → Run anyway</strong>. Aplikacija nije potpisana plaćenim certifikatom.</p></div>
-    <div class="glass step"><p><strong>Izaberi mod</strong> na kartici Modovi. Pod Postavke uključi <strong>Pokreni s Windowsom</strong> da alarm i Auto Eco rade stalno.</p></div>
+    <div class="glass step"><p><strong>Pod Igre dodaj svoje igre</strong>, a pod Modovi uključi ili isključi šta želiš. U Postavkama uključi <strong>Pokreni s Windowsom</strong> da alarm i Auto rade stalno.</p></div>
     <div class="glass step"><p><strong>Aplikacija radi iz trake pored sata.</strong> Desni klik na ikonu za brzu promjenu moda ili izlaz.</p></div>
   </div>
 
-  <div class="glass priv"><strong>Bez skrivenih promjena:</strong> Bash Battery pravi svoje planove napajanja „Bash Eco” i „Bash Gaming”, a tvoje postojeće planove ne dira. Ne traži admin prava, nema reklama ni naloga i ne šalje podatke nikome. Jedino pri pokretanju provjeri na GitHubu ima li nova verzija.</div>
+  <div class="glass priv"><strong>Bez skrivenih promjena:</strong> Bash Battery pravi svoje planove napajanja „Bash Eco” i „Bash Gaming”, a tvoje postojeće planove ne dira. Admin prava traži samo opcija HAGS, i to uz Windowsov prozor za potvrdu. Nema reklama ni naloga i ne šalje podatke nikome. Jedino pri pokretanju provjeri na GitHubu ima li nova verzija.</div>
 
   <footer><a href="../">← bashlab</a> · basaofficial dev</footer>
 </main>

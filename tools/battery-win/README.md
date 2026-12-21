@@ -2,16 +2,18 @@
 
 Optimizator baterije za Windows laptop, u staklenom stilu Bash Tonala.
 
-- **Baterija**: procenat, snaga u vatima, koliko još traje ili koliko do punog, zdravlje (stvarni naspram fabričkog kapaciteta), ciklusi, napon i grafik zadnja 24 sata
-- **Eco**: procesor ograničen (zadano 70%), bez turbo boosta, niža svjetlina, manje Hz na ekranu, Wi-Fi/USB/PCIe štednja i Windows štednja baterije
-- **Balans**: Windowsov Balanced plan
-- **Gaming**: procesor do 100% s turbo boostom, puna svjetlina i Hz, Game Mode
-- **Auto Eco**: Eco čim izvučeš punjač, Balans ili Gaming kad ga vratiš
-- **Alarm punjenja**: javi na 80% (podesivo) i kad baterija padne na 20%
-- **Potrošači**: programi koji najviše opterećuju procesor, sa dugmetom Zatvori
+- **Pregled**: procenat, snaga u vatima, koliko još traje ili koliko do punog, zdravlje, ciklusi, napon, Hz i grafik zadnja 24 sata
+- **Eco** (najduža baterija za browser i Claude): procesor ograničen (klizač), bez turbo boosta, EPP štednja, Windows mod najbolja efikasnost, Windows štednja baterije, manje Hz, svjetlina (klizač), Wi-Fi/USB/PCIe štednja, brže gašenje ekrana, bez prozirnosti, Store aplikacije u pozadini, aplikacije na štedljivoj grafici, zatvaranje launchera igrica
+- **Normal**: tvoj originalni plan napajanja i sve originalne vrijednosti
+- **Gaming** (najviše FPS-a na punjaču): procesor stalno na punom taktu, turbo boost agresivno, sva jezgra budna (bez core parkinga), Windows mod najbolje performanse, najviši Hz, svjetlina (klizač), Wi-Fi/USB/PCIe bez štednje, bez spavanja na punjaču, Game Mode, bez Xbox Game DVR, igre na RTX grafici, igre na visokom prioritetu, zatvaranje pozadinskih programa, bez ubrzanja miša, bez prozirnosti, HAGS (admin)
+- Svaka optimizacija ima svoj prekidač
+- **Igre**: lista .exe igara (izbor fajla ili iz pokrenutih programa)
+- **Auto**: Eco kad izvučeš punjač, Gaming ili Normal kad ga vratiš
+- **Alarm punjenja**: javi na 80% i 20% (podesivo)
+- **Backup**: originalne Windows vrijednosti se čuvaju po ključu prije prve promjene; postavke aplikacije se mogu sačuvati u fajl i učitati
 - Radi iz trake pored sata, može se pokretati s Windowsom
 
-Modovi ne diraju tvoje planove napajanja: aplikacija napravi planove *Bash Eco* i *Bash Gaming* kao kopiju Balanced plana. Prije prve promjene sačuva originalni plan, svjetlinu, Hz ekrana i Game Mode, a *Vrati kako je bilo* sve vrati i obriše svoje planove.
+Eco i Gaming koriste svoje planove *Bash Eco* i *Bash Gaming* (svaki put svježa kopija Balanced plana), pa tvoji planovi ostaju netaknuti.
 
 ## Preuzimanje
 

@@ -29,7 +29,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Bash Battery"
-VERSION = "1.0"
+VERSION = "1.1"
 IS_WIN = os.name == "nt"
 FROZEN = getattr(sys, "frozen", False)
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -95,9 +95,9 @@ def write_json(path, data):
 # ---------------------------------------------------------------- postavke
 
 DEFAULTS = {
-    "mode": "",              # "" | eco | balans | gaming (zadnji izabrani mod)
+    "mode": "",              # "" | eco | normal | gaming (zadnji izabrani mod)
     "auto": True,            # Eco sam kad izvučeš punjač, a auto_ac kad ga vratiš
-    "auto_ac": "balans",     # balans | gaming
+    "auto_ac": "gaming",     # normal | gaming
     "alarm_full_on": True,
     "alarm_full": 80,
     "alarm_low_on": True,
@@ -105,17 +105,51 @@ DEFAULTS = {
     "alarm_sound": True,
     "eco_bright": 40,
     "eco_cpu": 70,
-    "eco_hz": True,          # Eco spusti osvježavanje ekrana (npr. 144 Hz -> 60 Hz)
-    "balans_bright": 70,
+    "normal_bright": 70,
     "gaming_bright": 100,
     "tray_close": True,      # X šalje aplikaciju u traku (alarm radi i dalje)
     "autostart": False,
+    "tw": {},                # prekidači optimizacija {id: True/False}, prazno = zadano
+    "games": [],             # pune putanje do .exe igara (RTX + prioritet)
+    "eco_apps": ["chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "claude.exe",
+                 "Discord.exe", "Spotify.exe", "Code.exe"],
+    "eco_kill": ["steam.exe", "EpicGamesLauncher.exe", "Battle.net.exe", "EADesktop.exe", "upc.exe"],
+    "gaming_kill": ["OneDrive.exe", "ms-teams.exe", "Teams.exe", "PhoneExperienceHost.exe", "Widgets.exe"],
 }
 
 
-def load_settings():
-    s = dict(DEFAULTS)
-    s.update({k: v for k, v in read_json(SETTINGS_FILE, {}).items() if k in DEFAULTS})
+def load_settings(raw=None):
+    s = json.loads(json.dumps(DEFAULTS))
+    raw = read_json(SETTINGS_FILE, {}) if raw is None else raw
+    for k, v in (raw or {}).items():
+        if k not in DEFAULTS:
+            continue
+        d = DEFAULTS[k]
+        if isinstance(d, bool):
+            s[k] = bool(v)
+        elif isinstance(d, int):
+            try:
+                s[k] = int(v)
+            except (TypeError, ValueError):
+                pass
+        elif isinstance(d, list) and isinstance(v, list):
+            s[k] = [str(x) for x in v if str(x).strip()][:200]
+        elif isinstance(d, dict) and isinstance(v, dict):
+            s[k] = {str(a): bool(b) for a, b in v.items()}
+        elif isinstance(d, str):
+            s[k] = str(v)
+    # stara verzija je imala "balans"
+    if s["mode"] == "balans":
+        s["mode"] = "normal"
+    if s["auto_ac"] not in ("normal", "gaming"):
+        s["auto_ac"] = "normal"
+    if "balans_bright" in (raw or {}):
+        try:
+            s["normal_bright"] = int(raw["balans_bright"])
+        except (TypeError, ValueError):
+            pass
+    if "eco_hz" in (raw or {}) and "eco_hz" not in s["tw"]:
+        s["tw"]["eco_hz"] = bool(raw["eco_hz"])
     return s
 
 
@@ -331,55 +365,71 @@ def refresh_info(full=False):
     return INFO
 
 
-# ---------------------------------------------------------------- Windows: planovi, svjetlina, ekran
+# ---------------------------------------------------------------- Windows: planovi, svjetlina, ekran, registar
 
 BALANCED = "381b4222-f694-41f0-9685-ff5bb260df2e"
 ECO_PLAN = "b45ba77e-0ec0-4bb1-9a5e-0000000000e1"
 GAMING_PLAN = "b45ba77e-0ec0-4bb1-9a5e-0000000000a1"
 OVERLAY = {
     "eco": "961cc777-2547-4f9d-8174-7d86181b8a7a",     # Best power efficiency
-    "balans": "00000000-0000-0000-0000-000000000000",  # Balanced
+    "normal": "00000000-0000-0000-0000-000000000000",  # Balanced
     "gaming": "ded574b5-45a0-4f42-8737-46345c09c238",  # Best performance
 }
 SUB_WIFI, WIFI_PS = "19cbb8fa-5279-450e-9fac-8a3d5fedd0c1", "12bbebe6-58d6-4636-95bb-3217ef867c1a"
 SUB_USB, USB_SUSPEND = "2a737441-1930-4402-8d77-b2bebba308a3", "48e6b7a6-50f5-4782-a5d4-53bb8f07e226"
 BRIGHT = "aded5e82-b909-4619-9949-f5d71dac0bcb"
+GPU_KEY = r"Software\Microsoft\DirectX\UserGpuPreferences"
+HAGS_KEY = r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers"
+REG_TRANSP = r"reg:Software\Microsoft\Windows\CurrentVersion\Themes\Personalize:EnableTransparency"
+REG_GAMEMODE = r"reg:Software\Microsoft\GameBar:AutoGameModeEnabled"
+REG_DVR1 = r"reg:System\GameConfigStore:GameDVR_Enabled"
+REG_DVR2 = r"reg:Software\Microsoft\Windows\CurrentVersion\GameDVR:AppCaptureEnabled"
+REG_BGAPPS = r"reg:Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications:GlobalUserDisabled"
+
+# Sve optimizacije koje korisnik pali i gasi. (id, mod, uključeno, naslov, opis, dodatno)
+TWEAKS = [
+    ("eco_cpu", "eco", True, "Ograniči procesor", "Procesor radi najviše do ovog procenta. Manje toplote, duže trajanje.",
+     {"slider": "eco_cpu", "min": 30, "max": 100}),
+    ("eco_boost", "eco", True, "Bez turbo boosta", "Procesor ne skače na najveći takt. Browser i Claude rade glatko i bez njega."),
+    ("eco_epp", "eco", True, "Procesor bira štednju", "Windows daje prednost bateriji, a ne brzini."),
+    ("eco_overlay", "eco", True, "Windows mod: najbolja efikasnost", "Isto kao klizač Power mode u Postavkama Windowsa."),
+    ("eco_saver", "eco", True, "Windows štednja baterije uvijek", "Čim radi na bateriji: manje pozadinskog posla i sinhronizacije."),
+    ("eco_hz", "eco", True, "Spusti Hz ekrana", "Npr. 144 → 60 Hz. Jedna od najvećih ušteda na gaming laptopu."),
+    ("eco_bright", "eco", True, "Svjetlina", "Ekran troši najviše struje.", {"slider": "eco_bright", "min": 10, "max": 100}),
+    ("eco_radio", "eco", True, "Wi-Fi, USB i PCIe štede", "Wi-Fi kartica, USB uređaji i PCIe veze štede kad miruju."),
+    ("eco_sleep", "eco", True, "Brže gašenje ekrana", "Na bateriji: ekran se gasi za 2 min, spavanje za 10 min."),
+    ("eco_transp", "eco", True, "Bez prozirnosti Windowsa", "Isključi providne efekte na taskbaru i menijima."),
+    ("eco_bg", "eco", False, "Store aplikacije ne rade u pozadini", "Mail, Kalendar, Xbox i ostale Store aplikacije miruju dok ih ne otvoriš."),
+    ("eco_gpu", "eco", True, "Aplikacije na štedljivoj grafici", "Browser, Claude i ostali s liste idu na integrisanu grafiku, a RTX spava.",
+     {"list": "eco_apps", "kind": "names"}),
+    ("eco_kill", "eco", True, "Zatvori launchere igrica", "Steam, Epic i slični drže RTX budnim i troše bateriju.",
+     {"list": "eco_kill", "kind": "names"}),
+    ("normal_bright", "normal", False, "Postavi svjetlinu", "Ako je isključeno, ostaje svjetlina koju imaš.",
+     {"slider": "normal_bright", "min": 10, "max": 100}),
+    ("g_cpu", "gaming", True, "Procesor uvijek na punom taktu", "Na punjaču procesor ne spušta takt, pa nema naglih padova FPS-a."),
+    ("g_boost", "gaming", True, "Turbo boost agresivno", "Procesor odmah skače na najveći takt."),
+    ("g_cores", "gaming", True, "Sva jezgra budna", "Bez core parkinga: nijedno jezgro ne spava dok igraš."),
+    ("g_overlay", "gaming", True, "Windows mod: najbolje performanse", "Isto kao klizač Power mode na maksimumu."),
+    ("g_hz", "gaming", True, "Najviši Hz ekrana", "Ekran na najvećem osvježavanju koje podržava (npr. 144 Hz)."),
+    ("g_bright", "gaming", True, "Svjetlina", "", {"slider": "gaming_bright", "min": 10, "max": 100}),
+    ("g_radio", "gaming", True, "Wi-Fi, USB i PCIe bez štednje", "Manji ping i bez kašnjenja miša i tastature."),
+    ("g_sleep", "gaming", True, "Bez spavanja na punjaču", "Ekran i laptop ne idu na spavanje dok je punjač priključen."),
+    ("g_gamemode", "gaming", True, "Windows Game Mode", "Windows daje prednost igri, a ne pozadinskim zadacima."),
+    ("g_dvr", "gaming", True, "Bez Xbox snimanja u pozadini", "Isključen Game DVR koji stalno snima zadnje sekunde igre i jede FPS."),
+    ("g_gpu", "gaming", True, "Igre na RTX grafici", "Svaka igra s liste radi na jačoj (NVIDIA) grafičkoj, ne na integrisanoj.",
+     {"list": "games", "kind": "paths"}),
+    ("g_prio", "gaming", True, "Igre na visokom prioritetu", "Dok igra s liste radi, Windows joj daje prednost nad ostalim programima."),
+    ("g_kill", "gaming", True, "Zatvori pozadinske programe", "Programi s liste se zatvore kad uključiš Gaming.",
+     {"list": "gaming_kill", "kind": "names"}),
+    ("g_mouse", "gaming", False, "Bez ubrzanja miša", "Isključi „Enhance pointer precision” za precizniji nišan."),
+    ("g_transp", "gaming", False, "Bez prozirnosti Windowsa", "Malo manje posla za grafičku."),
+]
+TWEAK = {t[0]: t for t in TWEAKS}
 
 
-def plan_values(mode: str):
-    """(opis, podgrupa, postavka, na punjaču, na bateriji)"""
-    s = SETTINGS
-    if mode == "eco":
-        cpu = max(30, min(100, int(s["eco_cpu"])))
-        b = int(s["eco_bright"])
-        return [
-            (f"Procesor najviše {cpu}%", "SUB_PROCESSOR", "PROCTHROTTLEMAX", cpu, cpu),
-            ("Turbo boost isključen", "SUB_PROCESSOR", "PERFBOOSTMODE", 0, 0),
-            ("Procesor štedi energiju", "SUB_PROCESSOR", "PERFEPP", 60, 85),
-            ("Ekran se gasi za 2 min (baterija)", "SUB_VIDEO", "VIDEOIDLE", 300, 120),
-            ("Spavanje za 10 min (baterija)", "SUB_SLEEP", "STANDBYIDLE", 1200, 600),
-            ("Disk se gasi za 5 min", "SUB_DISK", "DISKIDLE", 600, 300),
-            ("Windows štednja baterije uvijek na bateriji", "SUB_ENERGYSAVER", "ESBATTTHRESHOLD", 100, 100),
-            ("PCIe štednja energije", "SUB_PCIEXPRESS", "ASPM", 2, 2),
-            ("Wi-Fi štednja energije", SUB_WIFI, WIFI_PS, 1, 3),
-            ("USB uređaji spavaju kad se ne koriste", SUB_USB, USB_SUSPEND, 1, 1),
-            (f"Svjetlina {b}%", "SUB_VIDEO", BRIGHT, b, b),
-        ]
-    if mode == "gaming":
-        b = int(s["gaming_bright"])
-        return [
-            ("Procesor do 100%", "SUB_PROCESSOR", "PROCTHROTTLEMAX", 100, 100),
-            ("Turbo boost agresivno", "SUB_PROCESSOR", "PERFBOOSTMODE", 2, 2),
-            ("Procesor na punu snagu", "SUB_PROCESSOR", "PERFEPP", 0, 20),
-            ("Ekran se gasi za 30 min", "SUB_VIDEO", "VIDEOIDLE", 1800, 600),
-            ("Bez spavanja na punjaču", "SUB_SLEEP", "STANDBYIDLE", 0, 1800),
-            ("Windows štednja tek na 10%", "SUB_ENERGYSAVER", "ESBATTTHRESHOLD", 10, 10),
-            ("PCIe bez štednje", "SUB_PCIEXPRESS", "ASPM", 0, 0),
-            ("Wi-Fi najveća brzina", SUB_WIFI, WIFI_PS, 0, 0),
-            ("USB bez spavanja", SUB_USB, USB_SUSPEND, 0, 0),
-            (f"Svjetlina {b}%", "SUB_VIDEO", BRIGHT, b, b),
-        ]
-    return []
+def tw(tid: str) -> bool:
+    v = SETTINGS["tw"].get(tid)
+    return TWEAK[tid][2] if v is None else bool(v)
 
 
 def active_scheme() -> str:
@@ -392,15 +442,57 @@ def list_schemes() -> str:
     return run(["powercfg", "/list"])[1].lower()
 
 
-def ensure_plan(guid, name, desc):
-    if guid not in list_schemes():
-        code, out = run(["powercfg", "/duplicatescheme", "SCHEME_BALANCED", guid])
-        if code != 0:
-            code, out = run(["powercfg", "/duplicatescheme", "SCHEME_CURRENT", guid])
-        if code != 0:
-            return False, out.strip()
-    run(["powercfg", "/changename", guid, name, desc])
+def fresh_plan(guid, name):
+    """Svaki put nova kopija Balanced plana, pa isključene opcije stvarno ostanu kao u Windowsu."""
+    schemes = list_schemes()
+    if guid in schemes:
+        if active_scheme() == guid:
+            run(["powercfg", "/setactive", BALANCED if BALANCED in schemes else "SCHEME_BALANCED"])
+        run(["powercfg", "/delete", guid])
+    code, out = run(["powercfg", "/duplicatescheme", "SCHEME_BALANCED", guid])
+    if code != 0:
+        code, out = run(["powercfg", "/duplicatescheme", "SCHEME_CURRENT", guid])
+    if code != 0:
+        return False, out.strip()
+    run(["powercfg", "/changename", guid, name, "Napravio Bash Battery (bashlab)"])
     return True, ""
+
+
+def plan_values(mode: str):
+    """[(tweak id, opis, podgrupa, postavka, na punjaču, na bateriji)] — None znači ne diraj."""
+    S = SETTINGS
+    if mode == "eco":
+        cpu = max(30, min(100, int(S["eco_cpu"])))
+        b = int(S["eco_bright"])
+        return [
+            ("eco_cpu", f"Procesor najviše {cpu}%", "SUB_PROCESSOR", "PROCTHROTTLEMAX", cpu, cpu),
+            ("eco_boost", "Turbo boost isključen", "SUB_PROCESSOR", "PERFBOOSTMODE", 0, 0),
+            ("eco_epp", "Procesor štedi energiju", "SUB_PROCESSOR", "PERFEPP", 60, 90),
+            ("eco_saver", "Windows štednja baterije uvijek na bateriji", "SUB_ENERGYSAVER", "ESBATTTHRESHOLD", 100, 100),
+            ("eco_radio", "PCIe štednja", "SUB_PCIEXPRESS", "ASPM", 2, 2),
+            ("eco_radio", "Wi-Fi štednja", SUB_WIFI, WIFI_PS, 1, 3),
+            ("eco_radio", "USB spava kad se ne koristi", SUB_USB, USB_SUSPEND, 1, 1),
+            ("eco_sleep", "Ekran se gasi za 2 min (baterija)", "SUB_VIDEO", "VIDEOIDLE", 300, 120),
+            ("eco_sleep", "Spavanje za 10 min (baterija)", "SUB_SLEEP", "STANDBYIDLE", 1200, 600),
+            ("eco_sleep", "Disk se gasi za 5 min", "SUB_DISK", "DISKIDLE", 600, 300),
+            ("eco_bright", f"Svjetlina u planu {b}%", "SUB_VIDEO", BRIGHT, b, b),
+        ]
+    if mode == "gaming":
+        b = int(S["gaming_bright"])
+        return [
+            ("g_cpu", "Procesor najmanje 100% na punjaču", "SUB_PROCESSOR", "PROCTHROTTLEMIN", 100, None),
+            ("g_cpu", "Procesor do 100%", "SUB_PROCESSOR", "PROCTHROTTLEMAX", 100, 100),
+            ("g_boost", "Turbo boost agresivno", "SUB_PROCESSOR", "PERFBOOSTMODE", 2, 2),
+            ("g_boost", "Procesor bira brzinu", "SUB_PROCESSOR", "PERFEPP", 0, 20),
+            ("g_cores", "Sva jezgra budna", "SUB_PROCESSOR", "CPMINCORES", 100, None),
+            ("g_radio", "PCIe bez štednje", "SUB_PCIEXPRESS", "ASPM", 0, 0),
+            ("g_radio", "Wi-Fi najveća brzina", SUB_WIFI, WIFI_PS, 0, 0),
+            ("g_radio", "USB bez spavanja", SUB_USB, USB_SUSPEND, 0, 0),
+            ("g_sleep", "Ekran se ne gasi na punjaču", "SUB_VIDEO", "VIDEOIDLE", 0, 600),
+            ("g_sleep", "Bez spavanja na punjaču", "SUB_SLEEP", "STANDBYIDLE", 0, 1800),
+            ("g_bright", f"Svjetlina u planu {b}%", "SUB_VIDEO", BRIGHT, b, b),
+        ]
+    return []
 
 
 def get_overlay():
@@ -413,7 +505,7 @@ def get_overlay():
 
 
 def set_overlay(guid_s):
-    if not (IS_WIN and HAS_OVERLAY):
+    if not (IS_WIN and HAS_OVERLAY) or not guid_s:
         return False
     return _pp.PowerSetActiveOverlayScheme(_guid(guid_s)) == 0
 
@@ -426,9 +518,11 @@ def get_brightness():
     return int(m.group(0)) if code == 0 and m else None
 
 
-def set_brightness(v: int):
+def set_brightness(v) -> bool:
+    if v is None:
+        return True
     if not IS_WIN:
-        INFO["bright"] = v
+        INFO["bright"] = int(v)
         return True
     v = max(5, min(100, int(v)))
     code, out = ps("$m=Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods -ErrorAction Stop | Select-Object -First 1;"
@@ -440,18 +534,19 @@ def set_brightness(v: int):
 
 
 DM_DISPLAYFREQUENCY = 0x400000
+_DEMO_HZ = [144]
 
 
 def refresh_rates():
     """(trenutna frekvencija, sve frekvencije za trenutnu rezoluciju) glavnog ekrana."""
     if not IS_WIN:
-        return 144, [60, 120, 144]
+        return _DEMO_HZ[0], [60, 120, 144]
     cur = DEVMODEW()
     cur.dmSize = ctypes.sizeof(DEVMODEW)
     if not _u32.EnumDisplaySettingsW(None, 0xFFFFFFFF, ctypes.byref(cur)):  # ENUM_CURRENT_SETTINGS
         return None, []
     rates, i = set(), 0
-    while True:
+    while i < 2000:
         dm = DEVMODEW()
         dm.dmSize = ctypes.sizeof(DEVMODEW)
         if not _u32.EnumDisplaySettingsW(None, i, ctypes.byref(dm)):
@@ -460,151 +555,404 @@ def refresh_rates():
                 and dm.dmDisplayFrequency > 1:
             rates.add(int(dm.dmDisplayFrequency))
         i += 1
-        if i > 2000:
-            break
     return int(cur.dmDisplayFrequency), sorted(rates)
 
 
-def set_refresh(hz: int) -> bool:
+def set_refresh(hz) -> bool:
+    if not hz:
+        return False
     if not IS_WIN:
+        _DEMO_HZ[0] = int(hz)
         return True
     dm = DEVMODEW()
     dm.dmSize = ctypes.sizeof(DEVMODEW)
     if not _u32.EnumDisplaySettingsW(None, 0xFFFFFFFF, ctypes.byref(dm)):
         return False
-    if dm.dmDisplayFrequency == hz:
+    if dm.dmDisplayFrequency == int(hz):
         return True
-    dm.dmDisplayFrequency = hz
+    dm.dmDisplayFrequency = int(hz)
     dm.dmFields = DM_DISPLAYFREQUENCY
     return _u32.ChangeDisplaySettingsW(ctypes.byref(dm), 1) == 0  # CDS_UPDATEREGISTRY
 
 
-GAMEBAR_KEY = r"Software\Microsoft\GameBar"
+_DEMO_REG = {}
 
 
-def get_game_mode():
+def reg_get(path, name, hive=None):
     if not IS_WIN:
-        return None
+        return _DEMO_REG.get(path + ":" + name)
     import winreg
     try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, GAMEBAR_KEY) as k:
-            return int(winreg.QueryValueEx(k, "AutoGameModeEnabled")[0])
+        with winreg.OpenKey(hive or winreg.HKEY_CURRENT_USER, path) as k:
+            return winreg.QueryValueEx(k, name)[0]
     except OSError:
         return None
 
 
-def set_game_mode(v):
+def reg_set(path, name, value) -> bool:
     if not IS_WIN:
+        if value is None:
+            _DEMO_REG.pop(path + ":" + name, None)
+        else:
+            _DEMO_REG[path + ":" + name] = value
         return True
     import winreg
     try:
-        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, GAMEBAR_KEY, 0, winreg.KEY_SET_VALUE) as k:
-            if v is None:
+        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, path, 0, winreg.KEY_SET_VALUE) as k:
+            if value is None:
                 try:
-                    winreg.DeleteValue(k, "AutoGameModeEnabled")
+                    winreg.DeleteValue(k, name)
                 except OSError:
                     pass
+            elif isinstance(value, int):
+                winreg.SetValueEx(k, name, 0, winreg.REG_DWORD, int(value))
             else:
-                winreg.SetValueEx(k, "AutoGameModeEnabled", 0, winreg.REG_DWORD, int(v))
+                winreg.SetValueEx(k, name, 0, winreg.REG_SZ, str(value))
         return True
     except OSError:
         return False
 
 
+def broadcast_setting(area="ImmersiveColorSet"):
+    if IS_WIN:
+        try:
+            res = wt.DWORD()
+            _u32.SendMessageTimeoutW(0xFFFF, 0x001A, 0, area, 0x0002, 1500, ctypes.byref(res))
+        except Exception:
+            pass
+
+
+def get_mouse():
+    if not IS_WIN:
+        return _DEMO_REG.get("mouse", [6, 10, 1])
+    arr = (ctypes.c_int * 3)()
+    if _u32.SystemParametersInfoW(0x0003, 0, arr, 0):  # SPI_GETMOUSE
+        return [arr[0], arr[1], arr[2]]
+    return None
+
+
+def set_mouse(v) -> bool:
+    if not v:
+        return False
+    if not IS_WIN:
+        _DEMO_REG["mouse"] = list(v)
+        return True
+    arr = (ctypes.c_int * 3)(*[int(x) for x in v])
+    return bool(_u32.SystemParametersInfoW(0x0004, 0, arr, 0x01 | 0x02))  # SPI_SETMOUSE, ini + broadcast
+
+
+def kget(key):
+    """Trenutna vrijednost jedne postavke Windowsa (za backup)."""
+    if key == "overlay":
+        return get_overlay()
+    if key == "brightness":
+        return get_brightness()
+    if key == "hz":
+        return refresh_rates()[0]
+    if key == "mouse":
+        return get_mouse()
+    if key.startswith("reg:"):
+        path, name = key[4:].rsplit(":", 1)
+        return reg_get(path, name)
+    if key.startswith("gpu:"):
+        return reg_get(GPU_KEY, key[4:])
+    raise KeyError(key)
+
+
+def kset(key, val) -> bool:
+    if key == "overlay":
+        return set_overlay(val)
+    if key == "brightness":
+        return set_brightness(val)
+    if key == "hz":
+        return set_refresh(val)
+    if key == "mouse":
+        return set_mouse(val)
+    if key.startswith("reg:"):
+        path, name = key[4:].rsplit(":", 1)
+        ok = reg_set(path, name, val)
+        if "Personalize" in path:
+            broadcast_setting()
+        return ok
+    if key.startswith("gpu:"):
+        return reg_set(GPU_KEY, key[4:], val)
+    raise KeyError(key)
+
+
+# ---------------------------------------------------------------- HAGS (traži admin + restart)
+
+def get_hags():
+    if not IS_WIN:
+        return _DEMO_REG.get("hags")
+    import winreg
+    return reg_get(HAGS_KEY, "HwSchMode", winreg.HKEY_LOCAL_MACHINE)
+
+
+def set_hags(on) -> dict:
+    """Upis u HKLM preko UAC prozora. on=None vraća originalno stanje (briše vrijednost)."""
+    if not IS_WIN:
+        _DEMO_REG["hags"] = None if on is None else (2 if on else 1)
+        return {"ok": True}
+    if on is None:
+        args = f'delete "HKLM\\{HAGS_KEY}" /v HwSchMode /f'
+    else:
+        args = f'add "HKLM\\{HAGS_KEY}" /v HwSchMode /t REG_DWORD /d {2 if on else 1} /f'
+    sh = ctypes.WinDLL("shell32")
+    sh.ShellExecuteW.restype = ctypes.c_void_p
+    r = sh.ShellExecuteW(None, "runas", "reg.exe", args, None, 0)
+    if (r or 0) <= 32:
+        return {"error": "Windows nije dao admin dozvolu."}
+    return {"ok": True, "restart": True}
+
+
 # ---------------------------------------------------------------- backup i modovi
 
-def make_backup():
-    """Sačuva originalne vrijednosti prije prve promjene. Postojeći backup se ne prepisuje."""
-    if os.path.isfile(BACKUP_FILE):
-        return read_json(BACKUP_FILE, {})
-    cur_hz, _ = refresh_rates()
-    scheme = active_scheme()
-    if scheme in (ECO_PLAN, GAMING_PLAN):
-        scheme = BALANCED
-    b = {
-        "time": time.strftime("%d.%m.%Y. %H:%M"),
-        "scheme": scheme,
-        "overlay": get_overlay(),
-        "brightness": get_brightness(),
-        "hz": cur_hz,
-        "game_mode": get_game_mode(),
-    }
-    write_json(BACKUP_FILE, b)
-    log("backup", b)
+def load_backup():
+    b = read_json(BACKUP_FILE, None)
+    if not b:
+        scheme = active_scheme() if IS_WIN else BALANCED
+        if scheme in (ECO_PLAN, GAMING_PLAN):
+            scheme = BALANCED
+        b = {"time": time.strftime("%d.%m.%Y. %H:%M"), "scheme": scheme, "values": {}}
+        write_json(BACKUP_FILE, b)
+        log("backup napravljen", b)
+    if "values" not in b:  # backup iz verzije 1.0
+        v = {}
+        for k in ("overlay", "brightness", "hz"):
+            if k in b:
+                v[k] = b[k]
+        if "game_mode" in b:
+            v[REG_GAMEMODE] = b["game_mode"]
+        b["values"] = v
+        write_json(BACKUP_FILE, b)
     return b
 
 
+def backup_key(b, key):
+    """Prije prve promjene ključa sačuva njegovu originalnu vrijednost."""
+    if key not in b["values"]:
+        b["values"][key] = kget(key)
+        write_json(BACKUP_FILE, b)
+
+
+def app_paths(names):
+    """Pune putanje za imena programa (chrome.exe ...): pokrenuti + poznata mjesta instalacije."""
+    want = {n.lower() for n in names}
+    found = set()
+    try:
+        import psutil
+        for p in psutil.process_iter(["name", "exe"]):
+            try:
+                if (p.info["name"] or "").lower() in want and p.info["exe"]:
+                    found.add(p.info["exe"])
+            except Exception:
+                pass
+    except ImportError:
+        pass
+    if IS_WIN:
+        import glob
+        env = os.environ
+        cand = [
+            r"{ProgramFiles}\Google\Chrome\Application\chrome.exe",
+            r"{ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
+            r"{LOCALAPPDATA}\Google\Chrome\Application\chrome.exe",
+            r"{ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
+            r"{ProgramFiles}\Microsoft\Edge\Application\msedge.exe",
+            r"{ProgramFiles}\Mozilla Firefox\firefox.exe",
+            r"{ProgramFiles}\BraveSoftware\Brave-Browser\Application\brave.exe",
+            r"{LOCALAPPDATA}\BraveSoftware\Brave-Browser\Application\brave.exe",
+            r"{LOCALAPPDATA}\Programs\Opera\opera.exe",
+            r"{LOCALAPPDATA}\Programs\Opera GX\opera.exe",
+            r"{LOCALAPPDATA}\AnthropicClaude\claude.exe",
+            r"{LOCALAPPDATA}\AnthropicClaude\app-*\claude.exe",
+            r"{LOCALAPPDATA}\Discord\app-*\Discord.exe",
+            r"{APPDATA}\Spotify\Spotify.exe",
+            r"{LOCALAPPDATA}\Programs\Microsoft VS Code\Code.exe",
+        ]
+        for c in cand:
+            try:
+                pat = c.format(**{k: env.get(k, "") for k in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA", "APPDATA")})
+            except (KeyError, IndexError):
+                continue
+            for f in glob.glob(pat):
+                if os.path.basename(f).lower() in want:
+                    found.add(f)
+    elif names:
+        found = {"/demo/" + n for n in names}
+    return sorted(found)
+
+
+def close_apps(names):
+    try:
+        import psutil
+    except ImportError:
+        return []
+    want = {n.lower() for n in names if n.lower() not in PROTECTED}
+    closed = set()
+    for p in psutil.process_iter(["name"]):
+        try:
+            n = (p.info["name"] or "")
+            if n.lower() in want and p.pid != os.getpid():
+                p.terminate()
+                closed.add(re.sub(r"\.exe$", "", n, flags=re.I))
+        except Exception:
+            pass
+    return sorted(closed)
+
+
+MODE_NAMES = {"eco": "Eco", "normal": "Normal", "gaming": "Gaming"}
+
+
+def mode_targets(mode):
+    """Postavke Windowsa (osim plana) koje mod mijenja: {ključ: (vrijednost, opis)}."""
+    t = {}
+    S = SETTINGS
+    hz, rates = refresh_rates()
+    if mode == "eco":
+        if tw("eco_overlay") and HAS_OVERLAY:
+            t["overlay"] = (OVERLAY["eco"], "Windows mod: najbolja efikasnost")
+        if tw("eco_bright"):
+            t["brightness"] = (int(S["eco_bright"]), f"Svjetlina {S['eco_bright']}%")
+        if tw("eco_hz") and len(rates) > 1:
+            lo = min([r for r in rates if r >= 59] or rates)
+            t["hz"] = (lo, f"Ekran {lo} Hz")
+        if tw("eco_transp"):
+            t[REG_TRANSP] = (0, "Prozirnost Windowsa isključena")
+        if tw("eco_bg"):
+            t[REG_BGAPPS] = (1, "Store aplikacije miruju u pozadini")
+        if tw("eco_gpu"):
+            for pth in app_paths(S["eco_apps"]):
+                t["gpu:" + pth] = ("GpuPreference=1;", "Štedljiva grafika: " + os.path.basename(pth))
+    elif mode == "normal":
+        if tw("normal_bright"):
+            t["brightness"] = (int(S["normal_bright"]), f"Svjetlina {S['normal_bright']}%")
+    elif mode == "gaming":
+        if tw("g_overlay") and HAS_OVERLAY:
+            t["overlay"] = (OVERLAY["gaming"], "Windows mod: najbolje performanse")
+        if tw("g_bright"):
+            t["brightness"] = (int(S["gaming_bright"]), f"Svjetlina {S['gaming_bright']}%")
+        if tw("g_hz") and len(rates) > 1:
+            t["hz"] = (max(rates), f"Ekran {max(rates)} Hz")
+        if tw("g_gamemode"):
+            t[REG_GAMEMODE] = (1, "Windows Game Mode uključen")
+        if tw("g_dvr"):
+            t[REG_DVR1] = (0, "Xbox Game DVR isključen")
+            t[REG_DVR2] = (0, "Snimanje u pozadini isključeno")
+        if tw("g_mouse"):
+            t["mouse"] = ([0, 0, 0], "Ubrzanje miša isključeno")
+        if tw("g_transp"):
+            t[REG_TRANSP] = (0, "Prozirnost Windowsa isključena")
+        if tw("g_gpu"):
+            for pth in S["games"]:
+                if os.path.isfile(pth) or not IS_WIN:
+                    t["gpu:" + pth] = ("GpuPreference=2;", "RTX grafika: " + os.path.basename(pth))
+    return t
+
+
 def apply_mode(mode: str) -> dict:
-    if mode not in ("eco", "balans", "gaming"):
+    if mode == "balans":
+        mode = "normal"
+    if mode not in MODE_NAMES:
         return {"error": "Nepoznat mod"}
     with LOCK:
         steps = []
 
         def step(text, ok, note=""):
-            steps.append({"t": text, "ok": bool(ok), "note": note})
+            steps.append({"t": text, "ok": ok, "note": note})
 
-        backup = make_backup()
-        if not IS_WIN:  # demo za razvoj na Linuxu
-            for text, *_ in plan_values(mode) or [("Plan napajanja: Balanced", 0, 0, 0, 0)]:
-                step(text, True)
-            set_brightness({"eco": SETTINGS["eco_bright"], "balans": SETTINGS["balans_bright"], "gaming": SETTINGS["gaming_bright"]}[mode])
-            SETTINGS["mode"] = mode
-            save_settings()
-            STATE["applied"] = {"mode": mode, "steps": steps, "time": time.time()}
-            return {"ok": True, "mode": mode, "steps": steps}
-        if mode == "balans":
-            plan = BALANCED if BALANCED in list_schemes() else (backup.get("scheme") or BALANCED)
-            code, out = run(["powercfg", "/setactive", plan])
-            step("Plan napajanja: Balanced (tvoj originalni)", code == 0, out.strip()[:120] if code else "")
-        else:
+        b = load_backup()
+        p = STATE.get("power") or {}
+        if mode == "gaming" and p.get("present") and not p.get("plugged"):
+            step("Na bateriji si: Gaming brzo prazni bateriju. Najbolje radi na punjaču.", None)
+
+        # 1) plan napajanja
+        if mode == "normal":
+            schemes = list_schemes() if IS_WIN else BALANCED
+            plan = b.get("scheme") if b.get("scheme") and b["scheme"] in schemes else BALANCED
+            code, out = run(["powercfg", "/setactive", plan]) if IS_WIN else (0, "")
+            step("Tvoj originalni plan napajanja", code == 0, out.strip()[:120] if code else "")
+        elif IS_WIN:
             plan = ECO_PLAN if mode == "eco" else GAMING_PLAN
             name = "Bash Eco" if mode == "eco" else "Bash Gaming"
-            ok, err = ensure_plan(plan, name, "Napravio Bash Battery (bashlab)")
+            ok, err = fresh_plan(plan, name)
             step(f"Plan napajanja: {name}", ok, err[:120])
             if ok:
-                bad = []
-                for text, sub, setting, ac, dc in plan_values(mode):
-                    c1, o1 = run(["powercfg", "/setacvalueindex", plan, sub, setting, str(ac)])
-                    c2, o2 = run(["powercfg", "/setdcvalueindex", plan, sub, setting, str(dc)])
-                    if c1 == 0 or c2 == 0:
-                        step(text, True)
-                    else:
-                        bad.append(text)
+                bad, done = [], []
+                for tid, text, sub, setting, ac, dc in plan_values(mode):
+                    if not tw(tid):
+                        continue
+                    r1 = run(["powercfg", "/setacvalueindex", plan, sub, setting, str(ac)])[0] if ac is not None else 0
+                    r2 = run(["powercfg", "/setdcvalueindex", plan, sub, setting, str(dc)])[0] if dc is not None else 0
+                    (done if r1 == 0 and r2 == 0 else bad).append(text)
+                for d in done:
+                    step(d, True)
                 if bad:
                     step("Laptop ne podržava: " + ", ".join(bad), False)
                 code, out = run(["powercfg", "/setactive", plan])
                 step("Plan uključen", code == 0, out.strip()[:120] if code else "")
+        else:  # demo na Linuxu
+            for tid, text, *_ in plan_values(mode):
+                if tw(tid):
+                    step(text, True)
 
-        if HAS_OVERLAY:
-            names = {"eco": "Najbolja efikasnost", "balans": "Uravnoteženo", "gaming": "Najbolje performanse"}
-            step(f"Windows mod napajanja: {names[mode]}", set_overlay(OVERLAY[mode]))
+        # 2) ostale postavke: šta novi mod ne koristi vraća se na original
+        targets = mode_targets(mode)
+        restored = 0
+        for key, orig in list(b["values"].items()):
+            if key in targets or key == "brightness":
+                continue  # svjetlinu ne vraćamo pri promjeni moda, samo kod "Vrati kako je bilo"
+            try:
+                if kget(key) != orig and kset(key, orig):
+                    restored += 1
+            except Exception:
+                log("restore", key, traceback.format_exc())
+        for key, (val, label) in targets.items():
+            try:
+                backup_key(b, key)
+                step(label, bool(kset(key, val)) if kget(key) != val else True)
+            except Exception:
+                step(label, False)
+                log("set", key, traceback.format_exc())
+        if restored:
+            step(f"Vraćeno na tvoje originalne vrijednosti: {restored}", True)
 
-        bright = {"eco": SETTINGS["eco_bright"], "balans": SETTINGS["balans_bright"], "gaming": SETTINGS["gaming_bright"]}[mode]
-        if set_brightness(bright):
-            step(f"Svjetlina ekrana {bright}%", True)
-        else:
-            step("Svjetlina (ovaj ekran je ne da mijenjati)", False)
-
-        cur_hz, rates = refresh_rates()
-        if len(rates) > 1:
-            if mode == "eco" and SETTINGS["eco_hz"]:
-                target = min([r for r in rates if r >= 59] or rates)
-            else:
-                target = max(rates)
-            if target != cur_hz:
-                step(f"Osvježavanje ekrana {cur_hz} → {target} Hz", set_refresh(target))
-            else:
-                step(f"Osvježavanje ekrana {target} Hz", True)
-
-        if mode == "gaming":
-            step("Windows Game Mode uključen", set_game_mode(1))
+        # 3) zatvaranje programa
+        kill_tid, kill_list = {"eco": ("eco_kill", "eco_kill"), "gaming": ("g_kill", "gaming_kill")}.get(mode, (None, None))
+        if kill_tid and tw(kill_tid):
+            closed = close_apps(SETTINGS[kill_list])
+            step("Zatvoreno: " + ", ".join(closed) if closed else "Nijedan program s liste nije radio", True)
+        if mode == "gaming" and tw("g_prio"):
+            n = boost_games()
+            step("Visok prioritet za igre s liste" + (f" (radi: {n})" if n else ", čim ih pokreneš"), True)
 
         SETTINGS["mode"] = mode
         save_settings()
         STATE["applied"] = {"mode": mode, "steps": steps, "time": time.time()}
+        STATE["scheme"] = active_scheme() if IS_WIN else ""
         log("mode", mode, json.dumps(steps, ensure_ascii=False))
         update_tray()
         return {"ok": True, "mode": mode, "steps": steps}
+
+
+def boost_games() -> int:
+    """Igrama s liste daje visok prioritet (radi dok je Gaming uključen)."""
+    if not SETTINGS["games"]:
+        return 0
+    try:
+        import psutil
+    except ImportError:
+        return 0
+    want = {os.path.normcase(g) for g in SETTINGS["games"]}
+    n = 0
+    for p in psutil.process_iter(["exe"]):
+        try:
+            if p.info["exe"] and os.path.normcase(p.info["exe"]) in want:
+                if IS_WIN and p.nice() != psutil.HIGH_PRIORITY_CLASS:
+                    p.nice(psutil.HIGH_PRIORITY_CLASS)
+                n += 1
+        except Exception:
+            pass
+    return n
 
 
 def restore_original(delete_plans=True) -> dict:
@@ -614,18 +962,35 @@ def restore_original(delete_plans=True) -> dict:
             return {"error": "Nema sačuvanih originalnih postavki. Ništa još nije mijenjano."}
         steps = []
         scheme = b.get("scheme") or BALANCED
-        if scheme not in list_schemes():
-            scheme = BALANCED
-        code, out = run(["powercfg", "/setactive", scheme])
-        steps.append({"t": "Originalni plan napajanja", "ok": code == 0})
-        if b.get("overlay") and HAS_OVERLAY:
-            steps.append({"t": "Originalni Windows mod napajanja", "ok": set_overlay(b["overlay"])})
-        if b.get("brightness") is not None:
-            steps.append({"t": f"Svjetlina {b['brightness']}%", "ok": set_brightness(b["brightness"])})
-        if b.get("hz"):
-            steps.append({"t": f"Osvježavanje ekrana {b['hz']} Hz", "ok": set_refresh(int(b["hz"]))})
-        steps.append({"t": "Game Mode kao prije", "ok": set_game_mode(b.get("game_mode"))})
-        if delete_plans:
+        if IS_WIN:
+            if scheme not in list_schemes():
+                scheme = BALANCED
+            code, out = run(["powercfg", "/setactive", scheme])
+            steps.append({"t": "Originalni plan napajanja", "ok": code == 0})
+        names = {"overlay": "Windows mod napajanja", "brightness": "Svjetlina", "hz": "Hz ekrana", "mouse": "Miš",
+                 REG_TRANSP: "Prozirnost", REG_GAMEMODE: "Game Mode", REG_DVR1: "Xbox Game DVR", REG_DVR2: "Snimanje u pozadini",
+                 REG_BGAPPS: "Store aplikacije u pozadini"}
+        gpu = 0
+        for key, orig in b.get("values", {}).items():
+            try:
+                ok = kset(key, orig) if kget(key) != orig else True
+            except Exception:
+                ok = False
+            if key.startswith("gpu:"):
+                gpu += 1
+                continue
+            label = names.get(key, key)
+            if key == "brightness" and orig is not None:
+                label = f"Svjetlina {orig}%"
+            elif key == "hz" and orig:
+                label = f"Ekran {orig} Hz"
+            steps.append({"t": label + " kao prije", "ok": bool(ok)})
+        if gpu:
+            steps.append({"t": f"Izbor grafike za {gpu} aplikacija kao prije", "ok": True})
+        if "hags" in b and get_hags() != b["hags"]:
+            r = set_hags(None if b["hags"] is None else b["hags"] == 2)
+            steps.append({"t": "HAGS kao prije (restart)", "ok": bool(r.get("ok"))})
+        if delete_plans and IS_WIN:
             for g in (ECO_PLAN, GAMING_PLAN):
                 if g in list_schemes():
                     run(["powercfg", "/delete", g])
@@ -637,6 +1002,7 @@ def restore_original(delete_plans=True) -> dict:
         SETTINGS["mode"] = ""
         save_settings()
         STATE["applied"] = {"mode": "", "steps": steps, "time": time.time()}
+        STATE["scheme"] = active_scheme() if IS_WIN else ""
         update_tray()
         return {"ok": True, "steps": steps}
 
@@ -649,9 +1015,38 @@ def current_mode() -> str:
         return "eco"
     if s == GAMING_PLAN:
         return "gaming"
-    if SETTINGS["mode"] == "balans" and s == BALANCED:
-        return "balans"
+    if SETTINGS["mode"] == "normal" and s not in (ECO_PLAN, GAMING_PLAN):
+        return "normal"
     return ""
+
+
+def running_apps(n=30):
+    """Pokrenuti programi izvan Windows foldera, za dodavanje u listu igara."""
+    try:
+        import psutil
+    except ImportError:
+        return []
+    win = os.path.normcase(os.environ.get("SystemRoot", r"C:\Windows"))
+    seen = {}
+    for p in psutil.process_iter(["name", "exe", "memory_info"]):
+        try:
+            exe = p.info["exe"]
+            if not exe or os.path.normcase(exe).startswith(win) or p.pid == os.getpid():
+                continue
+            if (p.info["name"] or "").lower() in PROTECTED:
+                continue
+            mem = p.info["memory_info"].rss if p.info["memory_info"] else 0
+            if exe not in seen or seen[exe]["mem"] < mem:
+                seen[exe] = {"name": p.info["name"], "exe": exe, "mem": mem}
+        except Exception:
+            pass
+    rows = sorted(seen.values(), key=lambda r: r["mem"], reverse=True)[:n]
+    for r in rows:
+        r["mem"] = int(r["mem"] / 1048576)
+    if not rows and not IS_WIN:
+        rows = [{"name": "cs2.exe", "exe": "/demo/Steam/cs2.exe", "mem": 3100},
+                {"name": "FortniteClient-Win64-Shipping.exe", "exe": "/demo/Epic/Fortnite.exe", "mem": 4200}]
+    return rows
 
 
 # ---------------------------------------------------------------- potrošači
@@ -786,7 +1181,7 @@ def auto_mode(p, prev):
         log("auto: punjač izvučen -> eco")
         threading.Thread(target=apply_mode, args=("eco",), daemon=True).start()
     elif not prev.get("plugged") and p.get("plugged"):
-        target = SETTINGS["auto_ac"] if SETTINGS["auto_ac"] in ("balans", "gaming") else "balans"
+        target = SETTINGS["auto_ac"] if SETTINGS["auto_ac"] in ("normal", "gaming") else "normal"
         log("auto: punjač priključen ->", target)
         threading.Thread(target=apply_mode, args=(target,), daemon=True).start()
 
@@ -794,7 +1189,7 @@ def auto_mode(p, prev):
 def monitor():
     """Pozadinska petlja. Kad je prozor skriven, čita rjeđe da sama ne troši bateriju."""
     prev = None
-    last_hist = last_save = last_info = last_scheme = 0
+    last_hist = last_save = last_info = last_scheme = last_prio = 0
     while not QUIT.is_set():
         try:
             p = power_now()
@@ -807,6 +1202,9 @@ def monitor():
                 last_scheme = now
             check_alarms(p, prev)
             auto_mode(p, prev)
+            if SETTINGS["mode"] == "gaming" and tw("g_prio") and now - last_prio >= 5:
+                boost_games()
+                last_prio = now
             if now - last_hist >= 60:
                 add_history(p)
                 last_hist = now
@@ -894,7 +1292,7 @@ def update_tray():
         return
     try:
         p = STATE.get("power") or {}
-        m = {"eco": "Eco", "balans": "Balans", "gaming": "Gaming"}.get(current_mode() or SETTINGS["mode"], "—")
+        m = MODE_NAMES.get(current_mode() or SETTINGS["mode"], "—")
         pct = p.get("percent")
         TRAY.title = f"Bash Battery · {pct if pct is not None else '?'}% · {m}"
         TRAY.update_menu()
@@ -917,7 +1315,7 @@ def start_tray():
     menu = pystray.Menu(
         M("Otvori Bash Battery", lambda: show_window(), default=True),
         pystray.Menu.SEPARATOR,
-        mode_item("Eco", "eco"), mode_item("Balans", "balans"), mode_item("Gaming", "gaming"),
+        mode_item("Eco", "eco"), mode_item("Normal", "normal"), mode_item("Gaming", "gaming"),
         pystray.Menu.SEPARATOR,
         M("Izlaz", lambda: quit_app()),
     )
@@ -954,15 +1352,44 @@ def open_url(url):
 
 # ---------------------------------------------------------------- API
 
+def file_dialog(kind, **kw):
+    """Windows dijalog za fajl (samo u prozoru aplikacije). Vraća putanju ili None."""
+    if WINDOW is None:
+        return None
+    import webview
+    fd = getattr(webview, "FileDialog", None)
+    t = {"open": getattr(fd, "OPEN", 10) if fd else 10, "save": getattr(fd, "SAVE", 30) if fd else 30}[kind]
+    r = WINDOW.create_file_dialog(t, **kw)
+    if not r:
+        return None
+    return r if isinstance(r, str) else r[0]
+
+
+def config():
+    hz, rates = refresh_rates()
+    return {
+        "settings": SETTINGS,
+        "tweaks": [{"id": t[0], "mode": t[1], "def": t[2], "title": t[3], "desc": t[4], **(t[5] if len(t) > 5 else {}),
+                    "on": tw(t[0])} for t in TWEAKS],
+        "hz": hz, "rates": rates, "hags": get_hags(), "window": WINDOW is not None, "overlay": HAS_OVERLAY,
+    }
+
+
+LISTS = ("games", "eco_apps", "eco_kill", "gaming_kill")
+
+
 def api(name, body):
+    body = body or {}
     if name == "state":
-        p = dict(STATE["power"])
+        b = read_json(BACKUP_FILE, None)
         return {
-            "power": p, "info": INFO, "mode": current_mode() or (SETTINGS["mode"] if not IS_WIN else ""),
+            "power": dict(STATE["power"]), "info": INFO, "mode": current_mode(),
             "chosen": SETTINGS["mode"], "applied": STATE["applied"], "alarm": STATE["alarm"],
-            "backup": read_json(BACKUP_FILE, None), "version": VERSION, "build": BUILD,
-            "overlay": HAS_OVERLAY,
+            "backup": {"time": b.get("time"), "count": len(b.get("values", {}))} if b else None,
+            "version": VERSION, "build": BUILD,
         }
+    if name == "config":
+        return config()
     if name == "info":
         return refresh_info(full=bool(body.get("full")))
     if name == "history":
@@ -972,19 +1399,27 @@ def api(name, body):
     if name == "restore":
         return restore_original()
     if name == "procs":
-        return {"procs": top_processes()}
+        return {"procs": top_processes(int(body.get("n") or 12))}
     if name == "kill":
         return kill_process(body.get("name", ""))
     if name == "settings":
         return {"settings": SETTINGS}
+    if name == "tweak":
+        tid = body.get("id")
+        if tid not in TWEAK:
+            return {"error": "Nepoznata opcija"}
+        SETTINGS["tw"][tid] = bool(body.get("on"))
+        save_settings()
+        return config()
     if name == "set":
         changed = {}
-        for k, v in (body or {}).items():
-            if k not in DEFAULTS:
+        for k, v in body.items():
+            d = DEFAULTS.get(k)
+            if d is None or isinstance(d, (list, dict)):
                 continue
-            if isinstance(DEFAULTS[k], bool):
+            if isinstance(d, bool):
                 v = bool(v)
-            elif isinstance(DEFAULTS[k], int):
+            elif isinstance(d, int):
                 v = int(v)
             else:
                 v = str(v)
@@ -1000,6 +1435,64 @@ def api(name, body):
             _alarm_flags["low"] = False
         save_settings()
         return {"settings": SETTINGS}
+    if name in ("list_add", "list_remove"):
+        lst, val = body.get("list"), str(body.get("value") or "").strip()
+        if lst not in LISTS or not val:
+            return {"error": "Prazno"}
+        cur = SETTINGS[lst]
+        if name == "list_add":
+            if lst != "games" and not val.lower().endswith(".exe"):
+                val += ".exe"
+            if val.lower() not in (x.lower() for x in cur):
+                cur.append(val)
+        else:
+            SETTINGS[lst] = [x for x in cur if x.lower() != val.lower()]
+        save_settings()
+        return config()
+    if name == "pick_game":
+        if WINDOW is None:
+            return {"error": "Izbor fajla radi samo u prozoru aplikacije."}
+        start = os.environ.get("ProgramFiles(x86)", "") or os.environ.get("ProgramFiles", "")
+        pth = file_dialog("open", directory=start, file_types=("Igre (*.exe)",))
+        if not pth:
+            return {"cancel": True}
+        return api("list_add", {"list": "games", "value": pth})
+    if name == "running":
+        return {"apps": running_apps()}
+    if name == "hags":
+        b = load_backup()
+        if "hags" not in b:
+            b["hags"] = get_hags()
+            write_json(BACKUP_FILE, b)
+        return set_hags(bool(body.get("on")))
+    if name == "export":
+        data = {"app": "Bash Battery", "version": VERSION, "time": time.strftime("%Y-%m-%d %H:%M"),
+                "settings": SETTINGS, "backup": read_json(BACKUP_FILE, None)}
+        fname = "BashBattery postavke " + time.strftime("%Y-%m-%d") + ".json"
+        docs = os.path.join(os.path.expanduser("~"), "Documents")
+        pth = file_dialog("save", directory=docs, save_filename=fname) if WINDOW is not None else os.path.join(DATA_DIR, fname)
+        if not pth:
+            return {"cancel": True}
+        write_json(pth, data)
+        return {"ok": True, "path": pth}
+    if name == "import":
+        if WINDOW is None:
+            return {"error": "Učitavanje radi samo u prozoru aplikacije."}
+        pth = file_dialog("open", directory=os.path.join(os.path.expanduser("~"), "Documents"), file_types=("Bash Battery (*.json)",))
+        if not pth:
+            return {"cancel": True}
+        data = read_json(pth, None)
+        if not isinstance(data, dict) or not isinstance(data.get("settings"), dict):
+            return {"error": "Ovo nije Bash Battery backup."}
+        mode = SETTINGS["mode"]
+        SETTINGS.clear()
+        SETTINGS.update(load_settings(data["settings"]))
+        SETTINGS["mode"] = mode
+        save_settings()
+        if data.get("backup") and not os.path.isfile(BACKUP_FILE):
+            write_json(BACKUP_FILE, data["backup"])
+        set_autostart(SETTINGS["autostart"])
+        return {"ok": True, **config()}
     if name == "dismiss":
         STATE["alarm"] = None
         return {"ok": True}
@@ -1018,6 +1511,10 @@ def api(name, body):
         if IS_WIN:
             open_url("ms-settings:batterysaver-usagedetails")
         return {"ok": True}
+    if name == "graphics":
+        if IS_WIN:
+            open_url("ms-settings:display-advancedgraphics")
+        return {"ok": True}
     if name == "update":
         return check_update()
     if name == "download":
@@ -1029,10 +1526,6 @@ def api(name, body):
     if name == "show":
         show_window()
         return {"ok": True}
-    if name == "hz":
-        STATE["hz_cache"] = refresh_rates()
-        hz, rates = STATE["hz_cache"]
-        return {"hz": hz, "rates": rates}
     raise ValueError("Nepoznata komanda: " + name)
 
 
@@ -1100,7 +1593,7 @@ def other_instance() -> bool:
 
 # ---------------------------------------------------------------- demo podaci (Linux/Mac, samo za razvoj)
 
-_demo = {"pct": 68.0, "plug": False}
+_demo = {"pct": 68.0, "plug": os.environ.get("BATTERY_DEMO_PLUG") == "1"}
 
 
 def _demo_power():
@@ -1167,14 +1660,35 @@ def selftest():
     t("overlay", get_overlay)
     t("brightness", get_brightness)
     t("refresh_rates", refresh_rates)
-    t("game_mode", get_game_mode)
+    t("mouse", get_mouse)
+    t("hags", get_hags)
     t("procs", lambda: top_processes()[:3])
+    t("running apps", lambda: running_apps()[:3])
+    t("eco app paths", lambda: app_paths(SETTINGS["eco_apps"]))
+    # sve opcije uključene, jedna "igra" da se provjeri i izbor grafike
+    for tid in TWEAK:
+        SETTINGS["tw"][tid] = True
+    game = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "notepad.exe")
+    SETTINGS["games"] = [game]
+    keys = [REG_TRANSP, REG_GAMEMODE, REG_DVR1, REG_DVR2, REG_BGAPPS, "mouse", "gpu:" + game]
+    before = {k: kget(k) for k in keys}
+    print("prije:", before, flush=True)
     t("apply eco", lambda: apply_mode("eco"))
-    t("scheme after eco", active_scheme)
+    t("scheme after eco", lambda: (active_scheme(), current_mode()))
     t("apply gaming", lambda: apply_mode("gaming"))
-    t("apply balans", lambda: apply_mode("balans"))
+    t("scheme after gaming", lambda: (active_scheme(), {k: kget(k) for k in keys}))
+    t("apply normal", lambda: apply_mode("normal"))
+    t("apply gaming again", lambda: apply_mode("gaming")["steps"][:2])
     t("restore", restore_original)
     t("scheme after restore", active_scheme)
+
+    def same():
+        after = {k: kget(k) for k in keys}
+        assert after == before, f"nije vraćeno: {after} != {before}"
+        return after
+    t("sve vraćeno kao prije", same)
+    t("export", lambda: api("export", {}))
+    t("config", lambda: len(config()["tweaks"]))
     t("api state", lambda: list(api("state", {}).keys()))
     t("tray image", lambda: _icon_image().size)
     print("GREŠKE:", errors or "nema", flush=True)
@@ -1203,7 +1717,7 @@ def main():
         try:
             import webview
             start_tray()
-            WINDOW = webview.create_window(APP_NAME, url, width=440, height=880, min_size=(380, 640),
+            WINDOW = webview.create_window(APP_NAME, url, width=1240, height=820, min_size=(420, 600),
                                            background_color="#05060A", text_select=False, hidden=hidden)
 
             def on_closing():
