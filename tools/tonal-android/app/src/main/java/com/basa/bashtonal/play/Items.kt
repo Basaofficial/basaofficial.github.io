@@ -10,8 +10,10 @@ import com.basa.bashtonal.data.Track
 /**
  * ID-jevi u stablu za Android Auto:
  *  root            → korijen
+ *  tab:home / tab:recent / tab:library → kartice na vrhu (raspored kao Spotify)
  *  all             → sve pjesme
- *  shuffle         → nasumično sve
+ *  shuffle         → nasumično sve; shuffle:<lista> → nasumično ta lista (all, sm:…, pl:…)
+ *  mix:<key>       → miks: ta pjesma, pa slične
  *  pl:<id>         → playlista
  *  t|<plId>|<key>  → pjesma u playlisti (klik pusti cijelu playlistu od te pjesme)
  *  t|radio|<key>   → pjesma u pametnom redu (servis sam dodaje slične)
@@ -21,6 +23,10 @@ object Items {
     const val ROOT = "root"
     const val ALL = "all"
     const val SHUFFLE = "shuffle"
+    const val HOME = "tab:home"
+    const val RECENT = "tab:recent"
+    const val LIBRARY = "tab:library"
+    const val MIX = "mix:"
     const val SCHEME = "bt"
 
     private const val RADIO = "t|radio|"
@@ -59,14 +65,18 @@ object Items {
             .build()
     }
 
-    fun folder(id: String, title: String, subtitle: String?, art: String?, playable: Boolean, type: Int): MediaItem {
+    fun folder(id: String, title: String, subtitle: String?, art: String?, playable: Boolean, type: Int,
+               group: String? = null, extras: Bundle = Bundle()): MediaItem {
+        // naslov grupe na ekranu auta ("Miksevi za tebe"…)
+        if (group != null) extras.putString("android.media.browse.CONTENT_STYLE_GROUP_TITLE_HINT", group)
         val md = MediaMetadata.Builder()
             .setTitle(title)
             .setDisplayTitle(title)
             .setSubtitle(subtitle)
             .setArtworkUri(art?.takeIf { it.isNotEmpty() }?.let(Uri::parse))
             .setIsPlayable(playable)
-            .setIsBrowsable(!id.startsWith(SHUFFLE))
+            .setIsBrowsable(!id.startsWith(SHUFFLE) && !id.startsWith(MIX))
+            .setExtras(extras)
             .setMediaType(type)
             .build()
         return MediaItem.Builder().setMediaId(id).setMediaMetadata(md).build()

@@ -131,6 +131,7 @@ class PlaybackService : MediaLibraryService() {
                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) retried = ""   // korisnik je sam pustio
                 prefetchNext()
                 extendRadio()
+                updateCarButtons()      // srce za novu pjesmu
                 applyVolume()
                 updateWidget()
                 saveState()
@@ -280,12 +281,18 @@ class PlaybackService : MediaLibraryService() {
     // ---------------- dugmad Nasumično / Ponavljanje na ekranu auta ----------------
 
     private val cmdShuffle = androidx.media3.session.SessionCommand("tonal.shuffle", Bundle.EMPTY)
+    private val cmdFav = androidx.media3.session.SessionCommand("tonal.fav", Bundle.EMPTY)
     private val cmdRepeat = androidx.media3.session.SessionCommand("tonal.repeat", Bundle.EMPTY)
 
     private fun carButtons(): ImmutableList<androidx.media3.session.CommandButton> {
         val sh = player.shuffleModeEnabled
         val rep = player.repeatMode
+        val fav = com.basa.bashtonal.data.Stats.isFav(currentKey())
         return ImmutableList.of(
+            androidx.media3.session.CommandButton.Builder()
+                .setDisplayName(if (fav) "Ukloni iz omiljenih" else "Dodaj u omiljene")
+                .setIconResId(if (fav) com.basa.bashtonal.R.drawable.ic_fav_on else com.basa.bashtonal.R.drawable.ic_fav)
+                .setSessionCommand(cmdFav).build(),
             androidx.media3.session.CommandButton.Builder()
                 .setDisplayName(if (sh) "Nasumično: uključeno" else "Nasumično")
                 .setIconResId(if (sh) com.basa.bashtonal.R.drawable.ic_shuffle_on else com.basa.bashtonal.R.drawable.ic_shuffle)
@@ -321,6 +328,13 @@ class PlaybackService : MediaLibraryService() {
 
     private fun launchSettingsWatch() {
         scope.launch { Settings.normalize.collect { applyVolume() } }
+        // srce, Nedavno i playliste na ekranu auta prate promjene
+        scope.launch { com.basa.bashtonal.data.Stats.version.collect { updateCarButtons(); refreshCar() } }
+        scope.launch { Library.playlists.collect { refreshCar() } }
+    }
+
+    private fun refreshCar() {
+        for (id in listOf(Items.HOME, Items.RECENT, Items.LIBRARY)) session?.notifyChildrenChanged(id, Int.MAX_VALUE, null)
     }
 
     // ---------------- nastavak slušanja (i u autu) ----------------
@@ -410,30 +424,89 @@ class PlaybackService : MediaLibraryService() {
             return Futures.immediateFuture(LibraryResult.ofItem(root, LibraryParams.Builder().setExtras(gridExtras).build()))
         }
 
-        private fun children(parentId: String): List<MediaItem> = when {
-            parentId == Items.ROOT -> buildList {
-                val all = Library.allTracks()
-                add(Items.folder(Items.SHUFFLE, "Nasumično", "${all.size} pjesama", all.firstOrNull()?.thumb, true,
-                    MediaMetadata.MEDIA_TYPE_PLAYLIST))
-                add(Items.folder(Items.ALL, "Sve pjesme", "${all.size} pjesama", all.getOrNull(1)?.thumb, true,
-                    MediaMetadata.MEDIA_TYPE_PLAYLIST))
-                listOf(com.basa.bashtonal.data.Stats.FAV, com.basa.bashtonal.data.Stats.TOP).forEach { id ->
-                    val l = com.basa.bashtonal.data.Stats.list(id)
-                    if (l.isNotEmpty()) add(Items.folder(id, com.basa.bashtonal.data.Stats.title(id), "${l.size} pjesama", l[0].thumb, true,
-                        MediaMetadata.MEDIA_TYPE_PLAYLIST))
-                }
-                Library.playlists.value.forEach { pl ->
-                    add(Items.folder("pl:${pl.id}", pl.name, "${pl.keys.size} pjesama", pl.cover, true,
-                        MediaMetadata.MEDIA_TYPE_PLAYLIST))
-                }
-            }
-            parentId == Items.ALL -> Library.allTracks().map { Items.track(it, "t|all|${it.key}") }
-            parentId.startsWith("sm:") -> com.basa.bashtonal.data.Stats.list(parentId).map { Items.track(it, "t|$parentId|${it.key}") }
-            parentId.startsWith("pl:") -> {
-                val pl = Library.playlist(parentId.removePrefix("pl:"))
-                pl?.let { p -> Library.tracksOf(p).map { Items.track(it, "t|${p.id}|${it.key}") } } ?: emptyList()
-            }
+        private fun icon(res: Int) =
+            "android.resource://$packageName/drawable/${resources.getResourceEntryName(res)}"
+
+        private fun style(browsable: Int, playable: Int) = Bundle().apply {
+            putInt("android.media.browse.CONTENT_STYLE_BROWSABLE_HINT", browsable)
+            putInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", playable)
+        }
+
+        private fun count(n: Int) = "$n " + when {
+            n % 10 == 1 && n % 100 != 11 -> "pjesma"
+            n % 10 in 2..4 && n % 100 !in 12..14 -> "pjesme"
+            else -> "pjesama"
+        }
+
+        private fun list(id: String, title: String, tracks: List<com.basa.bashtonal.data.Track>, group: String?, cover: String? = null) =
+            Items.folder(id, title, count(tracks.size), cover?.takeIf { it.isNotEmpty() } ?: tracks.firstOrNull()?.thumb, true,
+                MediaMetadata.MEDIA_TYPE_PLAYLIST, group)
+
+        private fun smart(ids: List<String>, group: String?) = ids.mapNotNull { id ->
+            com.basa.bashtonal.data.Stats.list(id).takeIf { it.isNotEmpty() }
+                ?.let { list(id, com.basa.bashtonal.data.Stats.title(id), it, group) }
+        }
+
+        private fun playlists(group: String?, max: Int = Int.MAX_VALUE) = Library.playlists.value.take(max).map { pl ->
+            Items.folder("pl:${pl.id}", pl.name, count(pl.keys.size), pl.cover, true, MediaMetadata.MEDIA_TYPE_PLAYLIST, group)
+        }
+
+        /** Miks po izvođaču: od pjesama koje najviše slušaš, svaki drugi izvođač. */
+        private fun mixes(): List<MediaItem> {
+            if (!Settings.radio.value) return emptyList()
+            val st = com.basa.bashtonal.data.Stats
+            fun artist(t: com.basa.bashtonal.data.Track) = t.artist.split(",", "&").first().trim()
+            return (st.list(st.TOP) + st.list(st.FAV) + st.list(st.RECENT) + Library.allTracks())
+                .filter { artist(it).isNotEmpty() }.distinctBy { st.clean(artist(it)) }.take(6)
+                .map { Items.folder(Items.MIX + it.key, "${artist(it)} miks", "Slično kao ${it.title}", it.thumb, true,
+                    MediaMetadata.MEDIA_TYPE_PLAYLIST, "Miksevi za tebe") }
+        }
+
+        /** Pjesme jedne liste: all, sm:<vrsta> ili pl:<id>. */
+        private fun tracksIn(id: String): List<com.basa.bashtonal.data.Track> = when {
+            id == Items.ALL -> Library.allTracks()
+            id.startsWith("sm:") -> com.basa.bashtonal.data.Stats.list(id)
+            id.startsWith("pl:") -> Library.playlist(id.removePrefix("pl:"))?.let { Library.tracksOf(it) } ?: emptyList()
             else -> emptyList()
+        }
+
+        private fun rows(id: String): List<MediaItem> {
+            val l = tracksIn(id)
+            val pre = "t|${id.removePrefix("pl:")}|"
+            return buildList {
+                if (l.size > 1) add(Items.folder("${Items.SHUFFLE}:$id", "Pusti nasumično", count(l.size),
+                    icon(com.basa.bashtonal.R.drawable.ic_shuffle_on), true, MediaMetadata.MEDIA_TYPE_PLAYLIST))
+                l.forEach { add(Items.track(it, pre + it.key)) }
+            }
+        }
+
+        private fun children(parentId: String): List<MediaItem> = when (parentId) {
+            // kartice na vrhu ekrana, kao Spotify
+            Items.ROOT -> listOf(
+                Items.folder(Items.HOME, "Početna", null, icon(com.basa.bashtonal.R.drawable.ic_tab_home), false,
+                    MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, extras = style(2, 2)),
+                Items.folder(Items.RECENT, "Nedavno", null, icon(com.basa.bashtonal.R.drawable.ic_tab_recent), false,
+                    MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, extras = style(1, 1)),
+                Items.folder(Items.LIBRARY, "Biblioteka", null, icon(com.basa.bashtonal.R.drawable.ic_tab_library), false,
+                    MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS, extras = style(1, 1)),
+            )
+            Items.HOME -> buildList {
+                val st = com.basa.bashtonal.data.Stats
+                val all = Library.allTracks()
+                add(Items.folder(Items.SHUFFLE, "Nasumično", count(all.size), all.firstOrNull()?.thumb, true,
+                    MediaMetadata.MEDIA_TYPE_PLAYLIST, "Brzi izbor"))
+                addAll(smart(listOf(st.FAV, st.TOP), "Brzi izbor"))
+                addAll(mixes())
+                addAll(playlists("Tvoje playliste", 8))
+            }
+            Items.RECENT -> rows(com.basa.bashtonal.data.Stats.RECENT)
+            Items.LIBRARY -> buildList {
+                val st = com.basa.bashtonal.data.Stats
+                add(list(Items.ALL, "Sve pjesme", Library.allTracks(), null))
+                addAll(smart(listOf(st.FAV, st.TOP), null))
+                addAll(playlists(null))
+            }
+            else -> rows(parentId)
         }
 
         override fun onGetChildren(
@@ -466,7 +539,7 @@ class PlaybackService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
         ): MediaSession.ConnectionResult {
             val base = super.onConnect(session, controller)
-            val cmds = base.availableSessionCommands.buildUpon().add(cmdShuffle).add(cmdRepeat).build()
+            val cmds = base.availableSessionCommands.buildUpon().add(cmdFav).add(cmdShuffle).add(cmdRepeat).build()
             return MediaSession.ConnectionResult.accept(cmds, base.availablePlayerCommands)
         }
 
@@ -481,6 +554,9 @@ class PlaybackService : MediaLibraryService() {
             args: Bundle,
         ): ListenableFuture<androidx.media3.session.SessionResult> {
             when (customCommand.customAction) {
+                cmdFav.customAction -> currentKey()?.let {
+                    com.basa.bashtonal.data.Stats.setFav(it, !com.basa.bashtonal.data.Stats.isFav(it))
+                }
                 cmdShuffle.customAction -> player.shuffleModeEnabled = !player.shuffleModeEnabled
                 cmdRepeat.customAction -> player.repeatMode = when (player.repeatMode) {
                     Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
@@ -581,8 +657,12 @@ class PlaybackService : MediaLibraryService() {
                         else searchAll(q).mapNotNull { Items.fromId(Items.trackKey(it.mediaId)) }
                         if (res.isNotEmpty()) return@future MediaSession.MediaItemsWithStartPosition(res, 0, C.TIME_UNSET)
                     }
-                    id == Items.SHUFFLE || id == Items.ALL -> {
-                        val list = Library.allTracks().let { if (id == Items.SHUFFLE) it.shuffled() else it }
+                    id.startsWith(Items.MIX) -> Library.track(id.removePrefix(Items.MIX))?.let {
+                        return@future MediaSession.MediaItemsWithStartPosition(listOf(Items.radio(it)), 0, C.TIME_UNSET)
+                    }
+                    id.startsWith(Items.SHUFFLE) || id == Items.ALL -> {
+                        val list = if (id == Items.ALL) Library.allTracks()
+                        else tracksIn(id.removePrefix(Items.SHUFFLE).removePrefix(":").ifEmpty { Items.ALL }).shuffled()
                         return@future MediaSession.MediaItemsWithStartPosition(list.map { Items.track(it) }, 0, C.TIME_UNSET)
                     }
                     id.startsWith("sm:") -> return@future MediaSession.MediaItemsWithStartPosition(
