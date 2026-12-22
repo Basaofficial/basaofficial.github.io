@@ -34,10 +34,10 @@
     $('pU').textContent = val('url') ? 'Otvori' : st.kind === 'update' ? 'Ažuriraj' : '';
     drawSend();
   }
-  const who = () => ({ all: 'sve koji imaju', android: 'sve na Androidu koji imaju', windows: 'sve na Windowsu koji imaju' })[st.platform] + ' ' + nameOf(APPS, st.app);
+  const who = () => ({ all: 'svima koji imaju', android: 'svima na Androidu koji imaju', windows: 'svima na Windowsu koji imaju' })[st.platform] + ' ' + nameOf(APPS, st.app);
   function drawSend() {
     if (ask) {
-      $('send').replaceChildren(h('p', {}, 'Šalješ na ' + who() + '. Sigurno?'),
+      $('send').replaceChildren(h('p', {}, 'Šalješ ' + who() + '. Sigurno?'),
         h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn pri', disabled: busy, onclick: () => send(null) }, busy ? 'Šaljem…' : 'Da, pošalji'),
           h('button', { type: 'button', class: 'btn', disabled: busy, onclick: () => { ask = null; drawSend(); } }, 'Odustani')));
       return;
