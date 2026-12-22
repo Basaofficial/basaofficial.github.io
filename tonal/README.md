@@ -9,6 +9,12 @@ Windows aplikacija za slušanje i skidanje muzike, u stilu Spotifya.
 - Prijedlozi dok kucaš i pretraga YouTube playlista
 - Preuzimanje se može prekinuti, a nezavršene pjesme se nastave kad ponovo otvoriš aplikaciju
 - yt-dlp se sam ažurira
+- **Na telefon**: QR kod u biblioteci prebaci pjesme na telefon preko Wi-Fi-ja (`prenos.py`). Server radi samo dok je prozor s kodom otvoren.
+- Ekvilajzer, ista glasnoća svih pjesama (-14 LUFS) i pretapanje jedne pjesme u drugu
+- Tekst pjesme koji prati muziku (LRCLIB)
+- Omiljene, najslušanije, nedavno slušane i duple pjesme
+- Praćenje YouTube i Spotify playlista: nove pjesme se same skinu
+- Mali plejer iznad ostalih prozora i ažuriranje aplikacije na jedan klik
 - Skidanje u komadima preko 4 veze, s nastavkom kad veza pukne. Pjesma ide u folder za muziku tek kad je cijela.
 - **yt-dlp** nađe audio, a pretvaranje u MP3 (320 kbps), M4A, OPUS ili FLAC radi **ffmpeg**, sa omotom i oznakama (naziv, izvođač, album)
 - Svaka playlista se sprema u svoj folder (`Muzika\Bash Tonal\<playlista>`)

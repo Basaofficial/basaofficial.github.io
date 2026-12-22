@@ -82,6 +82,35 @@ def skidanje(fmt):
     return j["status"]
 
 
+def tekst():
+    r = app.lyrics("Shape of You (Official Video)", "Ed Sheeran", 234)
+    assert len(r["synced"]) > 20
+    return len(r["synced"])
+
+
+def nova_verzija():
+    old, app.VERSION = app.VERSION, "1.0.0"
+    try:
+        assert app.check_app_update()
+    finally:
+        app.VERSION = old
+    u = dict(app.APP_UPDATE)
+    assert u["url"].endswith("/BashTonal.exe") and len(u["sha"]) == 64, u
+    app.APP_UPDATE.update(version="", url="")
+    return u["version"], u["size"]
+
+
+def prenos_i_glasnoca():
+    d = app.music_dir()
+    app.run_ffmpeg(["-f", "lavfi", "-i", "sine=d=8", "-b:a", "320k", os.path.join(d, "Proba - Čelik.mp3")])
+    v = app.measure_lufs(os.path.join(d, "Proba - Čelik.mp3"))
+    r = app.share_start("Proba", ["Proba - Čelik.mp3"])
+    assert r["qr"].startswith("<svg") and v < -5, v
+    t = app.json.loads(app.http_get(r["url"] + "list.json"))["tracks"][0]
+    app.share_stop()
+    return v, r["ips"], t["seconds"], t["size"]
+
+
 def skriveni_indeks():
     d = os.path.join(app.music_dir(), "indeks")
     os.makedirs(d)
@@ -89,6 +118,17 @@ def skriveni_indeks():
     app.write_index_entry(d, "a.mp3", {"title": "a"})
     app.delete_track("indeks/a.mp3")
     return app.read_index(d)
+
+
+def disk():
+    old = app.SETTINGS["music_dir"]
+    app.SETTINGS["music_dir"] = "Q:\\"
+    try:
+        s = app.api("state", {})
+        assert s["music_missing"] == "Q:\\" and os.path.isdir(s["music_dir"]), s
+        return s["music_dir"]
+    finally:
+        app.SETTINGS["music_dir"] = old
 
 
 def red():
@@ -107,8 +147,12 @@ korak("playliste", playliste)
 korak("prijedlozi", prijedlozi)
 korak("ažuriranje yt-dlp", azuriranje)
 korak("soundcloud", soundcloud)
+korak("tekst pjesme", tekst)
+korak("nova verzija", nova_verzija)
+korak("glasnoća i prenos", prenos_i_glasnoca)
 korak("skriveni indeks", skriveni_indeks)
 korak("red", red)
+korak("disk nije spojen", disk)
 for f in ("mp3", "m4a"):
     korak("skidanje " + f, lambda: skidanje(f))
 print(open(app.LOG_FILE, encoding="utf-8").read()[-6000:])

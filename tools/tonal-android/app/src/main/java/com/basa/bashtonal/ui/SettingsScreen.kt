@@ -122,6 +122,16 @@ fun SettingsScreen() {
         }
 
         Group("Slušanje") {
+            val eq by Settings.eq.collectAsState()
+            val cf by Settings.crossfade.collectAsState()
+            Row(Modifier.fillMaxWidth().tap { Nav.push(Screen.Sound) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Ekvilajzer i pretapanje", color = Color.White, fontSize = 15.sp)
+                    Text((if (eq.on) "Ekvilajzer: " + (com.basa.bashtonal.play.Eq.presets[eq.preset]?.first ?: "Svoje") else "Ekvilajzer isključen") +
+                        " · " + if (cf > 0) "pretapanje $cf s" else "bez pretapanja", color = C.dim, fontSize = 12.sp)
+                }
+                Icon(Ic.tune, null, tint = C.mint, modifier = Modifier.size(22.dp))
+            }
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Ista glasnoća svih pjesama", color = Color.White, fontSize = 15.sp)
@@ -170,6 +180,14 @@ fun SettingsScreen() {
             }
         }
 
+        Group("Prenos s računara") {
+            Column(Modifier.padding(14.dp)) {
+                Text("Bez kabla, preko Wi-Fi-ja", color = Color.White, fontSize = 15.sp)
+                Text("Na računaru u Bash Tonalu otvori playlistu i klikni \"Na telefon\". Skeniraj kod kamerom telefona i dodirni \"Otvori u Bash Tonalu\".",
+                    color = C.dim, fontSize = 12.sp, lineHeight = 17.sp)
+            }
+        }
+
         Group("Fajlovi") {
             Column(Modifier.padding(14.dp)) {
                 Text("Muzika se sprema u Music/Bash Tonal/<playlista>", color = Color.White, fontSize = 14.sp)
@@ -186,7 +204,7 @@ fun SettingsScreen() {
 }
 
 @Composable
-private fun Group(title: String, content: @Composable () -> Unit) {
+internal fun Group(title: String, content: @Composable () -> Unit) {
     Text(title.uppercase(), color = C.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp,
         modifier = Modifier.padding(start = 6.dp, bottom = 6.dp, top = 10.dp))
     GlassBox(Modifier.fillMaxWidth()) { Column { content() } }

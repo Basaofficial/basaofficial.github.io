@@ -100,10 +100,17 @@ data class Playlist(
     val source: String = "",
     val keys: List<String> = emptyList(),
     val created: Long = System.currentTimeMillis(),
+    /** Prati izvor: nove pjesme se same dodaju i skinu. */
+    val follow: Boolean = false,
+    /** Kad je izvor zadnji put pogledan. */
+    val checked: Long = 0,
+    /** Pjesme koje su već viđene na izvoru (da se uklonjene ne vraćaju). */
+    val seen: Set<String> = emptySet(),
 ) {
     fun toJson() = JSONObject().apply {
         put("id", id); put("n", name); put("c", cover); put("src", source); put("cr", created)
         put("k", JSONArray(keys))
+        put("fo", follow); put("ch", checked); put("se", JSONArray(seen))
     }
 
     companion object {
@@ -111,6 +118,8 @@ data class Playlist(
             id = o.getString("id"), name = o.optString("n"), cover = o.optString("c"),
             source = o.optString("src"), created = o.optLong("cr"),
             keys = o.optJSONArray("k")?.let { a -> List(a.length()) { a.getString(it) } } ?: emptyList(),
+            follow = o.optBoolean("fo"), checked = o.optLong("ch"),
+            seen = o.optJSONArray("se")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } ?: emptySet(),
         )
     }
 }
@@ -237,6 +246,34 @@ object Library {
         tracks[key]?.let { tracks[key] = f(it); changed() } ?: temp[key]?.let { temp[key] = f(it) }
     }
 
+    fun setFollow(id: String, on: Boolean) {
+        _playlists.value = _playlists.value.map { if (it.id == id) it.copy(follow = on, seen = it.seen + it.keys) else it }
+        changed()
+    }
+
+    fun markSeen(id: String, keys: List<String>) {
+        _playlists.value = _playlists.value.map { if (it.id == id) it.copy(checked = System.currentTimeMillis(), seen = it.seen + keys) else it }
+        changed()
+    }
+
+    /** Pjesme prebačene s računara: u playlistu istog imena, ili u novu. */
+    @Synchronized
+    fun importTo(name: String, list: List<Track>) {
+        list.forEach { t ->
+            val old = tracks[t.key]
+            tracks[t.key] = if (old == null) t else if (old.downloaded || !t.downloaded) old
+            else mergeTrack(old, t).copy(file = t.file, fmt = t.fmt, kbps = t.kbps, sr = 0, bits = 0, srcFmt = "", srcKbps = 0, lufs = t.lufs)
+        }
+        val keys = list.map { it.key }
+        val pl = _playlists.value.firstOrNull { it.name.equals(name, true) }
+        _playlists.value = if (pl != null) _playlists.value.map { if (it.id == pl.id) it.copy(keys = (it.keys + keys).distinct()) else it }
+        else {
+            val id = if (name == "Moje pjesme") MY_SONGS else "p" + System.nanoTime().toString(36)
+            _playlists.value + Playlist(id, name, list.firstOrNull()?.thumb ?: "", "", keys.distinct())
+        }
+        changed()
+    }
+
     fun renamePlaylist(id: String, name: String) {
         _playlists.value = _playlists.value.map { if (it.id == id) it.copy(name = name) else it }
         changed()
@@ -258,6 +295,14 @@ object Library {
                 runCatching { ctx.contentResolver.delete(Uri.parse(t.file), null, null) }
             }
         }
+        changed()
+    }
+
+    /** Ukloni pjesmu iz svih playlista i obriši fajl (duple pjesme). */
+    fun removeTrack(ctx: Context, key: String) {
+        val t = tracks.remove(key) ?: return
+        _playlists.value = _playlists.value.map { if (key in it.keys) it.copy(keys = it.keys - key, seen = it.seen + key) else it }
+        if (t.file.isNotEmpty()) runCatching { ctx.contentResolver.delete(Uri.parse(t.file), null, null) }
         changed()
     }
 

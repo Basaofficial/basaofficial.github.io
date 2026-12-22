@@ -24,6 +24,19 @@ object Settings {
     val normalize: StateFlow<Boolean> = _normalize
     fun setNormalize(v: Boolean) { _normalize.value = v; p.edit().putBoolean("normalize", v).apply() }
 
+    /** Pretapanje u sekundama, 0 = isključeno. */
+    private val _crossfade = MutableStateFlow(3)
+    val crossfade: StateFlow<Int> = _crossfade
+    fun setCrossfade(v: Int) { _crossfade.value = v.coerceIn(0, 12); p.edit().putInt("crossfade", _crossfade.value).apply() }
+
+    data class EqCfg(val on: Boolean = false, val bands: List<Int> = List(5) { 0 }, val preset: String = "ravno")
+    private val _eq = MutableStateFlow(EqCfg())
+    val eq: StateFlow<EqCfg> = _eq
+    fun setEq(v: EqCfg) {
+        _eq.value = v
+        p.edit().putBoolean("eqOn", v.on).putString("eqBands", v.bands.joinToString(",")).putString("eqPreset", v.preset).apply()
+    }
+
     /** Zadnje pretrage (najnovija prva). */
     private val _history = MutableStateFlow<List<String>>(emptyList())
     val history: StateFlow<List<String>> = _history
@@ -44,6 +57,9 @@ object Settings {
         _parallel.value = p.getInt("parallel", 3)
         _autoSave.value = p.getBoolean("autoSave", false)
         _normalize.value = p.getBoolean("normalize", true)
+        _crossfade.value = p.getInt("crossfade", 3)
+        val bands = p.getString("eqBands", "")!!.split(",").mapNotNull { it.toIntOrNull()?.coerceIn(-12, 12) }
+        _eq.value = EqCfg(p.getBoolean("eqOn", false), if (bands.size == 5) bands else List(5) { 0 }, p.getString("eqPreset", "ravno")!!)
         _history.value = runCatching {
             val a = org.json.JSONArray(p.getString("history", "[]"))
             List(a.length()) { a.getString(it) }

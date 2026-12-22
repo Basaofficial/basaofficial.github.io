@@ -12,6 +12,7 @@ class TonalApp : Application() {
         com.basa.bashtonal.data.Covers.init(this)
         com.basa.bashtonal.data.Lyrics.init(this)
         Library.init(this)
+        com.basa.bashtonal.data.Stats.init(this)
         Yt.init()
         Library.verifyFiles(this)
     }

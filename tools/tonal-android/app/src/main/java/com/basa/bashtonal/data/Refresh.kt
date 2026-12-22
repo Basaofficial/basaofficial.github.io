@@ -14,10 +14,12 @@ object Refresh {
             // sa SoundClouda samo lossless originali, kao i pri prvom skidanju
             r.tracks.filter { SoundCloud.checks[it.key]?.state == SoundCloud.State.LOSSLESS }
         } else Yt.resolve(src).tracks
-        val news = fresh.filter { it.key !in pl.keys }
+        // pjesma koju je korisnik uklonio iz playliste se ne vraća
+        val news = fresh.filter { it.key !in pl.keys && it.key !in pl.seen }
+        Library.markSeen(pl.id, fresh.map { it.key })
         if (news.isEmpty()) return 0
         val id = Library.savePlaylist(pl.name, pl.cover, src, news)
-        DownloadService.enqueue(ctx, news.map { it.key }, id)
+        DownloadService.enqueueOrLater(ctx, news.map { it.key }, id)
         return news.size
     }
 }
