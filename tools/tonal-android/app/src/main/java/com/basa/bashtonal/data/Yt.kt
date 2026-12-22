@@ -10,6 +10,7 @@ import org.schabi.newpipe.extractor.Image
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request
@@ -137,25 +138,27 @@ object Yt {
         runCatching { yt.suggestionExtractor.suggestionList(q) }.getOrDefault(emptyList()).take(7)
     }
 
-    suspend fun searchSongs(q: String): List<Track> = withContext(Dispatchers.IO) {
-        val h = yt.searchQHFactory.fromQuery(q, listOf(YoutubeSearchQueryHandlerFactory.VIDEOS), "")
-        val info = SearchInfo.getInfo(yt, h)
-        val out = info.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull { fromItem(it) }.toMutableList()
-        var page = info.nextPage
-        if (out.size < 25 && page != null) {
-            runCatching {
-                val more = SearchInfo.getMoreItems(yt, h, page)
-                out += more.items.filterIsInstance<StreamInfoItem>().mapNotNull { fromItem(it) }
-            }
+    /** Jedna stranica pretrage (oko 20 rezultata) i oznaka sljedeće; null = nema više. */
+    private fun searchPage(q: String, filter: String, page: Page?): Pair<List<InfoItem>, Page?> {
+        val h = yt.searchQHFactory.fromQuery(q, listOf(filter), "")
+        if (page == null) {
+            val info = SearchInfo.getInfo(yt, h)
+            return info.relatedItems.toList() to info.nextPage?.takeIf { Page.isValid(it) }
         }
-        out.distinctBy { it.key }
+        val more = SearchInfo.getMoreItems(yt, h, page)
+        return more.items.toList() to more.nextPage?.takeIf { Page.isValid(it) }
     }
 
-    suspend fun searchPlaylists(q: String): List<PlItem> = withContext(Dispatchers.IO) {
-        val h = yt.searchQHFactory.fromQuery(q, listOf(YoutubeSearchQueryHandlerFactory.PLAYLISTS), "")
-        SearchInfo.getInfo(yt, h).relatedItems.filterIsInstance<PlaylistInfoItem>().map {
+    suspend fun searchSongs(q: String, page: Page? = null): Pair<List<Track>, Page?> = withContext(Dispatchers.IO) {
+        val (items, next) = searchPage(q, YoutubeSearchQueryHandlerFactory.VIDEOS, page)
+        items.filterIsInstance<StreamInfoItem>().mapNotNull { fromItem(it) }.distinctBy { it.key } to next
+    }
+
+    suspend fun searchPlaylists(q: String, page: Page? = null): Pair<List<PlItem>, Page?> = withContext(Dispatchers.IO) {
+        val (items, next) = searchPage(q, YoutubeSearchQueryHandlerFactory.PLAYLISTS, page)
+        items.filterIsInstance<PlaylistInfoItem>().map {
             PlItem(it.url, it.name ?: "", it.uploaderName ?: "", it.streamCount, bestThumb(it.thumbnails))
-        }
+        }.distinctBy { it.url } to next
     }
 
     // ---------- link ----------
@@ -277,8 +280,6 @@ object Yt {
     }
 
     fun headersFor(url: String): Map<String, String> = when {
-        YoutubeParsingHelper.isAndroidStreamingUrl(url) -> mapOf("User-Agent" to YoutubeParsingHelper.getAndroidUserAgent(null))
-        YoutubeParsingHelper.isIosStreamingUrl(url) -> mapOf("User-Agent" to YoutubeParsingHelper.getIosUserAgent(null))
         YoutubeParsingHelper.isVisionOsStreamingUrl(url) -> mapOf("User-Agent" to YoutubeParsingHelper.getVisionOsUserAgent(null))
         else -> mapOf(
             "User-Agent" to DESKTOP_UA,

@@ -1,6 +1,10 @@
 package com.basa.bashtonal.data
 
+import android.webkit.CookieManager
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -21,7 +25,7 @@ import java.net.URLEncoder
 object SoundCloud {
     private const val API = "https://api-v2.soundcloud.com"
 
-    enum class State { CHECKING, LOSSLESS, LOSSY, NO_DOWNLOAD, ERROR }
+    enum class State { CHECKING, LOSSLESS, LOSSY, NO_DOWNLOAD, LOGIN, ERROR }
 
     data class Check(
         val state: State,
@@ -41,6 +45,7 @@ object SoundCloud {
                 }
                 State.LOSSY -> "$fmt · nije lossless"
                 State.NO_DOWNLOAD -> "nema originala"
+                State.LOGIN -> "treba prijava"
                 State.ERROR -> "greška pri provjeri"
             }
     }
@@ -51,10 +56,49 @@ object SoundCloud {
     private var cid: String? = null
     private fun clientId(): String = cid ?: SoundcloudParsingHelper.clientId().also { cid = it }
 
-    private fun getJson(url: String): Any {
+    /** Prijavljen na SoundCloud (UI prati uživo). SoundCloud originale daje samo prijavljenima. */
+    var loggedIn by mutableStateOf(false)
+        private set
+
+    class LoginNeeded : IOException("Prijavi se na SoundCloud: Postavke → SoundCloud")
+
+    /** Prijava ostaje u kolačićima WebViewa; lozinku aplikacija ne vidi i ne čuva. */
+    private fun token(): String? = runCatching {
+        CookieManager.getInstance().getCookie("https://soundcloud.com")?.split(';')
+            ?.map { it.trim() }?.firstOrNull { it.startsWith("oauth_token=") }?.substringAfter('=')?.takeIf { it.isNotBlank() }
+    }.getOrNull()
+
+    fun refreshLogin(): Boolean {
+        val now = token() != null
+        if (now != loggedIn) {
+            loggedIn = now
+            // stare provjere bez prijave više ne važe
+            checks.keys.filter { checks[it]?.state == State.LOGIN || checks[it]?.state == State.ERROR }.forEach { checks.remove(it) }
+        }
+        return now
+    }
+
+    fun logout() {
+        CookieManager.getInstance().apply {
+            listOf("https://soundcloud.com", "https://secure.soundcloud.com").forEach { u ->
+                getCookie(u)?.split(';')?.forEach { c ->
+                    val n = c.substringBefore('=').trim()
+                    setCookie(u, "$n=; Max-Age=0; Path=/; Domain=.soundcloud.com")
+                    setCookie(u, "$n=; Max-Age=0; Path=/")
+                }
+            }
+            flush()
+        }
+        loggedIn = false
+    }
+
+    private fun getJson(url: String, auth: Boolean = false): Any {
         val full = url + (if (url.contains('?')) "&" else "?") + "client_id=" + clientId()
-        val req = okhttp3.Request.Builder().url(full).header("User-Agent", DESKTOP_UA).build()
+        val rb = okhttp3.Request.Builder().url(full).header("User-Agent", DESKTOP_UA)
+        if (auth) rb.header("Authorization", "OAuth " + (token() ?: throw LoginNeeded()))
+        val req = rb.build()
         http.newCall(req).execute().use { r ->
+            if (auth && r.code == 401) throw LoginNeeded()
             if (r.code == 401 || r.code == 403) { cid = null; throw IOException("SoundCloud ${r.code}") }
             if (!r.isSuccessful) throw IOException("SoundCloud HTTP ${r.code}")
             val body = r.body?.string() ?: ""
@@ -87,10 +131,15 @@ object SoundCloud {
 
     fun isLink(s: String) = s.contains("soundcloud.com")
 
-    suspend fun search(q: String): List<Track> = withContext(Dispatchers.IO) {
-        val o = getJson("$API/search/tracks?q=${URLEncoder.encode(q, "UTF-8")}&limit=50&linked_partitioning=1") as JSONObject
+    /** Jedna stranica pretrage i adresa sljedeće (prazno = nema više). Samo pjesme kojima je original dozvoljen. */
+    suspend fun search(q: String, next: String = ""): Pair<List<Track>, String> = withContext(Dispatchers.IO) {
+        val url = next.takeIf { it.startsWith("$API/") }
+            ?: "$API/search/tracks?q=${URLEncoder.encode(q, "UTF-8")}&limit=50&linked_partitioning=1"
+        val o = getJson(url) as JSONObject
         val arr = o.optJSONArray("collection") ?: JSONArray()
-        (0 until arr.length()).map { toTrack(arr.getJSONObject(it)) }.distinctBy { it.key }
+        val list = (0 until arr.length()).map { toTrack(arr.getJSONObject(it)) }.distinctBy { it.key }
+            .filter { checks[it.key]?.state != State.NO_DOWNLOAD }
+        list to o.optString("next_href").takeIf { it.startsWith("$API/") }.orEmpty()
     }
 
     /** SoundCloud link (pjesma, playlista ili album). */
@@ -126,7 +175,7 @@ object SoundCloud {
     /** Direktan link na originalni fajl (važi kratko, traži se svaki put). */
     fun originalUrl(key: String): String {
         val id = key.removePrefix("sc:")
-        val o = getJson("$API/tracks/$id/download") as JSONObject
+        val o = getJson("$API/tracks/$id/download", auth = true) as JSONObject
         return o.optString("redirectUri").takeIf { it.isNotEmpty() } ?: throw IOException("Nema originala za preuzimanje")
     }
 
@@ -140,7 +189,7 @@ object SoundCloud {
 
     /** Pročita prvih 64 KB originala i iz zaglavlja odredi format, kHz i bitnu dubinu. */
     fun check(key: String): Check {
-        checks[key]?.let { if (it.state != State.CHECKING && it.state != State.ERROR) return it }
+        checks[key]?.let { if (it.state != State.CHECKING && it.state != State.ERROR && it.state != State.LOGIN) return it }
         checks[key] = Check(State.CHECKING)
         val res = try {
             val url = originalUrl(key)
@@ -151,6 +200,8 @@ object SoundCloud {
                 val head = r.body?.byteStream()?.use { s -> s.readNBytesCompat(65536) } ?: ByteArray(0)
                 parse(head, total)
             }
+        } catch (e: LoginNeeded) {
+            Check(State.LOGIN)
         } catch (e: IOException) {
             if (e.message?.contains("Nema originala") == true || e.message?.contains("404") == true) Check(State.NO_DOWNLOAD)
             else Check(State.ERROR)

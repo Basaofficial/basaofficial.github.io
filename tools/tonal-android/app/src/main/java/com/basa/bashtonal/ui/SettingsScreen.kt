@@ -95,6 +95,19 @@ fun SettingsScreen() {
             )
         }
 
+        Group("SoundCloud") {
+            androidx.compose.runtime.LaunchedEffect(Unit) { com.basa.bashtonal.data.SoundCloud.refreshLogin() }
+            val on = com.basa.bashtonal.data.SoundCloud.loggedIn
+            Column(Modifier.padding(14.dp)) {
+                Text(if (on) "Prijavljen" else "Nisi prijavljen", color = if (on) C.mint else Color.White, fontSize = 15.sp)
+                Text("SoundCloud daje originalne WAV i FLAC fajlove samo prijavljenima. Lozinku upisuješ na njihovoj stranici, Bash Tonal je ne čuva.",
+                    color = C.dim, fontSize = 12.sp, lineHeight = 16.sp)
+                Spacer(Modifier.height(10.dp))
+                if (on) GlassButton("Odjavi se", Ic.close) { com.basa.bashtonal.data.SoundCloud.logout() }
+                else GlassButton("Prijavi se", Ic.link, filled = true) { Nav.push(Screen.ScLogin) }
+            }
+        }
+
         Group("Istovremeno skidanje") {
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 (1..6).forEach { n ->

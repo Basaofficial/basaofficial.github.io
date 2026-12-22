@@ -73,9 +73,16 @@ private object S {
     var scSongs by mutableStateOf<List<Track>>(emptyList())
     var scChecking by mutableStateOf(false)
     var lists by mutableStateOf<List<PlItem>>(emptyList())
+    /** Sljedeće stranice (null / prazno = nema više). */
+    var searched = ""
+    var ytNext by mutableStateOf<org.schabi.newpipe.extractor.Page?>(null)
+    var scNext = ""
+    var loadingMore by mutableStateOf(false)
+    var moreFailed by mutableStateOf(false)
     var resolved by mutableStateOf<Resolved?>(null)
     var error by mutableStateOf<String?>(null)
     var job: Job? = null
+    var moreJob: Job? = null
     var suggest by mutableStateOf<List<String>>(emptyList())
     var focused by mutableStateOf(false)
 }
@@ -86,9 +93,16 @@ private fun runSearch(scope: CoroutineScope) {
     com.basa.bashtonal.data.Settings.addHistory(q)
     S.suggest = emptyList()
     S.job?.cancel()
+    S.moreJob?.cancel()
     S.error = null
     S.loading = true
     S.progress = 0
+    S.searched = q
+    S.ytNext = null
+    S.scNext = ""
+    S.loadingMore = false
+    S.moreFailed = false
+    S.scChecking = false
     S.job = scope.launch {
         try {
             if (Yt.isLink(q) && SoundCloud.isLink(q)) {
@@ -100,19 +114,23 @@ private fun runSearch(scope: CoroutineScope) {
                 S.resolved = Yt.resolve(Yt.extractLink(q) ?: q) { n -> S.progress = n }
             } else {
                 S.resolved = null
-                if (S.mode == 1) S.lists = Yt.searchPlaylists(q)
+                if (S.mode == 1) Yt.searchPlaylists(q).let { (l, n) -> S.lists = l; S.ytNext = n }
                 else {
                     // YouTube i SoundCloud se traže istovremeno; sa SoundClouda ostaju samo lossless originali
                     S.scSongs = emptyList()
-                    S.scChecking = true
-                    val sc = async { runCatching { SoundCloud.search(q) }.getOrDefault(emptyList()) }
+                    val login = SoundCloud.refreshLogin()
+                    S.scChecking = login
+                    val sc = async { if (login) runCatching { SoundCloud.search(q) }.getOrNull() else null }
                     val yt = runCatching { Yt.searchSongs(q) }
-                    S.songs = yt.getOrDefault(emptyList())
+                    S.songs = yt.getOrNull()?.first ?: emptyList()
+                    S.ytNext = yt.getOrNull()?.second
                     S.loading = false
                     try {
-                        val list = sc.await()
-                        S.scSongs = list
-                        SoundCloud.checkAll(list)
+                        sc.await()?.let { (list, n) ->
+                            S.scSongs = list
+                            S.scNext = n
+                            SoundCloud.checkAll(list)
+                        }
                     } finally {
                         S.scChecking = false
                     }
@@ -130,8 +148,55 @@ private fun runSearch(scope: CoroutineScope) {
     }
 }
 
+/** Sljedeća stranica kad skrolanje dođe pred kraj liste. */
+private fun loadMore(scope: CoroutineScope) {
+    val page = S.ytNext ?: return
+    if (S.loadingMore || S.loading) return
+    S.loadingMore = true
+    S.moreFailed = false
+    val q = S.searched
+    val lists = S.mode == 1
+    S.moreJob = scope.launch {
+        try {
+            if (lists) {
+                val (l, n) = Yt.searchPlaylists(q, page)
+                S.lists = (S.lists + l).distinctBy { it.url }
+                S.ytNext = n
+            } else {
+                val (l, n) = Yt.searchSongs(q, page)
+                S.songs = (S.songs + l).distinctBy { it.key }
+                S.ytNext = n
+                S.loadingMore = false
+                if (S.scNext.isNotEmpty() && !S.scChecking) runCatching {
+                    val (sc, scn) = SoundCloud.search(q, S.scNext)
+                    if (q != S.searched) return@runCatching
+                    S.scNext = scn
+                    SoundCloud.checkAll(sc)
+                    // dodaju se na kraj, da se lista ne pomjera pod prstom
+                    S.songs = (S.songs + sc.filter { SoundCloud.checks[it.key]?.state == SoundCloud.State.LOSSLESS }).distinctBy { it.key }
+                }
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            S.moreFailed = true
+        } finally {
+            S.loadingMore = false
+        }
+    }
+}
+
+@Composable
+private fun MoreRow(scope: CoroutineScope, count: Int) {
+    LaunchedEffect(count, S.ytNext) { if (!S.moreFailed) loadMore(scope) }
+    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+        if (S.moreFailed) GlassButton("Pokušaj ponovo", Ic.down) { loadMore(scope) } else TonalLoader(26.dp)
+    }
+}
+
 private fun openList(scope: CoroutineScope, p: PlItem) {
     S.job?.cancel()
+    S.moreJob?.cancel()
     S.error = null
     S.loading = true
     S.progress = 0
@@ -149,10 +214,12 @@ private fun openList(scope: CoroutineScope, p: PlItem) {
 }
 
 fun friendly(e: Throwable): String {
+    android.util.Log.w("BashTonal", "greška", e)
     val m = e.message ?: e.javaClass.simpleName
     return when {
         e is java.net.UnknownHostException -> "Nema interneta."
         m.contains("429") || e.javaClass.simpleName.contains("ReCaptcha") -> "YouTube privremeno ograničava zahtjeve. Pokušaj za par minuta."
+        m.contains("not a bot") -> "YouTube traži provjeru za ovu mrežu. Probaj preko mobilnog interneta ili drugog Wi-Fi-ja."
         m.contains("private", true) -> "Playlista je privatna."
         else -> m.take(160)
     }
@@ -253,13 +320,21 @@ fun SearchScreen() {
                     modifier = Modifier.align(Alignment.Center).padding(24.dp))
                 res != null -> ResolvedView(res, dls, ver)
                 S.mode == 1 && S.lists.isNotEmpty() -> LazyColumn(contentPadding = PaddingValues(12.dp)) {
-                    items(S.lists) { p -> PlRow(p) { openList(scope, p) } }
+                    items(S.lists, key = { it.url }) { p -> PlRow(p) { openList(scope, p) } }
+                    if (S.ytNext != null) item(key = "more") { MoreRow(scope, S.lists.size) }
                 }
                 S.mode == 0 && (S.songs.isNotEmpty() || S.scSongs.isNotEmpty() || S.scChecking) -> {
                   // lossless sa SoundClouda idu na vrh, ostalo sa SoundClouda se ne prikazuje
                   val scHits = S.scSongs.filter { SoundCloud.checks[it.key]?.state == SoundCloud.State.LOSSLESS }
-                  val all = scHits + S.songs
+                  val all = (scHits + S.songs).distinctBy { it.key }
                   LazyColumn(contentPadding = PaddingValues(8.dp)) {
+                    if (!SoundCloud.loggedIn) item(key = "sc-login") {
+                        Row(Modifier.fillMaxWidth().tap { Nav.push(Screen.ScLogin) }.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text("Za lossless originale prijavi se na SoundCloud", color = C.faint, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                            Text("Prijavi se", color = Color(0xFFFF7A1A), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                     if (S.scChecking) item(key = "sc-checking") {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             TonalLoader(18.dp)
@@ -288,6 +363,7 @@ fun SearchScreen() {
                             }
                         }
                     }
+                    if (S.ytNext != null) item(key = "more") { MoreRow(scope, S.songs.size) }
                   }
                 }
                 else -> Hints()
@@ -381,6 +457,7 @@ private fun ScRow(t: Track, lossless: List<Track>, dls: Map<String, com.basa.bas
             lib ?: t, null, DownloadService.stateOf(t.key).value,
             onClick = {
                 if (ok) PlayerHub.play(lossless, lossless.indexOfFirst { it.key == t.key }.coerceAtLeast(0))
+                else if (chk?.state == SoundCloud.State.LOGIN) Nav.push(Screen.ScLogin)
                 else Toast.show("Ova pjesma nema lossless original")
             },
             qualityOverride = if (lib?.downloaded == true) null else (chk?.label ?: "provjeravam…"),

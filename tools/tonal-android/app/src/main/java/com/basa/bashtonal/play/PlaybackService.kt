@@ -381,7 +381,7 @@ class PlaybackService : MediaLibraryService() {
         private suspend fun searchAll(q: String): List<MediaItem> {
             val lib = searchLib(q)
             if (lib.size >= 8) return lib
-            val yt = runCatching { Yt.searchSongs(q).take(15) }.getOrDefault(emptyList())
+            val yt = runCatching { Yt.searchSongs(q).first.take(15) }.getOrDefault(emptyList())
             Library.putTemp(yt)
             return lib + yt.filter { t -> lib.none { Items.trackKey(it.mediaId) == t.key } }.map { Items.track(it) }
         }

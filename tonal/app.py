@@ -31,7 +31,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Bash Tonal"
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 IS_WIN = os.name == "nt"
 FROZEN = getattr(sys, "frozen", False)
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -43,6 +43,7 @@ else:
     DATA_DIR = os.path.join(os.path.expanduser("~"), ".bashtonal")
 BIN_DIR = os.path.join(DATA_DIR, "bin")
 SETTINGS_FILE = os.path.join(DATA_DIR, "settings.json")
+QUEUE_FILE = os.path.join(DATA_DIR, "queue.json")
 LOG_FILE = os.path.join(DATA_DIR, "tonal.log")
 os.makedirs(BIN_DIR, exist_ok=True)
 
@@ -87,6 +88,7 @@ DEFAULTS = {
     "parallel": 4,
     "cookies_browser": "",    # "" | chrome | edge | firefox | brave | opera
     "sc_browser": "",         # preglednik u kojem je korisnik prijavljen na SoundCloud
+    "auto_update": True,      # sam ažuriraj yt-dlp
     "volume": 0.8,
 }
 _settings_lock = threading.Lock()
@@ -152,6 +154,42 @@ def sub_env() -> dict:
     env["PATH"] = BIN_DIR + os.pathsep + env.get("PATH", "")
     env["PYTHONIOENCODING"] = "utf-8"
     return env
+
+
+class Cancelled(Exception):
+    """Korisnik je prekinuo preuzimanje."""
+
+
+_current = threading.local()            # pjesma na kojoj radi ova nit
+_procs: dict[int, subprocess.Popen] = {}
+
+
+def check_cancel(job: dict | None = None):
+    job = job or getattr(_current, "job", None)
+    if job and job.get("cancelled"):
+        raise Cancelled()
+
+
+def run_proc(cmd: list[str], timeout: float) -> subprocess.CompletedProcess:
+    """Kao subprocess.run, ali ga "Prekini" može zaustaviti."""
+    job = getattr(_current, "job", None)
+    check_cancel(job)
+    with subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                          encoding="utf-8", errors="replace", env=sub_env(), creationflags=NO_WINDOW) as p:
+        if job:
+            _procs[job["id"]] = p
+            if job.get("cancelled"):
+                p.kill()
+        try:
+            out, err = p.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            raise
+        finally:
+            if job:
+                _procs.pop(job["id"], None)
+    check_cancel(job)
+    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
 
 
 TOOLS_JOB = {"running": False, "step": "", "pct": 0, "error": ""}
@@ -344,6 +382,65 @@ def update_ytdlp() -> str:
     return f"yt-dlp je već najnoviji ({after})." if before == after else f"yt-dlp ažuriran: {before or '?'} → {after}"
 
 
+def _ver(v: str) -> tuple:
+    return tuple(int(x) for x in re.findall(r"\d+", v))
+
+
+def latest_ytdlp() -> str:
+    """Oznaka najnovijeg izdanja, iz adrese na koju GitHub preusmjeri."""
+    req = urllib.request.Request("https://github.com/yt-dlp/yt-dlp/releases/latest", headers={"User-Agent": UA}, method="HEAD")
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.geturl().rstrip("/").rsplit("/", 1)[-1]
+
+
+_update_lock = threading.Lock()
+
+
+def auto_update_ytdlp() -> bool:
+    """Ako postoji noviji yt-dlp, sačekaj da se završe preuzimanja i zamijeni ga. True ako je ažuriran."""
+    p = tool_path("yt-dlp")
+    if not IS_WIN or not SETTINGS.get("auto_update") or not p or not p.startswith(YTDLP_DIR):
+        return False
+    if not _update_lock.acquire(blocking=False):
+        return False
+    try:
+        new, cur = latest_ytdlp(), ytdlp_version()
+        if not cur or _ver(new) <= _ver(cur):
+            return False
+        with _job_cv:
+            while TOOLS_JOB["running"] or any(j["status"] in ACTIVE for j in JOBS):
+                _job_cv.wait(2)
+            TOOLS_JOB.update(running=True, error="", pct=0, step="Ažuriram yt-dlp")
+        try:
+            _install_ytdlp()
+        finally:
+            TOOLS_JOB.update(running=False, step="Gotovo", pct=100)
+        log("yt-dlp ažuriran", cur, "->", new)
+        return True
+    except Exception as e:      # nije hitno: aplikacija radi i sa starom verzijom
+        log("auto_update_ytdlp", repr(e))
+        return False
+    finally:
+        _update_lock.release()
+
+
+def update_after_error():
+    """YouTube je odbio skidanje: ako ima novi yt-dlp, ažuriraj ga i sam ponovi te pjesme."""
+    if auto_update_ytdlp():
+        with _job_cv:
+            for j in JOBS:
+                if j["status"] == "greška" and "Ažuriraj yt-dlp" in j["error"]:
+                    j.update(status="čeka", pct=0, error="", speed="")
+            _job_cv.notify_all()
+
+
+def auto_loop():
+    auto_setup()
+    while True:
+        auto_update_ytdlp()
+        time.sleep(12 * 3600)
+
+
 def auto_setup():
     """Na Windowsu sam skini alate koji fale (i zamijeni staru sporu yt-dlp.exe verziju)."""
     if IS_WIN and (not os.path.isfile(os.path.join(YTDLP_DIR, "yt-dlp.exe")) or not tool_path("ffmpeg") or not tool_path("deno")):
@@ -365,8 +462,7 @@ def ytdlp_base(browser: str | None = None, warnings=False) -> list[str]:
 
 
 def run_ytdlp(args: list[str], timeout=120) -> str:
-    r = subprocess.run(ytdlp_base() + args, capture_output=True, text=True, encoding="utf-8",
-                       errors="replace", env=sub_env(), creationflags=NO_WINDOW, timeout=timeout)
+    r = run_proc(ytdlp_base() + args, timeout)
     if r.returncode != 0:
         raise RuntimeError(clean_err(r.stderr) or "yt-dlp greška")
     return r.stdout
@@ -553,18 +649,72 @@ def parse_yt_search(data: dict) -> tuple[list[dict], str]:
                             "channel": _text(rows[0]) if rows else ""})
     for e in entries:
         e["thumbnails"] = [{"url": f"https://i.ytimg.com/vi/{e['id']}/mqdefault.jpg"}]
-    tok = [t for t in walk(walk(data, "continuationItemRenderer"), "token") if isinstance(t, str)]
-    return [t for t in (yt_entry(e) for e in entries) if t], tok[-1] if tok else ""
+    return [t for t in (yt_entry(e) for e in entries) if t], _next_token(data)
+
+
+def yt_search_raw(q: str, token: str, params: str) -> dict:
+    body = {"context": {"client": YT_CLIENT}}
+    body.update({"continuation": token} if token else {"query": q, "params": params})
+    req = urllib.request.Request(YT_SEARCH, data=json.dumps(body).encode(), headers={
+        "Content-Type": "application/json", "User-Agent": UA, "Origin": "https://www.youtube.com"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return json.loads(r.read().decode("utf-8", "replace"))
 
 
 def yt_search(q: str, token: str = "") -> tuple[list[dict], str]:
     """Jedna stranica pretrage (oko 20 pjesama) i oznaka za sljedeću. Bez pokretanja yt-dlp-a."""
-    body = {"context": {"client": YT_CLIENT}}
-    body.update({"continuation": token} if token else {"query": q, "params": "EgIQAQ=="})
-    req = urllib.request.Request(YT_SEARCH, data=json.dumps(body).encode(), headers={
-        "Content-Type": "application/json", "User-Agent": UA, "Origin": "https://www.youtube.com"})
-    with urllib.request.urlopen(req, timeout=15) as r:
-        return parse_yt_search(json.loads(r.read().decode("utf-8", "replace")))
+    return parse_yt_search(yt_search_raw(q, token, "EgIQAQ=="))
+
+
+def _next_token(data: dict) -> str:
+    tok = [t for t in walk(walk(data, "continuationItemRenderer"), "token") if isinstance(t, str)]
+    return tok[-1] if tok else ""
+
+
+def parse_yt_playlists(data: dict) -> list[dict]:
+    out = []
+    for v in walk(data, "lockupViewModel"):
+        if v.get("contentType") not in ("LOCKUP_CONTENT_TYPE_PLAYLIST", "LOCKUP_CONTENT_TYPE_ALBUM"):
+            continue
+        meta = (v.get("metadata") or {}).get("lockupMetadataViewModel") or {}
+        rows = [_text(t) for t in walk(meta.get("metadata"), "text") if isinstance(t, dict)]
+        img = v.get("contentImage") or {}
+        badge = next((t for t in walk(img, "text") if isinstance(t, str) and re.search(r"\d", t)), "")
+        src = next((x for x in walk(img, "sources") if isinstance(x, list) and x and x[-1].get("url")), [{}])
+        out.append({"id": v.get("contentId") or "", "title": _text(meta.get("title")), "by": rows[0] if rows else "",
+                    "count": badge, "thumb": src[-1].get("url", "")})
+    for v in walk(data, "playlistRenderer"):        # stariji izgled
+        th = next((x for x in walk(v, "thumbnails") if isinstance(x, list) and x and "url" in x[-1]), [{}])
+        out.append({"id": v.get("playlistId") or "", "title": _text(v.get("title")), "by": _text(v.get("shortBylineText")),
+                    "count": str(v.get("videoCount") or ""), "thumb": th[-1].get("url", "")})
+    for p in out:
+        m = re.search(r"[\d.,]+", p["count"])
+        p["count"] = int(re.sub(r"\D", "", m.group()) or 0) if m else 0
+        p["thumb"] = "https:" + p["thumb"] if p["thumb"].startswith("//") else p["thumb"]
+    return [p for p in out if re.match(r"(PL|OL)[\w-]+$", p["id"]) and p["title"]]
+
+
+def playlist_page(q: str, nxt: str = "") -> dict:
+    try:
+        d = yt_search_raw(q, nxt, "EgIQAw==")
+    except (OSError, ValueError) as e:
+        log("playlist_page", repr(e))
+        raise RuntimeError("Ne mogu pretražiti playliste. Provjeri internet pa pokušaj ponovo.")
+    return {"lists": parse_yt_playlists(d), "next": _next_token(d)}
+
+
+def suggest(q: str) -> dict:
+    """YouTube prijedlozi dok korisnik kuca."""
+    q = q.strip()
+    if len(q) < 2 or re.match(r"https?:|spotify:", q):
+        return {"items": []}
+    try:
+        d = json.loads(http_get("https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&ie=utf-8&oe=utf-8&q="
+                                + urllib.parse.quote(q)))
+        return {"items": [x for x in d[1] if isinstance(x, str)][:8]}
+    except Exception as e:
+        log("suggest", repr(e))
+        return {"items": []}
 
 
 def search_page(q: str, nxt: str = "") -> dict:
@@ -1020,6 +1170,7 @@ def enqueue(tracks: list[dict], playlist: str):
             JOBS.append(job)
             have[(t["source"], playlist)] = job
         _job_cv.notify_all()
+    save_queue()
 
 
 def retry_job(jid: int):
@@ -1034,6 +1185,68 @@ def retry_job(jid: int):
 def clear_done():
     with _job_cv:
         JOBS[:] = [j for j in JOBS if j["status"] not in DONE]
+
+
+def cancel_job(jid: int):
+    """Prekini i ukloni iz liste. jid 0 = sve što čeka ili je u toku."""
+    with _job_cv:
+        stop = [j for j in JOBS if j["id"] == jid or (not jid and j["status"] not in DONE + ("greška",))]
+        for j in stop:
+            j["cancelled"] = True
+            JOBS.remove(j)
+            p = _procs.get(j["id"])
+            if p:
+                p.kill()
+        _job_cv.notify_all()
+    save_queue()
+
+
+QUEUE_OWNER = False         # samo prvi otvoreni prozor čuva i nastavlja red
+_queue_lock = threading.Lock()
+SAVED = ("key", "title", "artist", "thumb", "source", "album", "spotify", "sc", "duration", "seconds", "playlist", "error")
+
+
+def save_queue():
+    """Zapamti nezavršene pjesme, da se nastave poslije gašenja aplikacije."""
+    if not QUEUE_OWNER:
+        return
+    with _queue_lock:
+        with _jobs_lock:
+            left = [dict({k: j.get(k) for k in SAVED}, failed=j["status"] == "greška") for j in JOBS if j["status"] not in DONE]
+        try:
+            with open(QUEUE_FILE + ".tmp", "w", encoding="utf-8") as f:
+                json.dump(left, f, ensure_ascii=False)
+            os.replace(QUEUE_FILE + ".tmp", QUEUE_FILE)
+        except OSError as e:
+            log("save_queue", repr(e))
+
+
+def load_queue():
+    global QUEUE_OWNER, _job_seq, _queue_guard
+    try:
+        _queue_guard = open(QUEUE_FILE + ".lock", "w")      # drži se otvoren dok aplikacija radi
+        if IS_WIN:
+            import msvcrt
+            msvcrt.locking(_queue_guard.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(_queue_guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return
+    QUEUE_OWNER = True
+    try:
+        with open(QUEUE_FILE, encoding="utf-8") as f:
+            old = json.load(f)
+        with _job_cv:
+            for t in old:
+                _job_seq += 1
+                JOBS.append(dict({k: t.get(k) or "" for k in SAVED}, id=_job_seq, seconds=int(t.get("seconds") or 0),
+                                 status="greška" if t.get("failed") else "čeka", pct=0, speed="", file=""))
+            _job_cv.notify_all()
+    except FileNotFoundError:
+        pass
+    except Exception as e:
+        log("load_queue", repr(e))
 
 
 def target_name(job: dict) -> str:
@@ -1113,6 +1326,8 @@ def fetch(url: str, headers: dict, dest: str, on_progress, conns=4):
     with open(dest, "wb") as f:
         f.truncate(total)
 
+    job = getattr(_current, "job", None)
+
     def pull():
         with open(dest, "r+b") as f:
             while not errs:
@@ -1128,6 +1343,7 @@ def fetch(url: str, headers: dict, dest: str, on_progress, conns=4):
                                 raise RuntimeError("server je zanemario Range")
                             f.seek(pos)
                             while pos <= end:
+                                check_cancel(job)
                                 b = r.read(min(1 << 16, end - pos + 1))
                                 if not b:
                                     raise ConnectionError("veza prekinuta")
@@ -1137,6 +1353,9 @@ def fetch(url: str, headers: dict, dest: str, on_progress, conns=4):
                                 with lock:
                                     got[0] += len(b)
                                     on_progress(got[0], total, got[0] / max(0.2, time.time() - t0))
+                    except Cancelled as e:
+                        errs.append(e)
+                        return
                     except Exception as e:
                         fails += 1
                         if fails >= 5 or (isinstance(e, urllib.error.HTTPError) and e.code in (401, 403, 404, 410)):
@@ -1162,11 +1381,12 @@ def ytdlp_fetch(job: dict, source: str, sel: str, tmp: str) -> str:
                           "-o", os.path.join(tmp, "src.%(ext)s").replace("\\", "/"), "--", source]
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                          errors="replace", env=sub_env(), creationflags=NO_WINDOW, bufsize=1)
+    _procs[job["id"]] = p
     last = [time.time()]
 
     def watchdog():
         while p.poll() is None:
-            if time.time() - last[0] > 120:
+            if job.get("cancelled") or time.time() - last[0] > 120:
                 p.kill()
                 return
             time.sleep(2)
@@ -1180,6 +1400,8 @@ def ytdlp_fetch(job: dict, source: str, sel: str, tmp: str) -> str:
         else:
             tail = (tail + [line.rstrip()])[-30:]
     p.wait()
+    _procs.pop(job["id"], None)
+    check_cancel(job)
     f = next((n for n in os.listdir(tmp) if n.startswith("src.") and not n.endswith((".part", ".ytdl"))), "")
     if p.returncode or not f:
         log("ytdlp_fetch", source, "\n".join(tail))
@@ -1208,6 +1430,8 @@ def download_source(job: dict, fmt: str, tmp: str, fresh: bool) -> tuple[str, di
         try:
             fetch(info["url"], info.get("http_headers"), dest, _progress(job))
             return dest, info
+        except Cancelled:
+            raise
         except Exception as e:
             log("fetch", source, repr(e))
             if os.path.exists(dest):
@@ -1228,6 +1452,8 @@ def make_cover(urls: list[str], tmp: str) -> str:
                 shutil.copyfileobj(r, f)
             run_ffmpeg(["-i", raw, "-frames:v", "1", "-vf", "crop='min(iw,ih)':'min(iw,ih)',scale='min(600,iw)':-2", "-q:v", "3", out], 30)
             return out
+        except Cancelled:
+            raise
         except Exception as e:
             log("cover", u, repr(e))
     return ""
@@ -1237,8 +1463,7 @@ def run_ffmpeg(args: list[str], timeout=900):
     ff = tool_path("ffmpeg")
     if not ff:
         raise Permanent("ffmpeg nije instaliran — klikni 'Instaliraj alate'.")
-    r = subprocess.run([ff, "-y", "-hide_banner", "-nostdin", "-loglevel", "error"] + args, capture_output=True, text=True,
-                       errors="replace", env=sub_env(), creationflags=NO_WINDOW, timeout=timeout)
+    r = run_proc([ff, "-y", "-hide_banner", "-nostdin", "-loglevel", "error"] + args, timeout)
     if r.returncode:
         raise RuntimeError("Pretvaranje nije uspjelo: " + ((r.stderr or "").strip().splitlines() or ["?"])[-1][:200])
 
@@ -1293,7 +1518,9 @@ def publish(tmp_file: str, folder: str, name: str) -> str:
 
 
 def finish_job(job: dict, folder: str, name: str, fmt: str, tmp: str, src: str, info: dict):
+    _current.job = job
     try:
+        check_cancel(job)
         job.update(status="pretvara", pct=100, speed="")
         tags = {"title": job["title"], "artist": job["artist"], "album": job["album"] or job["playlist"]}
         if job["sc"]:
@@ -1315,6 +1542,7 @@ def finish_job(job: dict, folder: str, name: str, fmt: str, tmp: str, src: str, 
             quality = f"MP3 {SETTINGS.get('quality', '320')}" if fmt == "mp3" else fmt.upper()
         if not complete(out, int(info.get("duration") or 0)):
             raise RuntimeError("Skinuti fajl nije cijeli.")
+        check_cancel(job)
         job["status"] = "obrada"
         final = publish(out, folder, f"{name}.{ext}")
         write_index_entry(folder, os.path.basename(final), {
@@ -1324,13 +1552,17 @@ def finish_job(job: dict, folder: str, name: str, fmt: str, tmp: str, src: str, 
     except Exception as e:
         job_failed(job, e)
     finally:
+        _current.job = None
         shutil.rmtree(tmp, ignore_errors=True)
         with _job_cv:
             _job_cv.notify_all()
+        save_queue()
 
 
 def job_failed(job: dict, e: Exception):
     """Greška u vezi se sama ponovi (najviše 3 puta), ostalo se pokaže korisniku."""
+    if job.get("cancelled"):
+        return
     log("job failed", job["source"], traceback.format_exc())
     msg = "Isteklo vrijeme, veza je prespora." if isinstance(e, subprocess.TimeoutExpired) else str(e) or repr(e)
     final = isinstance(e, Permanent) or re.search(
@@ -1338,6 +1570,9 @@ def job_failed(job: dict, e: Exception):
     job["tries"] = job.get("tries", 0) + 1
     if final or job["tries"] >= TRIES:
         job.update(status="greška", error=msg[:400], speed="", tries=0)
+        save_queue()
+        if "Ažuriraj yt-dlp" in msg:
+            threading.Thread(target=update_after_error, daemon=True).start()
     else:
         job.update(status="čeka", pct=0, speed="", error="")
 
@@ -1388,10 +1623,12 @@ def worker():
                     nxt["status"] = "počinje"
                     break
                 _job_cv.wait(1.0)
+        _current.job = nxt
         try:
             run_job(nxt)
         except Exception as e:
             job_failed(nxt, e)
+        _current.job = None
         with _job_cv:
             _job_cv.notify_all()
 
@@ -1429,6 +1666,13 @@ def api(method: str, body: dict):
         return resolve(body.get("q", ""))
     if method == "stream":
         return {"url": stream_url(body["source"], bool(body.get("fresh")))}
+    if method == "suggest":
+        return suggest(body.get("q", ""))
+    if method == "playlists":
+        return playlist_page(body.get("q", ""), body.get("next", ""))
+    if method == "cancel":
+        cancel_job(int(body["id"]))
+        return {"ok": True}
     if method == "more":
         return search_page(body.get("q", ""), body.get("next", ""))
     if method == "sc_search":
@@ -1594,10 +1838,11 @@ def main():
     global WINDOW
     log(f"{APP_NAME} {VERSION} start, data={DATA_DIR}")
     clean_tmp()
+    load_queue()
     port = start_server(int(os.environ.get("TONAL_PORT", "0")))
     for _ in range(MAX_PARALLEL):
         threading.Thread(target=worker, daemon=True).start()
-    threading.Thread(target=auto_setup, daemon=True).start()
+    threading.Thread(target=auto_loop, daemon=True).start()
     url = f"http://127.0.0.1:{port}/?t={TOKEN}"
     if "--browser" not in sys.argv:
         try:
@@ -1605,7 +1850,10 @@ def main():
             WINDOW = webview.create_window(APP_NAME, url, width=1240, height=800, min_size=(900, 600),
                                            background_color="#0a0a0f", text_select=False)
             webview.start(private_mode=False, storage_path=os.path.join(DATA_DIR, "web"))
-            return
+            save_queue()
+            for p in list(_procs.values()):
+                p.kill()
+            os._exit(0)     # ne čekaj pretvaranje: nezavršene pjesme se nastave pri sljedećem otvaranju
         except Exception:
             log("webview nije dostupan, otvaram preglednik", traceback.format_exc())
     import webbrowser

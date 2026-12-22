@@ -18,6 +18,7 @@ input,select{font:inherit;color:var(--txt);background:var(--panel2);border:1px s
 input:focus,select:focus{border-color:var(--acc)}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#33333f;border-radius:10px;border:2px solid transparent;background-clip:padding-box}
 ::-webkit-scrollbar-track{background:transparent}
+[hidden]{display:none!important}
 svg{width:20px;height:20px;fill:currentColor;flex-shrink:0}
 
 .app{display:grid;grid-template-columns:240px 1fr;grid-template-rows:1fr 88px;height:100vh;gap:8px;padding:8px}
@@ -52,6 +53,14 @@ h1{font-size:30px;font-weight:800;margin-bottom:6px}
 .btn.g{background:var(--acc2);color:#04221b}
 .btn.o{background:transparent;border:1px solid var(--line);color:var(--txt)}
 .btn.sm{padding:6px 14px;font-size:13px}
+.qwrap{flex:1;position:relative;display:flex}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#1d1d27;border:1px solid var(--line);border-radius:16px;padding:6px;z-index:20;box-shadow:0 16px 40px #000a}
+.sug button{display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border-radius:10px;text-align:left}
+.sug button svg{width:16px;height:16px;color:var(--mut)}
+.sug button.on,.sug button:hover{background:var(--hover)}
+.tabs{display:flex;gap:8px;margin:12px 0 0}
+.tabs button{padding:7px 16px;border-radius:20px;background:var(--panel2);border:1px solid var(--line);font-weight:600;font-size:13px;color:var(--mut)}
+.tabs button.on{background:#fff;color:#000;border-color:#fff}
 .hint{color:var(--mut);font-size:13px;margin-top:6px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .chip{background:var(--panel2);border:1px solid var(--line);padding:6px 12px;border-radius:20px;font-size:12px;color:var(--mut)}
@@ -89,7 +98,7 @@ h1{font-size:30px;font-weight:800;margin-bottom:6px}
 .card b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card small{color:var(--mut)}
 
-.job{display:grid;grid-template-columns:48px 1fr 220px 120px;gap:14px;align-items:center;padding:10px 12px;border-radius:8px}
+.job{display:grid;grid-template-columns:48px 1fr 220px 130px;gap:14px;align-items:center;padding:10px 12px;border-radius:8px}
 .job:hover{background:var(--hover)}
 .job .cv{width:48px;height:48px;border-radius:6px}
 .job b,.job small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.job small{color:var(--mut)}
@@ -187,10 +196,11 @@ input[type=range]:hover::-webkit-slider-thumb{opacity:1}
       <div class="sub">Zalijepi link s YouTubea, YouTube Musica, Spotifya ili SoundClouda (pjesma, album, playlista) ili ukucaj naziv pjesme.</div>
       <div id="toolsBanner"></div>
       <form class="searchbar" id="searchForm">
-        <input id="q" placeholder="https://open.spotify.com/playlist/…  ili  Dua Lipa Houdini" autocomplete="off" spellcheck="false">
+        <div class="qwrap"><input id="q" placeholder="Pjesma, izvođač ili link" autocomplete="off" spellcheck="false"><div class="sug" id="sug" hidden></div></div>
         <button class="btn" type="submit"><svg><use href="#i-search"/></svg>Traži</button>
       </form>
-      <div class="chips">
+      <div class="tabs" id="tabs"><button data-m="songs" class="on">Pjesme</button><button data-m="lists">Playliste</button></div>
+      <div class="chips" id="srcChips">
         <span class="chip">YouTube video / playlista</span><span class="chip">YouTube Music album / playlista</span>
         <span class="chip">Spotify pjesma / album / playlista</span><span class="chip">SoundCloud lossless originali</span><span class="chip">Pretraga po nazivu</span>
       </div>
@@ -208,6 +218,7 @@ input[type=range]:hover::-webkit-slider-thumb{opacity:1}
       <div style="display:flex;align-items:center;gap:12px">
         <h1 style="flex:1">Preuzimanja</h1>
         <button class="btn o sm" id="retryAll" hidden><svg><use href="#i-retry"/></svg>Ponovi sve greške</button>
+        <button class="btn o sm" id="cancelAll" hidden>Prekini sve</button>
         <button class="btn o sm" id="clearDone">Očisti završene</button>
         <button class="btn o sm" id="openRoot"><svg><use href="#i-folder"/></svg>Otvori folder</button>
       </div>
@@ -231,6 +242,8 @@ input[type=range]:hover::-webkit-slider-thumb{opacity:1}
           <div class="ctl"><select id="sCk"><option value="">Bez kolačića</option><option value="firefox">Firefox</option><option value="chrome">Chrome</option><option value="edge">Edge</option><option value="brave">Brave</option><option value="opera">Opera</option></select></div></div>
         <div class="setrow"><div><b>SoundCloud prijava</b><p>SoundCloud daje originalne WAV/FLAC fajlove samo prijavljenima. Odaberi preglednik u kojem si prijavljen na soundcloud.com. Firefox najbolje radi.</p></div>
           <div class="ctl"><select id="sSc"><option value="">Isključeno</option><option value="firefox">Firefox</option><option value="chrome">Chrome</option><option value="edge">Edge</option><option value="brave">Brave</option><option value="opera">Opera</option></select></div></div>
+        <div class="setrow"><div><b>Automatsko ažuriranje</b><p>yt-dlp se sam ažurira kad izađe nova verzija, čim se završe preuzimanja.</p></div>
+          <div class="ctl"><select id="sAuto"><option value="1">Uključeno</option><option value="">Isključeno</option></select></div></div>
         <div class="setrow"><div><b>Alati</b><p>yt-dlp skida, ffmpeg pretvara u MP3, deno treba yt-dlp-u za YouTube.</p></div>
           <div class="ctl" id="toolsCtl"></div></div>
       </div>
@@ -292,7 +305,7 @@ document.querySelectorAll('.nav button').forEach(b => b.onclick = () => { if (b.
 async function loadState() {
   S = await api('state');
   const s = S.settings;
-  $('sDir').value = s.music_dir; $('sFmt').value = s.format; $('sQ').value = s.quality; $('sPar').value = s.parallel; $('sCk').value = s.cookies_browser; $('sSc').value = s.sc_browser;
+  $('sDir').value = s.music_dir; $('sFmt').value = s.format; $('sQ').value = s.quality; $('sPar').value = s.parallel; $('sCk').value = s.cookies_browser; $('sSc').value = s.sc_browser; $('sAuto').value = s.auto_update ? '1' : '';
   $('sQ').style.display = s.format === 'mp3' ? '' : 'none';
   $('vol').value = Math.round((s.volume ?? .8) * 100); au.volume = s.volume ?? .8; volUI();
   $('verTxt').textContent = 'Verzija ' + S.version;
@@ -305,7 +318,7 @@ function renderTools(tools, tj) {
   if (S.windows) btns = (!ready || !tools.deno) ? `<button class="btn sm" onclick="installTools()">Instaliraj alate</button>` : `<button class="btn o sm" onclick="updYt(this)">Ažuriraj yt-dlp</button>`;
   $('toolsCtl').innerHTML = names + btns;
   let b = '';
-  if (tj.running) b = `<div class="banner"><span class="spin"></span><div><b>${esc(tj.step)}…</b><p>Ovo se radi samo prvi put.</p><div class="bar"><i style="width:${tj.pct}%"></i></div></div></div>`;
+  if (tj.running) b = `<div class="banner"><span class="spin"></span><div><b>${esc(tj.step)}…</b><p>${ready ? 'Preuzimanja nastavljaju čim ovo završi.' : 'Ovo se radi samo prvi put.'}</p><div class="bar"><i style="width:${tj.pct}%"></i></div></div></div>`;
   else if (!ready || (S.windows && !tools.deno)) b = `<div class="banner"><div style="flex:1"><b>Prvo pokretanje: treba skinuti alate (~110 MB)</b><p>${tj.error ? '<span style="color:#ffb3c0">Greška: '+esc(tj.error)+'</span>' : 'yt-dlp, ffmpeg i deno se spremaju u folder aplikacije. Ovo se radi samo jednom.'}</p></div>${S.windows?'<button class="btn g" onclick="installTools()">'+ico('dl')+'Instaliraj alate</button>':''}</div>`;
   $('toolsBanner').innerHTML = b;
   S.tools = tools; S.tools_job = tj;
@@ -318,6 +331,7 @@ $('sFmt').onchange = e => { setS({format:e.target.value}); $('sQ').style.display
 $('sQ').onchange = e => setS({quality:e.target.value});
 $('sPar').onchange = e => setS({parallel:+e.target.value});
 $('sCk').onchange = e => setS({cookies_browser:e.target.value});
+$('sAuto').onchange = e => setS({auto_update:!!e.target.value});
 $('sSc').onchange = e => setS({sc_browser:e.target.value});
 $('saveDir').onclick = async () => { if (await setS({music_dir:$('sDir').value.trim()})) { toast('Folder spremljen'); refreshPl(); } };
 $('pickDir').onclick = async () => { try { const r = await api('pick_folder'); S.settings=r.settings; $('sDir').value = r.settings.music_dir; refreshPl(); } catch(e) { toast(e.message,1); } };
@@ -328,17 +342,70 @@ let searchSeq = 0, moreBusy = false;
 $('searchForm').onsubmit = async e => {
   e.preventDefault();
   const q = $('q').value.trim(); if (!q) return;
+  hideSug(); $('srcChips').hidden = true;
+  if (mode === 'lists' && !/^(https?:|spotify:)/.test(q)) return searchLists(q);
+  LISTS = null; openQuery(q);
+};
+async function openQuery(q) {
   const seq = ++searchSeq;
   RESULT = null; moreIO.disconnect();
   $('result').innerHTML = `<div class="loading"><span class="spin"></span>${/spotify/.test(q)?'Čitam Spotify…':/soundcloud\.com/.test(q)?'Čitam SoundCloud…':/^https?:/.test(q)?'Čitam link… (velike playliste traju malo duže)':'Tražim na YouTubeu…'}</div>`;
   try {
     const r = await api('resolve', {q});
     if (seq !== searchSeq) return;
-    RESULT = r; moreBusy = false; renderResult();
+    RESULT = r; moreBusy = false; renderResult(); if (LISTS) addBack();
     if (r.kind === 'search') scMore(seq);
     else if (r.kind === 'soundcloud' && !r.login) scCheck(seq, r.tracks.filter(t => t.original));
-  } catch(err) { if (seq === searchSeq) $('result').innerHTML = `<div class="empty">${ico('search')}<div>${esc(err.message)}</div></div>`; }
-};
+  } catch(err) { if (seq === searchSeq) $('result').innerHTML = `<div class="empty">${ico('search')}<div>${esc(err.message)}</div></div>`; if (LISTS) addBack(); }
+}
+
+/* ---------- playliste ---------- */
+let mode = 'songs', LISTS = null;
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  if (mode === b.dataset.m) return;
+  mode = b.dataset.m; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  const q = $('q').value.trim(); if (q && !/^(https?:|spotify:)/.test(q)) $('searchForm').requestSubmit();
+});
+async function searchLists(q) {
+  const seq = ++searchSeq;
+  RESULT = null; moreIO.disconnect();
+  $('result').innerHTML = '<div class="loading"><span class="spin"></span>Tražim playliste…</div>';
+  try {
+    const r = await api('playlists', {q});
+    if (seq !== searchSeq) return;
+    LISTS = {q, next: r.next, lists: r.lists}; moreBusy = false; renderLists();
+  } catch(e) { if (seq === searchSeq) $('result').innerHTML = `<div class="empty">${ico('search')}<div>${esc(e.message)}</div></div>`; }
+}
+const listCard = p => `<button class="card" data-pid="${esc(p.id)}">${cover(p.thumb)}<b title="${esc(p.title)}">${esc(p.title)}</b><small>${esc([p.by, p.count ? pj(p.count) : ''].filter(Boolean).join(' · '))}</small></button>`;
+function renderLists() {
+  RESULT = null;
+  if (!LISTS.lists.length) { $('result').innerHTML = `<div class="empty">${ico('note')}<div>Nema playlista za „${esc(LISTS.q)}“</div></div>`; return; }
+  $('result').innerHTML = `<div class="grid" id="plGrid" style="margin-top:22px">${LISTS.lists.map(listCard).join('')}</div><div class="more" id="more"></div>`;
+  renderMore();
+}
+function addBack() {
+  $('result').insertAdjacentHTML('afterbegin', '<button class="btn o sm" id="backL" style="margin-top:18px">← Nazad na playliste</button>');
+  $('backL').onclick = () => { ++searchSeq; moreBusy = false; const y = LISTS.y || 0; renderLists(); $('main').scrollTop = y; };
+}
+
+/* ---------- prijedlozi dok kucaš ---------- */
+let sugT, sugSeq = 0, sugItems = [], sugI = -1, typed = '';
+function hideSug() { clearTimeout(sugT); ++sugSeq; $('sug').hidden = true; sugItems = []; sugI = -1; }
+function drawSug() { $('sug').hidden = !sugItems.length; $('sug').innerHTML = sugItems.map((x,i) => `<button type="button" data-i="${i}" class="${i===sugI?'on':''}">${ico('search')}${esc(x)}</button>`).join(''); }
+$('q').addEventListener('input', () => {
+  clearTimeout(sugT); const q = typed = $('q').value; const n = ++sugSeq;
+  if (q.trim().length < 2 || /^(https?:|spotify:)/.test(q.trim())) return hideSug();
+  sugT = setTimeout(async () => { try { const r = await api('suggest', {q}); if (n !== sugSeq) return; sugItems = r.items; sugI = -1; drawSug(); } catch(e) {} }, 180);
+});
+$('q').addEventListener('keydown', e => {
+  if (e.key === 'Escape') return hideSug();
+  if (!sugItems.length || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+  e.preventDefault();
+  const n = sugItems.length + 1; sugI = (sugI + 1 + (e.key === 'ArrowDown' ? 1 : n - 1)) % n - 1;
+  $('q').value = sugI < 0 ? typed : sugItems[sugI]; drawSug();
+});
+$('q').addEventListener('blur', () => setTimeout(hideSug, 150));
+$('sug').addEventListener('mousedown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); $('q').value = sugItems[+b.dataset.i]; $('searchForm').requestSubmit(); });
 
 /* sljedeća stranica se učita prije nego što skrolanje dođe do dna */
 const moreIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) loadMore(); }, {root: $('main'), rootMargin: '900px'});
@@ -346,11 +413,24 @@ function renderMore(state) {
   const m = $('more'); if (!m) return;
   moreIO.disconnect();
   if (state === 'err') { m.innerHTML = '<span>Ne mogu učitati još pjesama.</span><button class="btn o sm">Pokušaj ponovo</button>'; m.querySelector('button').onclick = loadMore; return; }
-  if (!RESULT.next) { m.textContent = RESULT.tracks.length > 20 ? 'To je sve.' : ''; return; }
+  const src = RESULT || LISTS;
+  if (!src.next) { m.textContent = (src.tracks || src.lists).length > 20 ? 'To je sve.' : ''; return; }
   m.innerHTML = '<span class="spin"></span>Učitavam još…';
   moreIO.observe(m);
 }
+async function moreLists() {
+  const L = LISTS, seq = searchSeq; if (!L || !L.next || moreBusy) return;
+  moreBusy = true;
+  try {
+    const r = await api('playlists', {q: L.q, next: L.next});
+    if (seq !== searchSeq) return;
+    const have = new Set(L.lists.map(p => p.id)), fresh = r.lists.filter(p => !have.has(p.id));
+    L.next = r.next; L.lists.push(...fresh); moreBusy = false;
+    $('plGrid').insertAdjacentHTML('beforeend', fresh.map(listCard).join('')); renderMore();
+  } catch(e) { if (seq === searchSeq) { moreBusy = false; renderMore('err'); } }
+}
 async function loadMore() {
+  if (!RESULT) return moreLists();
   const R = RESULT; if (!R || !R.next || moreBusy) return;
   const seq = searchSeq; moreBusy = true;
   $('more').innerHTML = '<span class="spin"></span>Učitavam još…';
@@ -469,6 +549,8 @@ function updateActs() {
   });
 }
 $('result').addEventListener('click', e => {
+  const pl = e.target.closest('[data-pid]');
+  if (pl) { LISTS.y = $('main').scrollTop; $('main').scrollTop = 0; openQuery('https://www.youtube.com/playlist?list=' + pl.dataset.pid); return; }
   const b = e.target.closest('[data-act]'), r = e.target.closest('.row[data-i]'); if (!b || !r) return;
   const i = +r.dataset.i;
   if (b.dataset.act === 'dl') download([RESULT.tracks[i]], ($('plName')||{}).value?.trim() || '');
@@ -547,18 +629,21 @@ const ST = {'čeka':'čeka na red','počinje':'počinje…','traži':'traži na 
 function renderJobs() {
   const act = JOBS.filter(j => !['gotovo','postoji','greška'].includes(j.status)).length;
   const err = JOBS.filter(j => j.status==='greška').length;
-  $('retryAll').hidden = !err;
+  $('retryAll').hidden = !err; $('cancelAll').hidden = !act;
   $('jobBadge').hidden = !act; $('jobBadge').textContent = act;
   $('jobSum').textContent = JOBS.length ? `${JOBS.length} ukupno · ${act} u toku · ${JOBS.length-act-err} gotovo${err?' · '+err+' grešaka':''}` : '';
   if (!$('v-jobs').classList.contains('on')) return;
   if (!JOBS.length) { $('jobList').innerHTML = `<div class="empty">${ico('dl')}<div>Nema preuzimanja.</div></div>`; return; }
+  if ($('jobList').matches(':active')) return;   // ne diraj listu dok je dugme pritisnuto
   $('jobList').innerHTML = JOBS.slice().reverse().map(j => {
     const st = j.status==='greška' ? `<div class="st err">${esc(j.error)}</div>` : j.status==='gotovo' ? `<div class="st ok">✓ Spremljeno${j.playlist?' u '+esc(j.playlist):''}</div>` : j.status==='postoji' ? `<div class="st ok">Već postoji</div>` : `<div class="st">${esc(ST[j.status]||j.status)}${j.status==='skida'?' '+Math.round(j.pct)+'%':''}${j.speed&&j.status==='skida'?' · '+esc(j.speed):''}</div>`;
     return `<div class="job">${cover(j.thumb)}<div style="min-width:0"><b>${esc(j.title)}</b><small>${esc(j.artist)}${j.playlist?' · '+esc(j.playlist):''}</small></div>
       <div><div class="bar"><i style="width:${j.pct}%"></i></div>${st}</div>
-      <div style="text-align:right">${j.status==='greška'?`<button class="btn o sm" onclick="api('retry',{id:${j.id}}).then(pollJobs)">${ico('retry')}Ponovo</button>`:j.file?`<button class="btn o sm" onclick="playFile('${esc(j.file.replace(/'/g,"\\'"))}')">${ico('play')}Pusti</button>`:''}</div></div>`;
+      <div style="text-align:right">${j.status==='greška'?`<button class="btn o sm" onclick="api('retry',{id:${j.id}}).then(pollJobs)">${ico('retry')}Ponovo</button>`:!DONE.includes(j.status)?`<button class="btn o sm" onclick="cancelJob(${j.id})">Prekini</button>`:j.file?`<button class="btn o sm" onclick="playFile('${esc(j.file.replace(/'/g,"\\'"))}')">${ico('play')}Pusti</button>`:''}</div></div>`;
   }).join('');
 }
+const cancelJob = id => api('cancel', {id}).then(pollJobs).catch(e => toast(e.message, 1));
+$('cancelAll').onclick = () => cancelJob(0);
 $('retryAll').onclick = () => api('retry', {id:0}).then(pollJobs).catch(e => toast(e.message,1));
 $('clearDone').onclick = async () => { await api('clear_done'); pollJobs(); };
 function playFile(f) { const t = LIB.tracks.find(x => x.file === f); if (t) playList([libItem(t)], 0); }

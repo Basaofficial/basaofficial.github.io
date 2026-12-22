@@ -185,7 +185,7 @@ class DownloadService : Service() {
                 throw e
             } catch (e: Exception) {
                 val msg = e.message ?: "greška"
-                val permanent = msg.contains("nije lossless") || msg.contains("Nema lossless")
+                val permanent = msg.contains("nije lossless") || msg.contains("Nema lossless") || e is SoundCloud.LoginNeeded
                 val n = retries.merge(key, 1, Int::plus) ?: 1
                 if (!permanent && n <= 1) {
                     // automatski još jedan pokušaj, na kraju reda
@@ -368,6 +368,7 @@ class DownloadService : Service() {
     private suspend fun downloadSoundCloud(t: Track, plId: String) {
         val chk = SoundCloud.check(t.key)
         if (chk.state != SoundCloud.State.LOSSLESS) {
+            if (chk.state == SoundCloud.State.LOGIN) throw SoundCloud.LoginNeeded()
             throw IOException(if (chk.state == SoundCloud.State.LOSSY) "Original je ${chk.fmt}, nije lossless, ne skidam"
             else "Nema lossless originala, ne skidam")
         }
