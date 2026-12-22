@@ -14,10 +14,14 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.LibraryParams
@@ -31,6 +35,7 @@ import com.basa.bashtonal.data.Yt
 import com.basa.bashtonal.data.http
 import com.basa.bashtonal.dl.DownloadService
 import com.google.common.collect.ImmutableList
+import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
@@ -87,7 +92,10 @@ class PlaybackService : MediaLibraryService() {
         })
 
         fun builder() = ExoPlayer.Builder(this, EqRenderers(this))
-            .setMediaSourceFactory(DefaultMediaSourceFactory(resolving))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(resolving).setLoadErrorHandlingPolicy(FreshLink))
+            // kreni čim ima pola sekunde zvuka (inače se čeka 2,5 s)
+            .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(
+                DefaultLoadControl.DEFAULT_MIN_BUFFER_MS, DefaultLoadControl.DEFAULT_MAX_BUFFER_MS, 500, 1500).build())
         val music = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
         player = builder()
             .setAudioAttributes(music, true)
@@ -99,14 +107,17 @@ class PlaybackService : MediaLibraryService() {
 
         player.addListener(object : Player.Listener {
             private var retried = ""
+            private var retriedAt = 0L
             override fun onPlayerError(error: PlaybackException) {
                 // Istekao link (403) ili mrežna greška: obnovi link jednom, inače preskoči pjesmu
                 val item = player.currentMediaItem ?: return
                 val key = Items.trackKey(item.mediaId)
                 val t = Library.track(key)
                 if (t != null) Yt.invalidate(Library.track(key)?.ytId ?: t.ytId)
-                if (retried != key) {
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (retried != key || now - retriedAt > 60_000) {
                     retried = key
+                    retriedAt = now
                     player.prepare()
                     player.play()
                 } else if (player.hasNextMediaItem()) {
@@ -117,6 +128,7 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) retried = ""   // korisnik je sam pustio
                 prefetchNext()
                 applyVolume()
                 updateWidget()
@@ -153,6 +165,21 @@ class PlaybackService : MediaLibraryService() {
             .setSessionActivity(open)
             .build()
         updateCarButtons()
+    }
+
+    /** Istekao link (403) se obnovi odmah, umjesto da se isti link proba još tri puta. */
+    private object FreshLink : DefaultLoadErrorHandlingPolicy() {
+        override fun getRetryDelayMsFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+            val e = info.exception
+            if (generateSequence<Throwable>(e) { it.cause }.any { it is ContentNotAvailableException }) return C.TIME_UNSET
+            val uri = info.loadEventInfo.dataSpec.uri
+            if (e is HttpDataSource.InvalidResponseCodeException && e.responseCode in listOf(401, 403, 404, 410) &&
+                info.errorCount <= 2 && uri.scheme == Items.SCHEME) {
+                Library.track(Uri.decode(uri.lastPathSegment ?: ""))?.let { Yt.invalidate(it.ytId) }
+                return 0
+            }
+            return super.getRetryDelayMsFor(info)
+        }
     }
 
     private fun resolveSpec(spec: DataSpec): DataSpec {

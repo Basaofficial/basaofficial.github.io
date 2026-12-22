@@ -75,7 +75,7 @@ h1{font-size:30px;font-weight:800;margin-bottom:6px}
 .list{width:100%}
 .row{display:grid;grid-template-columns:36px 1fr 1fr 60px 92px;min-height:52px;align-items:center;gap:12px;padding:6px 12px;border-radius:8px}
 .row.h{color:var(--mut);font-size:12px;border-bottom:1px solid var(--line);border-radius:0;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px}
-.row:not(.h):hover{background:var(--hover)}
+.row:not(.h){cursor:pointer}.row:not(.h):hover{background:var(--hover)}
 .row.playing .t b{color:var(--acc2)}
 .row .n{color:var(--mut);text-align:right;font-variant-numeric:tabular-nums;position:relative}
 .row .n button{display:none;position:absolute;right:-4px;top:-10px}
@@ -563,7 +563,7 @@ function renderResult() {
         ${canFollow(R)?`<button class="btn o" id="fol"></button>`:''}
         <button class="btn o" id="playAll">${ico('play')}Slušaj</button></div></div></div>
     <div id="scHint"></div><div id="resRows"></div><div class="more" id="more"></div>`;
-  renderResRows(); renderMore(); folBtn();
+  renderResRows(); renderMore(); folBtn(); prefetch(R.tracks.slice(0, 2));
   if ($('dlAll')) $('dlAll').onclick = () => {
     const l = R.kind === 'soundcloud' ? R.tracks.filter(t => t.original) : R.tracks;
     l.length ? download(l, $('plName').value.trim()) : toast('Nijedna pjesma nema original za skidanje', 1);
@@ -609,17 +609,30 @@ function updateActs() {
 $('result').addEventListener('click', e => {
   const pl = e.target.closest('[data-pid]');
   if (pl) { LISTS.y = $('main').scrollTop; $('main').scrollTop = 0; openQuery('https://www.youtube.com/playlist?list=' + pl.dataset.pid); return; }
-  const b = e.target.closest('[data-act]'), r = e.target.closest('.row[data-i]'); if (!b || !r) return;
+  const b = e.target.closest('[data-act]'), r = e.target.closest('.row[data-i]'); if (!r || (!b && e.target.closest('.a'))) return;
   const i = +r.dataset.i;
-  if (b.dataset.act === 'dl') download([RESULT.tracks[i]], ($('plName')||{}).value?.trim() || '');
-  else playList(RESULT.tracks.map(streamItem), i);
+  if (b && b.dataset.act === 'dl') download([RESULT.tracks[i]], ($('plName')||{}).value?.trim() || '');
+  else if (e.detail < 2) playList(RESULT.tracks.map(streamItem), i);   // drugi klik dvoklika ne pušta ponovo
 });
-$('result').addEventListener('dblclick', e => { const r = e.target.closest('.row[data-i]'); if (r && !e.target.closest('.a')) playList(RESULT.tracks.map(streamItem), +r.dataset.i); });
+/* link se traži već kad miš stane na pjesmu, pa klik krene odmah */
+let hovT, hovR;
+$('result').addEventListener('mouseover', e => {
+  const r = e.target.closest('.row[data-i]'); if (r === hovR) return;
+  hovR = r; clearTimeout(hovT);
+  if (r) hovT = setTimeout(() => { const t = RESULT && RESULT.tracks[+r.dataset.i]; if (t) prefetch([t]); }, 180);
+});
+$('result').addEventListener('mouseleave', () => { hovR = null; clearTimeout(hovT); });
+const prefAt = new Map();
+function prefetch(list) {
+  const src = list.filter(t => t && !t.file && t.source && Date.now() - (prefAt.get(t.source) || 0) > 3e5).map(t => t.source);
+  if (!src.length || !S.tools['yt-dlp']) return;
+  src.forEach(s => prefAt.set(s, Date.now())); api('prefetch', {sources:src}).catch(() => {});
+}
 function bindRows(root, list, fn) {
   root.querySelectorAll('.row[data-i]').forEach(r => {
     const i = +r.dataset.i;
-    r.ondblclick = () => fn(list[i], i, 'play');
-    r.querySelectorAll('[data-act]').forEach(b => b.onclick = ev => { ev.stopPropagation(); fn(list[i], i, b.dataset.act); });
+    r.onclick = ev => { if (ev.detail < 2 && !ev.target.closest('.a')) fn(list[i], i, 'play'); };
+    r.querySelectorAll('[data-act]').forEach(b => b.onclick = ev => { ev.stopPropagation(); if (b.dataset.act === 'play' && ev.detail > 1) return; fn(list[i], i, b.dataset.act); });
   });
   markPlaying();
 }
@@ -840,6 +853,7 @@ const srcOf = t => t.file ? '/media?t=' + encodeURIComponent(TOKEN) + '&f=' + en
 
 let Q = [], qi = -1, order = [], shuffle = false, repeat = 0; // 0 off, 1 all, 2 one
 function playList(items, i) {
+  const now = Q[order[qi]]; if (loading && now && items[i] && now.key === items[i].key) return;   // već se učitava, ne kreći ispočetka
   Q = items; order = Q.map((_,k)=>k);
   if (shuffle) { order.splice(order.indexOf(i),1); for (let k=order.length-1;k>0;k--){const r=Math.floor(Math.random()*(k+1));[order[k],order[r]]=[order[r],order[k]];} order.unshift(i); qi = 0; }
   else qi = i;
@@ -847,36 +861,47 @@ function playList(items, i) {
 }
 const peek = () => qi < order.length - 1 ? qi + 1 : repeat === 1 ? 0 : -1;
 const other = () => decks[1 - cur];
-function putDeck(d, t) { const src = srcOf(t); if (d.src !== src) { d.src = src; d.el.src = src; } d.t = t; if (AC) setNorm(d); }
+function putDeck(d, t) { const src = srcOf(t); if (d.src !== src || d.el.error) { d.src = src; d.pos = 0; d.el.src = src; } d.t = t; if (AC) setNorm(d); }
 function curve(d, up, sec) {
   const g = d.fade.gain; g.cancelScheduledValues(0);
   if (!sec) { g.value = up ? 1 : 0; return; }
   g.setValueCurveAtTime(Float32Array.from({length:32}, (_,i) => { const x = i / 31 * Math.PI / 2; return up ? Math.sin(x) : Math.cos(x); }), AC.currentTime, sec);
 }
-let loadSeq = 0, counted = false, fadeT;
-/* fade > 0: pretopi trenutnu u novu. auto: pjesma je sama došla na red, koristi već učitan špil */
-async function load(fade = 0, auto = false) {
+let loadSeq = 0, counted = false, fadeT, loading = false, badRun = 0, healedAt = 0;
+/* fade > 0: pretopi trenutnu u novu. auto: pjesma je sama došla na red, koristi već učitan špil.
+   heal: ponovni pokušaj poslije greške, od sekunde at */
+async function load(fade = 0, auto = false, heal = false, at = 0, wasAuto = auto) {
   const t = Q[order[qi]]; if (!t) return;
-  const seq = ++loadSeq; counted = false; clearTimeout(fadeT); graph();
+  const seq = ++loadSeq; if (!at) counted = false; loading = true; clearTimeout(fadeT); graph();
   const old = decks[cur];
   if (auto || fade) { cur = 1 - cur; au = decks[cur].el; } else other().el.pause();
   const d = decks[cur];
   if (!fade) old.el.pause();
   renderNP(t, t.stream ? 'UČITAVAM…' : ''); markPlaying(); lyrLoad();
   try {
-    putDeck(d, t); if (d.el.currentTime) d.el.currentTime = 0;
+    putDeck(d, t); if (at || d.el.currentTime) d.el.currentTime = at;
     curve(d, true, fade);
     if (fade) { curve(old, false, fade); fadeT = setTimeout(() => old.el.pause(), fade * 1000 + 60); }
     await d.el.play();
     if (seq !== loadSeq) return;
-    renderNP(t, t.stream ? 'STREAM' : '');
+    loading = false; badRun = 0;
+    renderNP(t, t.stream ? 'STREAM' : ''); prefetch([Q[order[peek()]]]);
     if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({title:t.title, artist:t.artist, artwork:t.thumb?[{src:t.thumb}]:[]});
   } catch(e) {
-    if (seq !== loadSeq || e.name === 'AbortError') return;
-    d.src = ''; let msg = e.message;
-    if (t.stream) try { const r = await fetch(srcOf(t), {headers:{Range:'bytes=0-1'}}); if (r.status === 502) msg = await r.text(); } catch(x) {}
-    toast('Ne mogu pustiti: ' + msg, 1); renderNP(t, '');
+    if (seq !== loadSeq) return;
+    if (e.name === 'AbortError') { loading = false; renderNP(t, ''); return; }      // pauza dok se učitavalo
+    d.src = ''; let msg = e.message, ok = true;
+    if (t.stream) try { const r = await fetch(srcOf(t), {headers:{Range:'bytes=0-1'}}); ok = r.ok; const x = await r.text(); if (r.status === 502) msg = x; } catch(x) { ok = false; }
+    if (seq !== loadSeq) return;
+    if (ok && !heal) return load(0, false, true, at, wasAuto);      // link radi: pusti sam, bez drugog klika
+    loading = false; toast('Ne mogu pustiti: ' + msg, 1); renderNP(t, '');
+    if (wasAuto && qi < order.length - 1 && ++badRun < 4) next(true);      // lista ne staje zbog jedne pjesme
   }
+}
+/* pukla veza usred pjesme: učitaj ponovo od istog mjesta */
+function healDeck(d) {
+  if (d.el !== au || loading || au.paused || !d.src || Date.now() - healedAt < 8000) return;
+  healedAt = Date.now(); d.src = ''; load(0, false, true, d.pos || 0);
 }
 function tick(d) {
   const t = d.t, len = au.duration, left = len - au.currentTime;
@@ -906,14 +931,17 @@ function next(auto) {
   load(0, !!auto);
 }
 function prev() { if (au.currentTime > 3 || qi <= 0) { au.currentTime = 0; return; } qi--; load(); }
-function toggle() { if (!au.getAttribute('src')) { const l = libTracks(); if (l.length) playList(l.map(libItem), 0); return; } if (au.paused) { graph(); au.play(); } else { au.pause(); other().el.pause(); clearTimeout(fadeT); curve(decks[cur], true, 0); } }
+function toggle() { if (!au.getAttribute('src')) { const l = libTracks(); if (l.length) playList(l.map(libItem), 0); return; }
+  if (au.error && !loading) return load(0, false, true, decks[cur].pos || 0);
+  if (au.paused) { graph(); au.play().catch(() => {}); } else { au.pause(); other().el.pause(); clearTimeout(fadeT); curve(decks[cur], true, 0); } }
 const fmt = s => isFinite(s) ? (s >= 3600 ? Math.floor(s/3600) + ':' + String(Math.floor(s/60)%60).padStart(2,'0') : Math.floor(s/60)) + ':' + String(Math.floor(s%60)).padStart(2,'0') : '0:00';
 let seeking = false;
 decks.forEach(d => {
   const el = d.el;
   el.onplay = el.onpause = () => { if (el === au) $('bPlay').innerHTML = ico(au.paused ? 'play' : 'pause'); };
+  el.onerror = () => healDeck(d);
   el.onended = () => { if (el === au) next(true); };
-  el.ontimeupdate = () => { if (el === au) { timeUI(); lyrTick(); tick(d); } };
+  el.ontimeupdate = () => { if (el === au) { if (!loading && !el.error) d.pos = el.currentTime; timeUI(); lyrTick(); tick(d); } };
 });
 const timeUI = () => { if (seeking) return; const p = au.duration ? au.currentTime / au.duration * 1000 : 0; $('seek').value = p; $('seek').style.setProperty('--p', p/10 + '%'); $('tCur').textContent = fmt(au.currentTime); $('tDur').textContent = fmt(au.duration); };
 $('seek').oninput = e => { seeking = true; e.target.style.setProperty('--p', e.target.value/10 + '%'); $('tCur').textContent = fmt(e.target.value/1000*(au.duration||0)); };

@@ -1,6 +1,9 @@
 package com.basa.bashtonal.data
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -29,6 +32,7 @@ import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
 
 const val DESKTOP_UA =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0"
@@ -295,6 +299,21 @@ object Yt {
 
     /** Najbolji audio stream. [prefer] je "m4a" ili "opus". Blokirajuće, keš 3 sata. */
     fun audioFor(t: Track, prefer: String = sourcePref()): AudioPick {
+        // plejer, priprema i skidanje često traže istu pjesmu u isto vrijeme: nek je nađe jedan, ostali sačekaju
+        val lock = locks.getOrPut("${t.key}:$prefer") { ReentrantLock() }
+        lock.lockInterruptibly()
+        try { return findAudio(Library.track(t.key) ?: t, prefer) } finally { lock.unlock() }
+    }
+
+    private val locks = ConcurrentHashMap<String, ReentrantLock>()
+    private val preScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(2))
+
+    /** Nađi linkove prije nego što korisnik dodirne pjesmu (prvi rezultati pretrage), da krene odmah. */
+    fun prefetch(list: List<Track>) = list.filter { it.file.isEmpty() && !it.isSoundCloud }.forEach { t ->
+        preScope.launch { runCatching { audioFor(t) } }
+    }
+
+    private fun findAudio(t: Track, prefer: String): AudioPick {
         val id = ensureYtId(t)
         val key = "$id:$prefer"
         streamCache[key]?.let { if (System.currentTimeMillis() - it.at < 3 * 3600_000L) return it }

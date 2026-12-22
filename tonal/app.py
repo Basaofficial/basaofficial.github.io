@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -34,7 +35,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import prenos
 
 APP_NAME = "Bash Tonal"
-VERSION = "1.4.0"
+VERSION = "1.4.1"
 IS_WIN = os.name == "nt"
 FROZEN = getattr(sys, "frozen", False)
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -209,18 +210,27 @@ def check_cancel(job: dict | None = None):
         raise Cancelled()
 
 
-def run_proc(cmd: list[str], timeout: float) -> subprocess.CompletedProcess:
-    """Kao subprocess.run, ali ga "Prekini" može zaustaviti."""
+def spawn(cmd: list[str], stdin=subprocess.DEVNULL) -> subprocess.Popen:
+    return subprocess.Popen(cmd, stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                            encoding="utf-8", errors="replace", env=sub_env(), creationflags=NO_WINDOW)
+
+
+def run_proc(cmd: list[str], timeout: float, ready: subprocess.Popen | None = None, text: str | None = None) -> subprocess.CompletedProcess:
+    """Kao subprocess.run, ali ga "Prekini" može zaustaviti. ready: već pokrenut proces koji čeka text."""
     job = getattr(_current, "job", None)
-    check_cancel(job)
-    with subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                          encoding="utf-8", errors="replace", env=sub_env(), creationflags=NO_WINDOW) as p:
+    try:
+        check_cancel(job)
+    except Cancelled:
+        if ready:
+            ready.kill()
+        raise
+    with ready or spawn(cmd) as p:
         if job:
             _procs[job["id"]] = p
             if job.get("cancelled"):
                 p.kill()
         try:
-            out, err = p.communicate(timeout=timeout)
+            out, err = p.communicate(text, timeout=timeout)
         except subprocess.TimeoutExpired:
             p.kill()
             raise
@@ -372,6 +382,7 @@ def _install_ytdlp():
     os.remove(z)
     if not os.path.isfile(os.path.join(new, "yt-dlp.exe")):
         raise RuntimeError("yt-dlp zip nema yt-dlp.exe")
+    warm_drop()         # Windows ne da zamijeniti .exe koji radi
     old = YTDLP_DIR + ".old"
     shutil.rmtree(old, ignore_errors=True)
     if os.path.isdir(YTDLP_DIR):
@@ -502,6 +513,48 @@ def ytdlp_base(browser: str | None = None, warnings=False) -> list[str]:
 
 def run_ytdlp(args: list[str], timeout=120) -> str:
     r = run_proc(ytdlp_base() + args, timeout)
+    if r.returncode != 0:
+        raise RuntimeError(clean_err(r.stderr) or "yt-dlp greška")
+    return r.stdout
+
+
+# yt-dlp se na Windowsu pokreće i po sekundu-dvije. Zato jedan uvijek stoji pokrenut i čeka link na ulazu (-a -):
+# kad klikneš pjesmu, taj dio je već gotov. Ako se aplikacija ugasi, ulaz se zatvori i on se ugasi sam.
+_warm: list = [None, None]          # komanda, proces
+_warm_lock = threading.Lock()
+
+
+def warm_start(args: list[str]):
+    try:
+        cmd = ytdlp_base() + args + ["-a", "-"]
+        with _warm_lock:
+            if TOOLS_JOB["running"] or (_warm[0] == cmd and _warm[1].poll() is None):
+                return
+            if _warm[1]:
+                _warm[1].kill()
+            _warm[:] = [cmd, spawn(cmd, subprocess.PIPE)]
+    except Exception as e:
+        log("warm_start", repr(e))
+
+
+def warm_drop():
+    with _warm_lock:
+        p, _warm[:] = _warm[1], [None, None]
+    if p:
+        p.kill()
+        p.wait(5)
+
+
+def run_ytdlp_warm(args: list[str], source: str, timeout: float) -> str:
+    """run_ytdlp za jedan link, preko već pokrenutog procesa ako ga ima."""
+    base = ytdlp_base() + args
+    p = None
+    if source.isascii():
+        with _warm_lock:
+            if _warm[0] == base + ["-a", "-"] and _warm[1].poll() is None:
+                p, _warm[:] = _warm[1], [None, None]
+    threading.Thread(target=warm_start, args=(args,), daemon=True).start()
+    r = run_proc(base, timeout, p, source.splitlines()[0] + "\n") if p else run_proc(base + ["--", source], timeout)
     if r.returncode != 0:
         raise RuntimeError(clean_err(r.stderr) or "yt-dlp greška")
     return r.stdout
@@ -1014,29 +1067,78 @@ def resolve(q: str) -> dict:
 
 
 _info_cache: dict[tuple, tuple[float, dict]] = {}
+_info_err: dict[tuple, tuple[float, str]] = {}
+_locks: dict[tuple, threading.Lock] = {}
+_locks_lock = threading.Lock()
+_fast_off = 0.0
+_fast_bad = 0
 
 
-def audio_info(source: str, fmt: str = "", fresh=False) -> dict:
-    """Direktan link na audio. Isti rezultat koriste i slušanje i skidanje, pa se preslušana pjesma skida odmah."""
-    sel = "bestaudio[ext=m4a]/bestaudio/best" if fmt == "m4a" else "bestaudio/best"
-    key, now = (source, sel), time.time()
-    c = _info_cache.get(key)
-    if c and not fresh and now - c[0] < 2 * 3600:
-        return c[1]
-    args = ["-J", "--no-playlist", "-f", sel]
-    if not fresh:       # preskoči spiskove koji za audio ne trebaju; drugi pokušaj ide bez prečica
-        args += ["--extractor-args", "youtube:skip=hls,dash,translated_subs"]
-    d = json.loads(run_ytdlp(args + ["--", source], timeout=90))
+def key_lock(key) -> threading.Lock:
+    """Isti link se traži samo jednom, i kad ga plejer, priprema i skidanje zatraže u isto vrijeme."""
+    with _locks_lock:
+        return _locks.setdefault(key, threading.Lock())
+
+
+def audio_sel(fmt: str) -> str:
+    return "bestaudio[ext=m4a]/bestaudio/best" if fmt == "m4a" else "bestaudio/best"
+
+
+def info_args(sel: str, mode: str) -> list[str]:
+    """brzo: jedan YouTube klijent, bez skidanja i rješavanja JS plejera. obično: bez spiskova koji za audio ne trebaju. puno: sve."""
+    extra = {"brzo": "youtube:player_client=visionos;skip=hls,dash,translated_subs", "obično": "youtube:skip=hls,dash,translated_subs"}.get(mode)
+    return ["-J", "--no-playlist", "-f", sel] + (["--extractor-args", extra] if extra else [])
+
+
+def fast_ok() -> bool:      # brzi klijent ne radi s prijavom iz preglednika
+    return not SETTINGS.get("cookies_browser") and time.time() > _fast_off
+
+
+def _extract(source: str, sel: str, mode: str) -> dict:
+    d = json.loads(run_ytdlp_warm(info_args(sel, mode), source, 30 if mode == "brzo" else 90))
     if d.get("_type") == "playlist":
         d = next((e for e in d.get("entries") or [] if e), None)
         if not d:
             raise RuntimeError("Nema rezultata na YouTubeu.")
     if d.get("is_live"):
         raise RuntimeError("Prenos uživo se ne može skinuti.")
+    if not d.get("url"):
+        raise RuntimeError("YouTube nije dao audio za ovu pjesmu.")
     keep = ("id", "url", "ext", "protocol", "acodec", "abr", "filesize", "http_headers", "duration", "thumbnail", "webpage_url")
-    info = {k: d.get(k) for k in keep}
-    _info_cache[key] = (now, info)
-    return info
+    return {k: d.get(k) for k in keep}
+
+
+def audio_info(source: str, fmt: str = "", fresh=False) -> dict:
+    """Direktan link na audio. Isti rezultat koriste i slušanje i skidanje, pa se preslušana pjesma skida odmah."""
+    global _fast_off, _fast_bad
+    sel = audio_sel(fmt)
+    key, asked = (source, sel), time.time()
+    with key_lock(key):
+        c, now = _info_cache.get(key), time.time()
+        if c and (c[0] > asked or not fresh and now - c[0] < 2 * 3600):
+            return c[1]
+        e = _info_err.get(key)
+        if e and not fresh and now - e[0] < 4:      # plejer odmah pita ponovo da sazna grešku
+            raise RuntimeError(e[1])
+        modes = ["puno"] if fresh else ["brzo", "obično"] if fast_ok() else ["obično"]
+        for i, mode in enumerate(modes):
+            try:
+                info = _extract(source, sel, mode)
+                if len(modes) > 1:
+                    _fast_bad = _fast_bad + 1 if i else 0
+                    if _fast_bad >= 2:      # brzi put trenutno ne radi, ne gubi vrijeme na njega
+                        _fast_off, _fast_bad = time.time() + 1800, 0
+                break
+            except Cancelled:
+                raise
+            except Exception as x:
+                log("audio_info", mode, source, repr(x))
+                if i == len(modes) - 1:
+                    msg = "YouTube ne odgovara. Provjeri internet." if isinstance(x, subprocess.TimeoutExpired) else str(x)
+                    _info_err[key] = (time.time(), msg)
+                    raise RuntimeError(msg)
+        _info_cache[key] = (time.time(), info)
+        return info
 
 
 _sc_stream: dict[str, tuple[float, str]] = {}
@@ -1045,16 +1147,53 @@ _sc_stream: dict[str, tuple[float, str]] = {}
 def stream_url(source: str, fresh=False) -> tuple[str, dict]:
     """Direktan link i zaglavlja za slušanje bez skidanja."""
     if is_sc(source):
-        c = _sc_stream.get(source)
-        if not c or fresh or time.time() - c[0] > 300:
-            out = run_ytdlp(["-f", "bestaudio[protocol=https]/bestaudio[protocol=http]", "-g", "--no-playlist", "--", source], timeout=60)
-            c = _sc_stream[source] = (time.time(), out.strip().splitlines()[0])
+        asked = time.time()
+        with key_lock((source, "sc")):
+            c = _sc_stream.get(source)
+            if not c or time.time() - c[0] > 300 or fresh and c[0] < asked:
+                out = run_ytdlp(["-f", "bestaudio[protocol=https]/bestaudio[protocol=http]", "-g", "--no-playlist", "--", source], timeout=60)
+                c = _sc_stream[source] = (time.time(), out.strip().splitlines()[0])
         return c[1], {"User-Agent": UA}
     i = audio_info(source, SETTINGS.get("format", ""), fresh)
     return i["url"], dict(i.get("http_headers") or {"User-Agent": UA})
 
 
-# ---------------------------------------------------------------- tekst pjesme (LRCLIB, besplatno i bez ključa)
+# Priprema: link pjesme na koju si stavio miš, prvih rezultata i sljedeće u redu nađe se prije klika.
+_pre: list[str] = []
+_pre_cv = threading.Condition()
+
+
+def prefetch(sources: list[str]):
+    with _pre_cv:
+        for s in sources[:3]:
+            if isinstance(s, str) and re.match(r"https?://|ytsearch1:", s):
+                if s in _pre:
+                    _pre.remove(s)
+                _pre.append(s)
+        del _pre[:-4]           # važne su samo zadnje
+        _pre_cv.notify_all()
+
+
+def prefetch_loop():
+    while True:
+        with _pre_cv:
+            while not _pre:
+                _pre_cv.wait()
+            s = _pre.pop()
+        try:
+            if tools_ready() and not TOOLS_JOB["running"]:
+                stream_url(s)
+        except Exception as e:
+            log("prefetch", s, repr(e))
+
+
+def warm_loop():
+    """Drži jedan yt-dlp spreman (i poslije instalacije, ažuriranja ili promjene postavki)."""
+    while True:
+        if tools_ready():
+            warm_start(info_args(audio_sel(SETTINGS.get("format", "")), "brzo" if fast_ok() else "obično"))
+        time.sleep(5)
+
 
 LRC_API = "https://lrclib.net/api"
 
@@ -1984,8 +2123,9 @@ def quit_app():
     save_queue()
     if SHARE:
         SHARE.stop()
-    for p in list(_procs.values()):
-        p.kill()
+    for p in [*_procs.values(), _warm[1]]:
+        if p:
+            p.kill()
     os._exit(0)     # ne čekaj pretvaranje: nezavršene pjesme se nastave pri sljedećem otvaranju
 
 
@@ -2065,6 +2205,9 @@ def api(method: str, body: dict):
         return {"ok": True}
     if method == "update_ytdlp":
         return {"msg": update_ytdlp()}
+    if method == "prefetch":
+        prefetch(body.get("sources") or [])
+        return {"ok": True}
     if method == "resolve":
         return resolve(body.get("q", ""))
     if method == "fav":
@@ -2234,13 +2377,25 @@ class Handler(BaseHTTPRequestHandler):
             def part(a, b):
                 h = {k: v for k, v in hd.items() if k.lower() not in ("range", "accept-encoding")}
                 return urllib.request.urlopen(urllib.request.Request(url, headers=dict(h, Range=f"bytes={a}-{b}")), timeout=20)
-            try:
-                r = part(pos, pos + chunk - 1)
-            except urllib.error.HTTPError as e:
-                if e.code not in (401, 403, 404, 410):
-                    raise
-                url, hd = stream_url(source, True)      # link je istekao
-                r = part(pos, pos + chunk - 1)
+
+            def open_part(a, b):
+                """Istekao link se obnovi, a kratak prekid veze ponovi."""
+                nonlocal url, hd
+                for n in range(4):
+                    try:
+                        return part(a, b)
+                    except urllib.error.HTTPError as e:
+                        if n == 3 or e.code not in (401, 403, 404, 410, 429, 500, 502, 503):
+                            raise
+                        if e.code < 429 and n < 2:
+                            url, hd = stream_url(source, True)
+                        else:
+                            time.sleep(0.5 * (n + 1))
+                    except OSError:
+                        if n == 3:
+                            raise
+                        time.sleep(0.3 * (n + 1))
+            r = open_part(pos, pos + chunk - 1)
             total = int((r.headers.get("Content-Range") or "/0").rsplit("/", 1)[-1])
             if r.status != 206 or not total:
                 raise RuntimeError("server ne podržava premotavanje")
@@ -2255,17 +2410,28 @@ class Handler(BaseHTTPRequestHandler):
             sent_head = True
             if self.command == "HEAD":
                 return r.close()
+            fails = 0
             while True:
                 with r:
                     while pos <= end:
-                        b = r.read(min(1 << 16, end - pos + 1))
+                        try:
+                            b = r.read(min(1 << 16, end - pos + 1))
+                        except (OSError, http.client.HTTPException):
+                            b = b""             # veza s YouTubeom pukla: nastavi od istog mjesta
                         if not b:
                             break
                         self.wfile.write(b)
                         pos += len(b)
+                        fails = 0
                 if pos > end:
                     return
-                r = part(pos, min(pos + chunk, end + 1) - 1)
+                fails += 1
+                if fails > 4:
+                    raise RuntimeError("veza prekinuta")
+                r = open_part(pos, min(pos + chunk, end + 1) - 1)
+                if not (r.headers.get("Content-Range") or "").endswith(f"/{total}"):
+                    r.close()                   # novi link vodi na drugi fajl: plejer će učitati ispočetka
+                    raise RuntimeError("link se promijenio")
         except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError):
             self.close_connection = True
         except Exception as e:
@@ -2389,6 +2555,8 @@ def main():
     port = start_server(int(os.environ.get("TONAL_PORT", "0")))
     for _ in range(MAX_PARALLEL):
         threading.Thread(target=worker, daemon=True).start()
+    for loop in (warm_loop, prefetch_loop, prefetch_loop):
+        threading.Thread(target=loop, daemon=True).start()
     if QUEUE_OWNER:
         write_json(INSTANCE_FILE, {"port": port, "token": TOKEN})
     # druga kopija (ako prva ne odgovara) ne dira alate ni praćene playliste

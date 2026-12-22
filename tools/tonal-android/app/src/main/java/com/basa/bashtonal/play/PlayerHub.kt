@@ -31,12 +31,27 @@ object PlayerHub {
 
     val currentKey: String? get() = current?.mediaId?.let(Items::trackKey)
 
-    fun connect(ctx: Context) {
-        if (controller != null) return
+    private var app: Context? = null
+    private var owner: Any? = null
+    private var connecting = false
+    /** Klik koji je stigao prije nego što se plejer povezao: izvrši se čim se poveže. */
+    private var pending: ((MediaController) -> Unit)? = null
+
+    fun connect(ctx: Context, by: Any? = null) {
+        app = ctx.applicationContext
+        if (by != null) owner = by
+        controller?.let { if (it.isConnected) return; it.release(); controller = null }
+        if (connecting) return
+        connecting = true
         val token = SessionToken(ctx, ComponentName(ctx, PlaybackService::class.java))
         val f = MediaController.Builder(ctx, token).buildAsync()
         f.addListener({
-            val c = runCatching { f.get() }.getOrNull() ?: return@addListener
+            connecting = false
+            val c = runCatching { f.get() }.getOrNull()
+            if (c == null) {
+                if (pending != null) { pending = null; buffering = false; error = "Plejer se nije pokrenuo. Pokušaj ponovo." }
+                return@addListener
+            }
             controller = c
             c.addListener(object : Player.Listener {
                 override fun onEvents(player: Player, events: Player.Events) =
@@ -49,10 +64,21 @@ object PlayerHub {
                 }
             })
             sync(queueChanged = true)
+            pending?.let { pending = null; it(c) }
         }, MoreExecutors.directExecutor())
     }
 
-    fun release() {
+    private fun ready(block: (MediaController) -> Unit) {
+        val c = controller
+        if (c != null && c.isConnected) { block(c); return }
+        pending = block
+        app?.let { connect(it) }
+    }
+
+    /** Stari ekran se zna ugasiti tek kad je novi već otvoren, pa smije prekinuti samo svoju vezu. */
+    fun release(by: Any) {
+        if (owner !== by) return
+        owner = null
         controller?.release()
         controller = null
     }
@@ -62,6 +88,7 @@ object PlayerHub {
         val c = controller ?: return
         current = c.currentMediaItem
         isPlaying = c.isPlaying
+        if (isPlaying) error = null
         buffering = c.playbackState == Player.STATE_BUFFERING
         shuffle = c.shuffleModeEnabled
         repeat = c.repeatMode
@@ -73,12 +100,20 @@ object PlayerHub {
     fun position(): Long = controller?.currentPosition ?: 0L
 
     fun play(list: List<Track>, start: Int = 0, shuffled: Boolean = false) {
-        val c = controller ?: return
         if (list.isEmpty()) return
         Library.putTemp(list)
         error = null
-        c.shuffleModeEnabled = shuffled
         val startIdx = if (shuffled && start == 0) (list.indices).random() else start
+        val c = controller
+        // ista pjesma se već učitava: još jedan dodir ne smije krenuti ispočetka
+        if (!shuffled && c != null && c.isConnected && c.playWhenReady && c.playbackState == Player.STATE_BUFFERING &&
+            currentKey == list.getOrNull(startIdx)?.key) return
+        buffering = true
+        ready { begin(it, list, startIdx, shuffled) }
+    }
+
+    private fun begin(c: MediaController, list: List<Track>, startIdx: Int, shuffled: Boolean) {
+        c.shuffleModeEnabled = shuffled
         c.setMediaItems(list.map { Items.track(it) }, startIdx, 0L)
         c.prepare()
         c.play()
@@ -91,7 +126,7 @@ object PlayerHub {
         c.addMediaItem(c.currentMediaItemIndex + 1, Items.track(t))
     }
 
-    fun toggle() { controller?.let { if (it.isPlaying) it.pause() else { if (it.playbackState == Player.STATE_IDLE) it.prepare(); if (it.playbackState == Player.STATE_ENDED) it.seekToDefaultPosition(0); it.play() } } }
+    fun toggle() { ready { if (it.isPlaying) it.pause() else { if (it.playbackState == Player.STATE_IDLE) it.prepare(); if (it.playbackState == Player.STATE_ENDED) it.seekToDefaultPosition(0); it.play() } } }
     fun next() { controller?.seekToNextMediaItem() }
     fun prev() { controller?.let { if (it.currentPosition > 4000) it.seekTo(0) else it.seekToPreviousMediaItem() } }
     fun seek(ms: Long) { controller?.seekTo(ms) }

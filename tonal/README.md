@@ -19,6 +19,7 @@ Windows aplikacija za slušanje i skidanje muzike, u stilu Spotifya.
 - **yt-dlp** nađe audio, a pretvaranje u MP3 (320 kbps), M4A, OPUS ili FLAC radi **ffmpeg**, sa omotom i oznakama (naziv, izvođač, album)
 - Svaka playlista se sprema u svoj folder (`Muzika\Bash Tonal\<playlista>`)
 - Ugrađeni plejer: pusti, pauza, sljedeća, nasumično, ponavljanje, jačina, a pjesmu možeš slušati i prije skidanja (stream)
+- Brz start: klik na pjesmu je pusti odmah, a link prvih rezultata, pjesme pod mišem i sljedeće u redu nađe se unaprijed. Istekao link ili pukla veza se obnove sami.
 
 ## Preuzimanje
 

@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        PlayerHub.connect(applicationContext)
+        PlayerHub.connect(applicationContext, this)
         if (!resumed) {
             resumed = true
             // nastavi prekinuto skidanje i dopuni omote za auto
@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        if (isFinishing) PlayerHub.release()
+        if (isFinishing) PlayerHub.release(this)
         super.onDestroy()
     }
 }

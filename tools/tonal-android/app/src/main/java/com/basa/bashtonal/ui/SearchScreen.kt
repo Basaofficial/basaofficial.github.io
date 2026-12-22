@@ -125,6 +125,8 @@ private fun runSearch(scope: CoroutineScope) {
                     S.songs = yt.getOrNull()?.first ?: emptyList()
                     S.ytNext = yt.getOrNull()?.second
                     S.loading = false
+                    Library.putTemp(S.songs.take(2))
+                    Yt.prefetch(S.songs.take(2))
                     try {
                         sc.await()?.let { (list, n) ->
                             S.scSongs = list

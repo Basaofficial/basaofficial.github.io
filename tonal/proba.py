@@ -82,6 +82,27 @@ def skidanje(fmt):
     return j["status"]
 
 
+def slusanje():
+    """Koliko treba do prvog zvuka i radi li link do kraja pjesme, za brzi i obični put."""
+    out = []
+    app.warm_start(app.info_args("bestaudio/best", "brzo"))
+    time.sleep(4)
+    for mode in ("brzo", "obično"):
+        t = time.time()
+        try:
+            i = app._extract("https://www.youtube.com/watch?v=aqz-KE-bpKQ", "bestaudio/best", mode)
+            t1, n = time.time() - t, int(i["filesize"])
+            for a in (0, n // 2, n - 70000):
+                h = dict(i["http_headers"], Range=f"bytes={a}-{a + 65535}")
+                with app.urllib.request.urlopen(app.urllib.request.Request(i["url"], headers=h), timeout=20) as r:
+                    assert r.status == 206 and len(r.read()) == 65536
+            out.append((mode, round(t1, 1), i["acodec"], i["abr"]))
+        except Exception as e:
+            out.append((mode, repr(e)))
+    assert len(out[0]) == 4, out
+    return out
+
+
 def tekst():
     r = app.lyrics("Shape of You (Official Video)", "Ed Sheeran", 234)
     assert len(r["synced"]) > 20
@@ -147,6 +168,7 @@ korak("playliste", playliste)
 korak("prijedlozi", prijedlozi)
 korak("ažuriranje yt-dlp", azuriranje)
 korak("soundcloud", soundcloud)
+korak("slušanje", slusanje)
 korak("tekst pjesme", tekst)
 korak("nova verzija", nova_verzija)
 korak("glasnoća i prenos", prenos_i_glasnoca)
