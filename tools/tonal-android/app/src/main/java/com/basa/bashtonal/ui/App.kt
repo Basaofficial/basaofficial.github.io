@@ -61,6 +61,7 @@ sealed class Screen {
     data object ScLogin : Screen()
     data object Transfer : Screen()
     data object Sound : Screen()
+    data object News : Screen()
     data class Smart(val id: String) : Screen()
     data class Playlist(val id: String) : Screen()
 }
@@ -116,6 +117,7 @@ fun TonalRoot() {
                         Screen.ScLogin -> ScLoginScreen()
                         Screen.Transfer -> TransferScreen()
                         Screen.Sound -> SoundScreen()
+                        Screen.News -> NewsScreen()
                         is Screen.Smart -> SmartScreen(s.id)
                         is Screen.Playlist -> PlaylistScreen(s.id)
                     }
@@ -173,7 +175,7 @@ private fun BottomBar() {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             NavItem(Ic.library, "Biblioteka", Nav.tab == Screen.Library) { Nav.go(Screen.Library) }
             NavItem(Ic.search, "Traži", Nav.tab == Screen.Search) { Nav.go(Screen.Search) }
-            NavItem(Ic.settings, "Postavke", Nav.tab == Screen.Settings, dot = com.basa.bashtonal.data.Updater.available != null) { Nav.go(Screen.Settings) }
+            NavItem(Ic.settings, "Postavke", Nav.tab == Screen.Settings, dot = com.basa.bashtonal.data.Updater.available != null || com.basa.bashtonal.data.News.unread) { Nav.go(Screen.Settings) }
         }
     }
 }

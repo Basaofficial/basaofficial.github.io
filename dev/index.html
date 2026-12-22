@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="bs" data-admin-gate>
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<style>html[data-admin-gate]:not(.is-admin) body{visibility:hidden}</style>
+<script>
+/* odjavljen: prvo prijava, pa nazad ovdje. Ko nije admin, admin-only.js ga vrati na početnu. */
+try { if (!Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k))) location.replace('../racun/?next=' + encodeURIComponent(location.pathname)); } catch (e) {}
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bash Dev · bashlab</title>
+<meta name="description" content="Slanje obavijesti korisnicima Bash aplikacija.">
+<link rel="canonical" href="https://basaofficial.github.io/dev/">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bash Dev">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bash Dev · bashlab">
+<meta property="og:description" content="Slanje obavijesti korisnicima Bash aplikacija.">
+<meta property="og:url" content="https://basaofficial.github.io/dev/">
+<meta property="og:image" content="https://basaofficial.github.io/assets/og.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/apple.css?v=2">
+<link rel="stylesheet" href="dev.css?v=1">
+</head>
+<body>
+<header class="top"><a href="../">← bashlab</a><b>Bash Dev</b><a href="../racun/admin.html">Panel</a></header>
+<main>
+  <div class="intro"><h1>Obavijesti</h1><p>Napiši poruku i pošalji je u aplikaciju. Na telefon stigne za 15-ak minuta, a na računar dok je aplikacija otvorena, za najviše 5 minuta.</p></div>
+  <div id="setup" class="card warn" hidden>
+    <h2>Još jedan korak: baza</h2>
+    <p>Tabela za obavijesti još ne postoji. Kopiraj skriptu, otvori SQL Editor u Supabase projektu, zalijepi je i klikni Run. Radi se samo jednom.</p>
+    <div class="row"><button class="btn sm" id="copySql">Kopiraj skriptu</button><a class="btn sm" id="openSql" target="_blank" rel="noopener">Otvori SQL Editor</a><button class="btn sm" id="recheck">Provjeri ponovo</button></div>
+  </div>
+  <div class="cols">
+    <form class="card" id="f" autocomplete="off">
+      <fieldset><legend>Aplikacija</legend><div class="seg" id="app"></div></fieldset>
+      <fieldset><legend>Uređaji</legend><div class="seg" id="platform"></div></fieldset>
+      <fieldset><legend>Vrsta</legend><div class="seg" id="kind"></div></fieldset>
+      <label>Naslov <span class="cnt" id="cT"></span><input id="title" maxlength="80" required placeholder="Nova verzija je vani"></label>
+      <label>Poruka <span class="cnt" id="cB"></span><textarea id="body" maxlength="600" rows="4" placeholder="Šta je novo ili šta korisnik treba uraditi"></textarea></label>
+      <label>Link (nije obavezan)<input id="url" type="url" maxlength="500" inputmode="url" placeholder="https://"></label>
+      <label>Vidljivo<select id="days"><option value="1">1 dan</option><option value="7">7 dana</option><option value="30" selected>30 dana</option></select></label>
+      <div class="send" id="send"></div>
+    </form>
+    <div class="side">
+      <section><h2>Kako izgleda</h2><div class="noti" id="prev"><img src="icon-192.png" alt=""><div><small id="pA"></small><b id="pT"></b><p id="pB"></p><span id="pU"></span></div></div></section>
+      <section class="card"><h2>Moji uređaji za probu</h2><p>Kod piše u Bash Tonalu, u Postavkama pod Obavijesti.</p><div id="devs"></div>
+        <form class="row" id="addDev"><input id="dCode" maxlength="6" placeholder="Kod" aria-label="Kod uređaja" required pattern="[A-Za-z0-9]{6}"><input id="dName" maxlength="20" placeholder="Naziv, npr. Telefon" aria-label="Naziv uređaja"><button class="btn sm">Dodaj</button></form></section>
+    </div>
+  </div>
+  <section class="hist"><h2>Poslano</h2><div id="list"><p class="mut">Učitavam…</p></div></section>
+</main>
+<script src="../assets/vendor/supabase-js-2.120.0.min.js"></script>
+<script src="../assets/js/supabase-config.js?v=1"></script>
+<script src="../assets/js/auth.js?v=3"></script>
+<script src="dev.js?v=1"></script>
+<script src="/assets/js/bash-chat.js?v=3" defer></script>
+<script src="/assets/js/admin-only.js?v=1" defer></script>
+</body>
+</html>

@@ -32,10 +32,11 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import obavijesti
 import prenos
 
 APP_NAME = "Bash Tonal"
-VERSION = "1.4.1"
+VERSION = "1.5.0"
 IS_WIN = os.name == "nt"
 FROZEN = getattr(sys, "frozen", False)
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -50,6 +51,7 @@ SETTINGS_FILE = os.path.join(DATA_DIR, "settings.json")
 QUEUE_FILE = os.path.join(DATA_DIR, "queue.json")
 STATS_FILE = os.path.join(DATA_DIR, "stats.json")
 FOLLOW_FILE = os.path.join(DATA_DIR, "follow.json")
+NEWS_FILE = os.path.join(DATA_DIR, "news.json")
 LYRICS_DIR = os.path.join(DATA_DIR, "lyrics")
 LOG_FILE = os.path.join(DATA_DIR, "tonal.log")
 os.makedirs(BIN_DIR, exist_ok=True)
@@ -97,6 +99,7 @@ DEFAULTS = {
     "cookies_browser": "",    # "" | chrome | edge | firefox | brave | opera
     "sc_browser": "",         # preglednik u kojem je korisnik prijavljen na SoundCloud
     "auto_update": True,      # sam ažuriraj yt-dlp
+    "notify": True,           # obavijesti od autora
     "volume": 0.8,
     "normalize": True,        # ista glasnoća svih pjesama
     "crossfade": 3,           # sekundi pretapanja, 0 = bez
@@ -2119,6 +2122,57 @@ def install_app_update():
         u.update(running=False, error=str(e))
 
 
+# ---------------------------------------------------------------- obavijesti od autora
+
+NEWS = read_json(NEWS_FILE, {})
+_news_lock = threading.Lock()
+_news_go = threading.Event()
+
+
+def news_state() -> dict:
+    with _news_lock:
+        if not NEWS.get("code"):
+            NEWS["code"] = obavijesti.new_code()
+            write_json(NEWS_FILE, NEWS)
+        rows = NEWS.get("list", []) if SETTINGS.get("notify") else []
+        return {"code": NEWS["code"], "list": rows, "unread": sum(m["id"] > NEWS.get("read", 0) for m in rows)}
+
+
+def news_read():
+    with _news_lock:
+        NEWS["read"] = max([NEWS.get("read", 0)] + [m["id"] for m in NEWS.get("list", [])])
+        write_json(NEWS_FILE, NEWS)
+
+
+def news_check():
+    rows = obavijesti.fetch(news_state()["code"])
+    with _news_lock:
+        fresh = obavijesti.merge(NEWS, rows, time.time())
+        write_json(NEWS_FILE, NEWS)
+    if any(m["kind"] == "update" for m in fresh):
+        try:
+            check_app_update()
+        except Exception as e:
+            log("check_app_update", repr(e))
+    for m in fresh[-3:]:
+        try:
+            if IS_WIN:
+                obavijesti.toast(m)
+        except Exception as e:      # ostaje u aplikaciji pod Obavijesti
+            log("toast", repr(e))
+
+
+def news_loop():
+    while True:
+        if SETTINGS.get("notify"):
+            try:
+                news_check()
+            except Exception as e:
+                log("news_check", repr(e))
+        _news_go.wait(300)
+        _news_go.clear()
+
+
 def quit_app():
     save_queue()
     if SHARE:
@@ -2199,12 +2253,21 @@ def api(method: str, body: dict):
     if method == "jobs":
         with _jobs_lock:
             return {"jobs": [dict(j) for j in JOBS], "tools_job": TOOLS_JOB, "tools": tools_status(), "app_update": APP_UPDATE,
-                    "windows": IS_WIN, "music_missing": music_missing()}
+                    "windows": IS_WIN, "music_missing": music_missing(), "news": news_state()}
     if method == "install_tools":
         threading.Thread(target=install_tools, daemon=True).start()
         return {"ok": True}
     if method == "update_ytdlp":
         return {"msg": update_ytdlp()}
+    if method == "news_read":
+        news_read()
+        return news_state()
+    if method == "news_open":
+        url = next((m["url"] for m in news_state()["list"] if m["id"] == int(body["id"])), "")
+        if url:
+            import webbrowser
+            webbrowser.open(url)
+        return {"ok": bool(url)}
     if method == "prefetch":
         prefetch(body.get("sources") or [])
         return {"ok": True}
@@ -2301,6 +2364,8 @@ def api(method: str, body: dict):
             _sc_info.clear()
         SETTINGS.update(new)
         save_settings()
+        if new.get("notify"):
+            _news_go.set()
         with _job_cv:
             _job_cv.notify_all()
         return {"settings": SETTINGS}
@@ -2560,7 +2625,7 @@ def main():
     if QUEUE_OWNER:
         write_json(INSTANCE_FILE, {"port": port, "token": TOKEN})
     # druga kopija (ako prva ne odgovara) ne dira alate ni praćene playliste
-    for loop in (auto_loop, follow_loop, loudness_loop, app_update_loop) if QUEUE_OWNER else (app_update_loop,):
+    for loop in (auto_loop, follow_loop, loudness_loop, app_update_loop, news_loop) if QUEUE_OWNER else (app_update_loop,):
         threading.Thread(target=loop, daemon=True).start()
     url = f"http://127.0.0.1:{port}/?t={TOKEN}"
     if "--browser" not in sys.argv:

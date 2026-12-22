@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         PlayerHub.connect(applicationContext, this)
+        com.basa.bashtonal.data.News.onAppOpen(applicationContext)
         if (!resumed) {
             resumed = true
             // nastavi prekinuto skidanje i dopuni omote za auto
@@ -66,6 +67,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleShare(i: Intent?) {
+        if (i?.action == "news") {      // dodir na obavijest od autora
+            i.action = null
+            Nav.playerOpen = false
+            Nav.go(Screen.Settings)
+            Nav.push(Screen.News)
+            return
+        }
         val u = i?.data
         if (i?.action == Intent.ACTION_VIEW && u?.scheme == "bashtonal") {
             i.data = null       // da se ne otvori ponovo kad se ekran okrene

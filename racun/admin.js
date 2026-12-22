@@ -371,7 +371,8 @@
     side.replaceChildren(
       h('div', { class: 'pme' }, h('b', {}, B.name(me)), roleChip(me.role)),
       ...TABS.map(t => h('button', { type: 'button', class: 'pnav' + (tab === t.id ? ' on' : ''), onclick: () => { if (t.id !== 'activity') filterUser = null; go(t.id); } },
-        h('span', { class: 'pi', 'aria-hidden': 'true' }, t.icon), t.label)));
+        h('span', { class: 'pi', 'aria-hidden': 'true' }, t.icon), t.label)),
+      ...(me.role === 'admin' ? [h('a', { class: 'pnav', href: '../dev/', style: 'text-decoration:none' }, h('span', { class: 'pi', 'aria-hidden': 'true' }, '🔔'), 'Bash Dev')] : []));
   }
   function render() {
     renderSide();

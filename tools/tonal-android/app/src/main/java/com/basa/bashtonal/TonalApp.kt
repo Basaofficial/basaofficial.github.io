@@ -14,6 +14,7 @@ class TonalApp : Application() {
         Library.init(this)
         com.basa.bashtonal.data.Stats.init(this)
         Yt.init()
+        com.basa.bashtonal.data.News.init(this)
         Library.verifyFiles(this)
     }
 }

@@ -83,6 +83,27 @@ fun SettingsScreen() {
             }
         }
 
+        Group("Obavijesti") {
+            val news = com.basa.bashtonal.data.News
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Poruke od autora", color = Color.White, fontSize = 15.sp)
+                    Text("Nove verzije i važne informacije", color = C.dim, fontSize = 12.sp)
+                }
+                Switch(
+                    checked = news.enabled, onCheckedChange = { news.setEnabled(ctx, it) },
+                    colors = SwitchDefaults.colors(checkedTrackColor = C.mint, checkedThumbColor = Color.White)
+                )
+            }
+            Row(Modifier.fillMaxWidth().tap { Nav.push(Screen.News) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Sve obavijesti", color = Color.White, fontSize = 15.sp)
+                    Text("Kod uređaja: ${news.code}", color = C.dim, fontSize = 12.sp)
+                }
+                if (news.unread) Box(Modifier.size(8.dp).clip(CircleShape).background(C.pink))
+            }
+        }
+
         Group("Format skidanja") {
             Choice("MP3 · 320 kbps", "Radi svugdje: auto, zvučnik, USB. S omotom i nazivom", format == "mp3") { Settings.setFormat("mp3") }
             Choice("M4A (AAC)", "Bez pretvaranja, najbrže skidanje", format == "m4a") { Settings.setFormat("m4a") }

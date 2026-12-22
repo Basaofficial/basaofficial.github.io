@@ -103,6 +103,16 @@ def slusanje():
     return out
 
 
+def obavijest():
+    m = {"title": "Proba <1> & \"2\"", "body": "Čćžšđ 🎵\nnovi red", "url": "https://basaofficial.github.io/?a=1&b=2"}
+    app.obavijesti.toast(m)
+    try:
+        return "tabela radi", len(app.obavijesti.fetch("ABC234"))
+    except app.urllib.error.HTTPError as e:
+        assert e.code == 404, e          # tabela još nije napravljena
+        return "tabele još nema", e.code
+
+
 def tekst():
     r = app.lyrics("Shape of You (Official Video)", "Ed Sheeran", 234)
     assert len(r["synced"]) > 20
@@ -170,6 +180,7 @@ korak("ažuriranje yt-dlp", azuriranje)
 korak("soundcloud", soundcloud)
 korak("slušanje", slusanje)
 korak("tekst pjesme", tekst)
+korak("obavijest", obavijest)
 korak("nova verzija", nova_verzija)
 korak("glasnoća i prenos", prenos_i_glasnoca)
 korak("skriveni indeks", skriveni_indeks)

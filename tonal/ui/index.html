@@ -223,6 +223,7 @@ input[type=range]:hover::-webkit-slider-thumb{opacity:1}
       <button data-v="search" class="on"><svg><use href="#i-search"/></svg><span>Traži i skini</span></button>
       <button data-v="lib"><svg><use href="#i-lib"/></svg><span>Biblioteka</span></button>
       <button data-v="jobs"><svg><use href="#i-dl"/></svg><span>Preuzimanja</span><em class="badge" id="jobBadge" hidden></em></button>
+      <button data-v="news"><svg><use href="#i-bell"/></svg><span>Obavijesti</span><em class="badge" id="newsBadge" hidden></em></button>
       <button data-v="set"><svg><use href="#i-set"/></svg><span>Postavke</span></button>
     </nav>
     <div class="sec">Playliste</div>
@@ -268,6 +269,9 @@ input[type=range]:hover::-webkit-slider-thumb{opacity:1}
       <div id="jobList" style="margin-top:16px"></div>
     </section>
 
+    <!-- OBAVIJESTI -->
+    <section class="view" id="v-news"><h1>Obavijesti</h1><div class="sub" id="newsSub"></div><div id="newsList" style="margin-top:12px"></div></section>
+
     <!-- TEKST -->
     <section class="view" id="v-lyr"><h1 id="lyrT"></h1><div class="sub" id="lyrA"></div><div class="lyr" id="lyr"></div></section>
 
@@ -293,6 +297,8 @@ input[type=range]:hover::-webkit-slider-thumb{opacity:1}
           <div class="ctl"><select id="sSc"><option value="">Isključeno</option><option value="firefox">Firefox</option><option value="chrome">Chrome</option><option value="edge">Edge</option><option value="brave">Brave</option><option value="opera">Opera</option></select></div></div>
         <div class="setrow"><div><b>Automatsko ažuriranje</b><p>yt-dlp se sam ažurira kad izađe nova verzija, čim se završe preuzimanja.</p></div>
           <div class="ctl"><select id="sAuto"><option value="1">Uključeno</option><option value="">Isključeno</option></select></div></div>
+        <div class="setrow"><div><b>Obavijesti</b><p>Nove verzije i važne poruke od autora. Kod služi samo za probne poruke.</p></div>
+          <div class="ctl"><select id="sNot"><option value="1">Uključeno</option><option value="">Isključeno</option></select><span class="sub">Kod uređaja: <b id="newsCode" style="user-select:text"></b></span></div></div>
         <div class="setrow"><div><b>Alati</b><p>yt-dlp skida, ffmpeg pretvara u MP3, deno treba yt-dlp-u za YouTube.</p></div>
           <div class="ctl" id="toolsCtl"></div></div>
       </div>
@@ -347,6 +353,7 @@ function show(v) {
   document.querySelectorAll('.pl').forEach(b => b.classList.toggle('on', v === 'lib' && b.dataset.pl === String(libFilter)));
   $('main').scrollTop = 0;
   if (v === 'lib') loadLib();
+  if (v === 'news' && NEWS.unread) api('news_read').then(renderNews).catch(() => {});
   if (v !== 'lyr') $('bLyr').classList.remove('on');
 }
 document.querySelectorAll('.nav button').forEach(b => b.onclick = () => { if (b.dataset.v==='lib') libFilter=null; show(b.dataset.v); });
@@ -355,7 +362,7 @@ document.querySelectorAll('.nav button').forEach(b => b.onclick = () => { if (b.
 async function loadState() {
   S = await api('state');
   const s = S.settings;
-  $('sDir').value = s.music_dir; $('sFmt').value = s.format; $('sQ').value = s.quality; $('sPar').value = s.parallel; $('sCk').value = s.cookies_browser; $('sSc').value = s.sc_browser; $('sAuto').value = s.auto_update ? '1' : '';
+  $('sDir').value = s.music_dir; $('sFmt').value = s.format; $('sQ').value = s.quality; $('sPar').value = s.parallel; $('sCk').value = s.cookies_browser; $('sSc').value = s.sc_browser; $('sAuto').value = s.auto_update ? '1' : ''; $('sNot').value = s.notify ? '1' : '';
   $('sQ').style.display = s.format === 'mp3' ? '' : 'none';
   $('vol').value = Math.round((s.volume ?? .8) * 100); setVol(); volUI(); applyEq();
   $('verTxt').textContent = 'Verzija ' + S.version;
@@ -388,7 +395,7 @@ $('sFmt').onchange = e => { setS({format:e.target.value}); $('sQ').style.display
 $('sQ').onchange = e => setS({quality:e.target.value});
 $('sPar').onchange = e => setS({parallel:+e.target.value});
 $('sCk').onchange = e => setS({cookies_browser:e.target.value});
-$('sAuto').onchange = e => setS({auto_update:!!e.target.value});
+$('sAuto').onchange = e => setS({auto_update:!!e.target.value}); $('sNot').onchange = e => setS({notify:!!e.target.value});
 $('sSc').onchange = e => setS({sc_browser:e.target.value});
 $('saveDir').onclick = async () => { if (await setS({music_dir:$('sDir').value.trim()})) { toast('Folder spremljen'); refreshPl(); } };
 $('pickDir').onclick = async () => { try { const r = await api('pick_folder'); S.settings=r.settings; $('sDir').value = r.settings.music_dir; refreshPl(); } catch(e) { toast(e.message,1); } };
@@ -696,6 +703,21 @@ function drawShare(r, name, files) {
   tick();
 }
 
+/* ---------- obavijesti od autora ---------- */
+let NEWS = {list:[], unread:0}, newsKey = '';
+function renderNews(n) {
+  NEWS = n; if (n.unread && $('v-news').classList.contains('on')) { n.unread = 0; api('news_read').catch(() => {}); }
+  const b = $('newsBadge'); b.hidden = !n.unread; b.textContent = n.unread; $('newsCode').textContent = n.code;
+  const on = !!S.settings.notify, key = on + JSON.stringify(n.list); if (key === newsKey) return; newsKey = key;
+  $('newsSub').textContent = !on ? 'Obavijesti su isključene. Uključi ih u Postavkama.' : n.list.length ? '' : 'Nema obavijesti.';
+  $('newsList').innerHTML = n.list.map(m => `<div class="setrow" style="grid-template-columns:1fr auto"><div><b>${m.kind === 'warn' ? '<span style="color:var(--hot)">Važno: </span>' : ''}${esc(m.title)}</b><p style="font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.body)}</p><p>${new Date(m.at * 1000).toLocaleString('bs-BA', {day:'numeric', month:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit'})}</p></div>
+    <div class="ctl">${m.url ? `<button class="btn o sm" data-o="${m.id}">Otvori</button>` : m.kind === 'update' ? '<button class="btn o sm" data-up>Ažuriraj</button>' : ''}</div></div>`).join('');
+  $('newsList').querySelectorAll('[data-o]').forEach(x => x.onclick = () => api('news_open', {id:+x.dataset.o}).catch(e => toast(e.message, 1)));
+  $('newsList').querySelectorAll('[data-up]').forEach(x => x.onclick = async () => {
+    try { const r = await api('app_check'); renderUpd(r.app_update); if (!r.new) return toast('Imaš najnoviju verziju'); await api('app_update'); pollJobs(); } catch(e) { toast('Ne mogu ažurirati. Provjeri internet.', 1); }
+  });
+}
+
 /* ---------- nova verzija ---------- */
 function renderUpd(u) {
   const b = $('updBox'); b.hidden = !u || !u.version; if (b.hidden) return;
@@ -787,7 +809,7 @@ async function pollJobs() {
   clearTimeout(pollT);
   try {
     const r = await api('jobs');
-    JOBS = r.jobs; jobMap = new Map(JOBS.map(j => [j.source, j])); renderJobs(); renderUpd(r.app_update); updating = r.app_update.running; S.windows = r.windows; renderDisk(r.music_missing, S.music_dir);
+    JOBS = r.jobs; jobMap = new Map(JOBS.map(j => [j.source, j])); renderJobs(); renderUpd(r.app_update); renderNews(r.news); updating = r.app_update.running; S.windows = r.windows; renderDisk(r.music_missing, S.music_dir);
     if (JSON.stringify(r.tools)!==JSON.stringify(S.tools) || r.tools_job.running || S.tools_job.running !== r.tools_job.running) renderTools(r.tools, r.tools_job);
     const done = JOBS.filter(j => j.status==='gotovo').length;
     if (done !== lastDone) { lastDone = done; loadLib(); }
