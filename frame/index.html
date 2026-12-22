@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bash Frame — slike s mobitela na TV-u | bashlab</title>
+<meta name="description" content="Bash Frame pretvara TV u okvir za slike iz galerije mobitela, preko Wi-Fi-ja ili DeX-a. Slike ostaju na mobitelu. Besplatan Android APK.">
+<link rel="canonical" href="https://basaofficial.github.io/frame/">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bash Frame · bashlab">
+<meta property="og:description" content="Slike iz galerije mobitela na TV-u, preko Wi-Fi-ja ili DeX-a. Android APK.">
+<meta property="og:url" content="https://basaofficial.github.io/frame/">
+<meta property="og:image" content="https://basaofficial.github.io/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%237c8cff'/%3E%3Cg fill='none' stroke='white' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='6' width='15' height='10' rx='2'/%3E%3Cpath d='M7 13.5l3-3.3 2.4 2.4 1.6-1.6 3 2.5M9.5 18.7h5'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="../assets/icons/apple-180.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+:root{--a:#7c8cff;--b:#ffb84d;--c:#a25cff;--t:#f5f5f7;--t2:#a1a1a6;--gl:rgba(255,255,255,.07);--gb:rgba(255,255,255,.16)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:#000;color:var(--t);font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100svh;overflow-x:hidden;position:relative}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.bg i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:fl 18s ease-in-out infinite alternate}
+.bg i:nth-child(1){width:60vmax;height:60vmax;left:-20vmax;top:-25vmax;background:var(--a)}
+.bg i:nth-child(2){width:45vmax;height:45vmax;right:-20vmax;top:30vh;background:var(--c);opacity:.3;animation-duration:24s}
+.bg i:nth-child(3){width:55vmax;height:55vmax;left:5vw;bottom:-35vmax;background:var(--b);opacity:.35;animation-duration:21s}
+@keyframes fl{to{transform:translate(8vw,6vh) scale(1.1)}}
+main{max-width:980px;margin:0 auto;padding:max(1.25rem,env(safe-area-inset-top)) 1.25rem 4rem}
+.top{display:flex;justify-content:space-between;align-items:center}
+.back{color:var(--t2);text-decoration:none;font-size:.95rem;font-weight:500;padding:.5rem .9rem;border-radius:99px;background:var(--gl);border:1px solid var(--gb);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.glass{background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:1px solid var(--gb);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border-radius:1.6rem}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:2.5rem;align-items:center;padding:3.5rem 0 2rem}
+.ic{width:84px;height:84px;border-radius:22px;background:linear-gradient(135deg,var(--a),#3a3f9e 55%,var(--b));display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.ic svg{width:48px;height:48px}
+.ey{margin-top:1.4rem;color:var(--t2);font-weight:600;font-size:1.05rem}
+h1{font-size:clamp(3rem,2rem + 6vw,5.5rem);font-weight:800;letter-spacing:-.05em;line-height:.95;margin-top:.3rem}
+h1 span{background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:clamp(1.1rem,1rem + .5vw,1.35rem);color:var(--t2);line-height:1.5;margin-top:1rem;max-width:32rem}
+.cta{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.8rem;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:.55rem;font-weight:600;font-size:1.05rem;padding:.95rem 1.6rem;border-radius:99px;text-decoration:none;color:var(--t);border:1px solid var(--gb);background:var(--gl);transition:transform .15s}
+.btn:active{transform:scale(.96)}
+.btn.pri{background:#f5f5f7;color:#000;border-color:#f5f5f7}
+.btn svg{width:20px;height:20px}
+.meta{color:var(--t2);font-size:.9rem;margin-top:.9rem}
+.tvw{justify-self:center;width:100%;max-width:460px}
+.tv{aspect-ratio:16/9;border-radius:1rem;padding:7px;background:#0d0d12;border:1px solid var(--gb)}
+.scr{position:relative;width:100%;height:100%;border-radius:.6rem;overflow:hidden;background:#07070d}
+.scr svg{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.1s}
+.scr svg.on{opacity:1}
+.tm{position:absolute;left:6%;bottom:8%;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.tm b{display:block;font-size:2.3rem;font-weight:300;line-height:1;font-variant-numeric:tabular-nums}
+.tm span{font-size:.82rem}
+.foot{width:34%;height:8px;margin:0 auto;border-radius:0 0 8px 8px;background:#1a1a22}
+.cap{text-align:center;color:var(--t2);font-size:.85rem;margin-top:1rem}
+h2{font-size:clamp(2rem,1.5rem + 2.5vw,3.2rem);font-weight:800;letter-spacing:-.04em;line-height:1.05;margin:4rem 0 1.4rem}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.f{padding:1.4rem}
+.f .e{font-size:1.6rem}
+.f h3{font-size:1.1rem;font-weight:700;margin-top:.7rem;letter-spacing:-.01em}
+.f p{color:var(--t2);font-size:.95rem;line-height:1.5;margin-top:.35rem}
+.steps{display:grid;gap:.8rem;counter-reset:s}
+.step{display:flex;gap:1rem;align-items:flex-start;padding:1.1rem 1.3rem}
+.step::before{counter-increment:s;content:counter(s);flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:linear-gradient(135deg,var(--a),var(--b))}
+.step p{color:var(--t2);line-height:1.5}.step strong{color:var(--t)}
+.priv{margin-top:2.5rem;padding:1.4rem 1.5rem;color:var(--t2);line-height:1.55}
+.priv strong{color:var(--t)}
+footer{text-align:center;margin-top:3rem;color:var(--t2);font-size:.9rem}
+footer a{color:var(--t);text-decoration:none}
+@media (max-width:760px){.hero{grid-template-columns:1fr;padding-top:2rem}.feats{grid-template-columns:1fr 1fr}.tvw{margin-top:1rem}}
+@media (max-width:460px){.feats{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.bg i{animation:none}.scr svg{transition:none}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+<main>
+  <div class="top">
+    <a class="back" href="../">← bashlab</a>
+  </div>
+
+  <section class="hero">
+    <div>
+      <div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M5.5 14l4-4.5 3 3 2-2 4 3.5"/><circle cx="16" cy="7.8" r="1"/><path d="M8.5 20.5h7"/></svg></div>
+      <div class="ey">Aplikacija za Android i Android TV</div>
+      <h1>Bash <span>Frame</span></h1>
+      <p class="lead">Tvoje slike na velikom ekranu, a ostaju na mobitelu. TV ih uzima preko kućnog Wi-Fi-ja i ne sprema ih kod sebe.</p>
+      <div class="cta">
+        <a class="btn pri" id="dl" href="https://github.com/Basaofficial/bashframe/releases/latest/download/BashFrame.apk" data-dl="BashFrame.apk" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Preuzmi APK</a>
+        <a class="btn" href="#kako">Kako instalirati</a>
+      </div>
+      <div class="meta" id="meta">Besplatno · Android 5+ · isti APK za mobitel i TV</div>
+    </div>
+
+    <div class="tvw" role="img" aria-label="Ilustracija: TV prikazuje slike sa satom i datumom">
+      <div class="tv"><div class="scr" id="scr">
+        <svg class="on" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f77"/><stop offset=".6" stop-color="#e0789a"/><stop offset="1" stop-color="#ffc27a"/></linearGradient></defs><rect width="320" height="180" fill="url(#g1)"/><circle cx="222" cy="98" r="17" fill="#ffe9b8"/><path d="M0 128l58-46 40 30 52-54 62 60 36-24 72 42v44H0z" fill="#4a3f7d"/><path d="M0 150l70-28 66 22 74-26 110 32v30H0z" fill="#241f4a"/></svg>
+        <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4aa8e0"/><stop offset="1" stop-color="#d6f1f7"/></linearGradient></defs><rect width="320" height="180" fill="url(#g2)"/><circle cx="256" cy="38" r="15" fill="#fff3b0"/><rect y="98" width="320" height="50" fill="#1c7fa8"/><path d="M0 142q80-16 160 0t160-4v42H0z" fill="#e9cf98"/><path d="M150 96V52l34 40zM146 96V62l-22 30z" fill="#fff"/><path d="M118 99h70l-12 13h-46z" fill="#c2553e"/></svg>
+        <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"><rect width="320" height="180" fill="#0c1533"/><g fill="#fff"><circle cx="40" cy="30" r="1.2"/><circle cx="92" cy="52" r="1"/><circle cx="150" cy="24" r="1.4"/><circle cx="210" cy="46" r="1"/><circle cx="288" cy="62" r="1.3"/></g><circle cx="262" cy="34" r="13" fill="#f3f0d8"/><path d="M0 134q90-32 180-6t140-8v60H0z" fill="#dfe7f7"/><path d="M178 128V96l30-22 30 22v32z" fill="#5b3a2e"/><path d="M170 98l38-29 38 29-6 5-32-24-32 24z" fill="#fff"/><path d="M188 102h12v12h-12zM214 102h12v12h-12z" fill="#ffd166"/><path d="M96 136l20-44 20 44z" fill="#1f5b46"/><path d="M60 142l15-34 15 34z" fill="#2b7257"/></svg>
+        <div class="tm"><b id="tt">12:00</b><span id="td"></span></div>
+      </div></div>
+      <div class="foot"></div>
+      <div class="cap">Ilustracija prikaza na TV-u</div>
+    </div>
+  </section>
+
+  <h2>TV kao okvir za slike</h2>
+  <div class="feats">
+    <div class="glass f"><div class="e">🖼</div><h3>Slike iz galerije</h3><p>Označiš albume, a TV ih vrti jednu za drugom. Nova slika iz tog albuma pojavi se sama.</p></div>
+    <div class="glass f"><div class="e">✨</div><h3>Original bez smanjivanja</h3><p>Mobitel šalje originalni fajl, a TV ga prikaže u rezoluciji svog ekrana.</p></div>
+    <div class="glass f"><div class="e">💾</div><h3>Ne puni TV</h3><p>Slike su samo u radnoj memoriji dok ih gledaš. Na TV se ne spremaju.</p></div>
+    <div class="glass f"><div class="e">🖥</div><h3>Radi i preko DeX-a</h3><p>Spoji DeX na TV i pokreni prikaz. Na TV tada ne instaliraš ništa.</p></div>
+    <div class="glass f"><div class="e">🎵</div><h3>Sat, datum i muzika</h3><p>Izaberi svoje MP3 pjesme s mobitela i ostavi TV kao okvir u sobi.</p></div>
+    <div class="glass f"><div class="e">🎮</div><h3>Daljinski upravljač</h3><p>Lijevo i desno mijenja sliku, OK je pauza, a dolje otvara meni.</p></div>
+  </div>
+
+  <h2 id="kako">Kako instalirati</h2>
+  <div class="steps">
+    <div class="glass step"><p><strong>Preuzmi APK</strong> dugmetom gore i instaliraj ga na mobitel.</p></div>
+    <div class="glass step"><p><strong>Dozvoli pristup slikama</strong>, označi albume i uključi „Dijeli na TV preko Wi-Fi-ja”.</p></div>
+    <div class="glass step"><p><strong>Na TV-u</strong> instaliraj isti APK. Najlakše je aplikacijom Downloader ili Send Files to TV iz Play Store-a.</p></div>
+    <div class="glass step"><p><strong>Otvori Bash Frame na TV-u</strong>, provjeri da je kod isti na oba ekrana i klikni Dozvoli na mobitelu.</p></div>
+  </div>
+
+  <div class="glass priv"><strong>Privatnost:</strong> TV vidi samo albume koje označiš i tek kad ga odobriš na mobitelu. Slike idu šifrovano kroz tvoju kućnu mrežu, bez interneta, naloga i reklama. Mobitel i TV moraju biti na istoj mreži.</div>
+
+  <footer><a href="../">← bashlab</a> · basaofficial dev</footer>
+</main>
+
+<script>
+(function(){
+  var $ = function(i){ return document.getElementById(i); };
+  var two = function(n){ return String(n).padStart(2,'0'); };
+  var DANI = ['nedjelja','ponedjeljak','utorak','srijeda','četvrtak','petak','subota'];
+  var MJ = ['januar','februar','mart','april','maj','juni','juli','august','septembar','oktobar','novembar','decembar'];
+  function tick(){ var n = new Date(); $('tt').textContent = two(n.getHours()) + ':' + two(n.getMinutes()); $('td').textContent = DANI[n.getDay()] + ', ' + n.getDate() + '. ' + MJ[n.getMonth()]; }
+  tick(); setInterval(tick, 5000);
+  var sl = $('scr').querySelectorAll('svg'), i = 0;
+  setInterval(function(){ sl[i].classList.remove('on'); i = (i + 1) % sl.length; sl[i].classList.add('on'); }, 5000);
+  fetch('https://api.github.com/repos/Basaofficial/bashframe/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+    .then(function(r){ if (!r.ok) throw 0; return r.json(); })
+    .then(function(rel){ if (rel.tag_name) $('meta').textContent = 'Besplatno · Android 5+ · isti APK za mobitel i TV · verzija ' + String(rel.tag_name).replace(/^v/, ''); })
+    .catch(function(){});
+})();
+</script>
+<script src="/assets/js/dl-toast.js?v=1"></script>
+<script src="/assets/js/bash-chat.js?v=3" defer></script>
+</body>
+</html>

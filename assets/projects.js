@@ -2,6 +2,31 @@
    group: "games" | "apps"   cat: games | health | social | prod | tools   c: boje ikone */
 window.PROJECTS = [
 {
+  id: "frame", name: "Bash Frame", tags: ["apk"], status: "live", isNew: true,
+  group: "apps", cat: "tools", icon: "frame", c: ["#7c8cff", "#ffb84d"],
+  apk: "https://github.com/Basaofficial/bashframe/releases/latest", page: "frame/", code: "https://github.com/Basaofficial/bashframe",
+  gh: { repo: "Basaofficial/bashframe", release: true, asset: "BashFrame.apk" },
+  shots: [],
+  platform: "Android 5+ · Android TV",
+  t: {
+    bs: { sub: "Slike s mobitela na TV-u",
+          short: "Pretvara TV u okvir za slike iz tvoje galerije, a slike ostaju na mobitelu.",
+          long: "Označiš albume na mobitelu, a TV ih vrti jednu za drugom sa satom, datumom i tvojom muzikom. Slike stižu u originalu preko kućnog Wi-Fi-ja i ne zauzimaju prostor na TV-u.",
+          more: "Isti APK ide na mobitel i na TV. Prvi put uporediš kod na oba ekrana i odobriš TV, a poslije se sami nađu. Ako imaš Samsung DeX, prikaz možeš pokrenuti i bez instalacije na TV-u. Mobitel i TV moraju biti na istoj mreži.",
+          feats: ["Slideshow iz izabranih albuma", "Originalne slike, bez smanjivanja", "Ne sprema slike na TV", "Radi preko Wi-Fi-ja i DeX-a", "Sat, datum i MP3 muzika", "Šifrovan prenos i odobravanje TV-a"] },
+    de: { sub: "Handyfotos auf dem Fernseher",
+          short: "Macht den Fernseher zum Bilderrahmen für deine Galerie, die Fotos bleiben auf dem Handy.",
+          long: "Du wählst Alben auf dem Handy, und der Fernseher zeigt sie nacheinander mit Uhr, Datum und deiner Musik. Die Fotos kommen im Original über das heimische WLAN und belegen keinen Speicher auf dem Fernseher.",
+          more: "Dieselbe APK läuft auf Handy und Fernseher. Beim ersten Mal vergleichst du den Code auf beiden Bildschirmen und erlaubst den Fernseher, danach finden sie sich von selbst. Mit Samsung DeX geht es auch ohne Installation auf dem Fernseher. Handy und Fernseher müssen im selben Netzwerk sein.",
+          feats: ["Diashow aus ausgewählten Alben", "Originalfotos ohne Verkleinerung", "Speichert keine Fotos auf dem Fernseher", "Funktioniert über WLAN und DeX", "Uhr, Datum und MP3-Musik", "Verschlüsselte Übertragung mit Freigabe"] },
+    en: { sub: "Phone photos on your TV",
+          short: "Turns your TV into a photo frame for your gallery while the photos stay on your phone.",
+          long: "Pick albums on your phone and the TV plays them one after another with a clock, the date and your music. Photos arrive in original quality over your home Wi-Fi and take up no storage on the TV.",
+          more: "The same APK goes on the phone and the TV. The first time you compare the code on both screens and allow the TV; after that they find each other. With Samsung DeX you can start the show without installing anything on the TV. The phone and TV must be on the same network.",
+          feats: ["Slideshow from the albums you pick", "Original photos, no downscaling", "Stores no photos on the TV", "Works over Wi-Fi and DeX", "Clock, date and MP3 music", "Encrypted transfer with TV approval"] }
+  }
+},
+{
   id: "battery", name: "Bash Battery", tags: ["exe"], status: "live", isNew: true,
   group: "apps", cat: "tools", icon: "battery", c: ["#22d3a6", "#7c5cff"],
   page: "battery/",
