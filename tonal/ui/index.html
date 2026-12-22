@@ -575,7 +575,7 @@ function renderResult() {
     const l = R.kind === 'soundcloud' ? R.tracks.filter(t => t.original) : R.tracks;
     l.length ? download(l, $('plName').value.trim()) : toast('Nijedna pjesma nema original za skidanje', 1);
   };
-  $('playAll').onclick = () => playList(R.tracks.map(streamItem), 0);
+  $('playAll').onclick = () => playFrom(R, 0);
 }
 function resAct(t) {
   const j = jobMap.get(t.source);
@@ -619,7 +619,7 @@ $('result').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'), r = e.target.closest('.row[data-i]'); if (!r || (!b && e.target.closest('.a'))) return;
   const i = +r.dataset.i;
   if (b && b.dataset.act === 'dl') download([RESULT.tracks[i]], ($('plName')||{}).value?.trim() || '');
-  else if (e.detail < 2) playList(RESULT.tracks.map(streamItem), i);   // drugi klik dvoklika ne pušta ponovo
+  else if (e.detail < 2) playFrom(RESULT, i);   // drugi klik dvoklika ne pušta ponovo
 });
 /* link se traži već kad miš stane na pjesmu, pa klik krene odmah */
 let hovT, hovR;
@@ -874,8 +874,34 @@ function setNorm(d) {   // glasne pjesme se stišaju na -14 LUFS, tihe ostaju
 const srcOf = t => t.file ? '/media?t=' + encodeURIComponent(TOKEN) + '&f=' + encodeURIComponent(t.file) : '/stream?t=' + encodeURIComponent(TOKEN) + '&s=' + encodeURIComponent(t.source);
 
 let Q = [], qi = -1, order = [], shuffle = false, repeat = 0; // 0 off, 1 all, 2 one
-function playList(items, i) {
+/* Pametni red: klik u pretrazi pusti tu pjesmu, a iza nje idu slične (kao na YouTubeu), ne ostali rezultati s istim imenom */
+let RAD = null;
+function playFrom(R, i) {
+  const l = R.tracks.map(streamItem);
+  if (S.settings.radio === false || !(R.kind === 'search' || l.length === 1)) return playList(l, i);
+  playList([l[i]], 0, true);
+}
+function extend() {      // vraća koliko je pjesama dodano
+  const r = RAD, seed = Q[order[qi]];
+  if (!r || !seed || S.settings.radio === false) return Promise.resolve(0);
+  if (r.busy) return r.busy;
+  if (Date.now() < r.wait) return Promise.resolve(0);
+  const small = t => ({key:t.key, title:t.title, artist:t.artist, source:t.source});
+  return r.busy = api('radio', {seed:small(seed), have:Q.map(small)}).then(x => {
+    if (r !== RAD) return 0;      // u međuvremenu je pušteno nešto drugo
+    const k = new Set(Q.map(t => t.key)), add = x.tracks.filter(t => !k.has(t.key)).map(streamItem);
+    const idx = add.map((_,j) => Q.length + j); Q.push(...add);
+    if (shuffle) mix(idx); order.push(...idx);
+    if (!add.length) r.wait = Date.now() + 30000;
+    else if (!loading) prefetch([Q[order[peek()]]]);
+    return add.length;
+  }).catch(() => { r.wait = Date.now() + 30000; return 0; }).finally(() => { r.busy = null; });
+}
+const needMore = () => RAD && order.length - 1 - qi < 5 && (repeat === 0 || Q.length === 1);
+function mix(a) { for (let k = a.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [a[k],a[r]] = [a[r],a[k]]; } return a; }
+function playList(items, i, radio = false) {
   const now = Q[order[qi]]; if (loading && now && items[i] && now.key === items[i].key) return;   // već se učitava, ne kreći ispočetka
+  RAD = radio ? {busy:null, wait:0} : null;
   Q = items; order = Q.map((_,k)=>k);
   if (shuffle) { order.splice(order.indexOf(i),1); for (let k=order.length-1;k>0;k--){const r=Math.floor(Math.random()*(k+1));[order[k],order[r]]=[order[r],order[k]];} order.unshift(i); qi = 0; }
   else qi = i;
@@ -895,6 +921,7 @@ let loadSeq = 0, counted = false, fadeT, loading = false, badRun = 0, healedAt =
 async function load(fade = 0, auto = false, heal = false, at = 0, wasAuto = auto) {
   const t = Q[order[qi]]; if (!t) return;
   const seq = ++loadSeq; if (!at) counted = false; loading = true; clearTimeout(fadeT); graph();
+  if (needMore()) extend();
   const old = decks[cur];
   if (auto || fade) { cur = 1 - cur; au = decks[cur].el; } else other().el.pause();
   const d = decks[cur];
@@ -927,6 +954,7 @@ function healDeck(d) {
 }
 function tick(d) {
   const t = d.t, len = au.duration, left = len - au.currentTime;
+  if (needMore()) extend();      // ako prošli put nije bilo interneta
   if (t.file && !counted && (au.currentTime >= 30 || au.currentTime > len / 2)) {
     counted = true; const l = LIB.tracks.find(x => x.file === t.file);
     if (l) { l.plays++; l.last = Date.now()/1000; } api('played', {file:t.file}).then(renderPl).catch(() => {});
@@ -946,8 +974,12 @@ function npHeart() {
   const l = LIB.tracks.find(x => x.file === t.file); b.classList.toggle('on', !!(l && l.fav)); b.onclick = () => l && setFav(l, !l.fav);
 }
 function markPlaying() { const t = Q[order[qi]]; document.querySelectorAll('.row[data-key]').forEach(r => r.classList.toggle('playing', !!t && r.dataset.key === t.key)); }
-function next(auto) {
+async function next(auto) {
   if (!Q.length) return;
+  if (RAD && qi >= order.length - 1 && repeat === 0) {      // slične još stižu: sačekaj ih
+    const r = RAD, at = qi; await extend();
+    if (r !== RAD || at !== qi) return;
+  }
   if (auto && repeat === 2) { au.currentTime = 0; au.play(); return; }
   if (qi < order.length - 1) qi++; else if (repeat === 1 || !auto) qi = 0; else { au.pause(); return; }
   load(0, !!auto);
@@ -1019,6 +1051,7 @@ function openEq() {
   modal(modalHead('Zvuk') + `<div class="opt" style="border:0;margin:0"><div><b>Ekvilajzer</b></div><select id="eqOn"><option value="1">Uključen</option><option value="">Isključen</option></select></div>
     <div class="eq">${EQF.map((f,i) => `<label><b id="eqV${i}"></b><input type="range" min="-12" max="12" step="1" data-b="${i}">${f < 1000 ? f + ' Hz' : f/1000 + ' kHz'}</label>`).join('')}</div>
     <div class="presets">${Object.entries(PRE).map(([k,p]) => `<button data-p="${k}">${p[0]}</button>`).join('')}</div>
+    <div class="opt"><div><b>Pametni red</b><p>Poslije pjesme iz pretrage idu slične i srodne, kao na YouTubeu</p></div><select id="rdS"><option value="1">Uključeno</option><option value="">Isključeno</option></select></div>
     <div class="opt"><div><b>Pretapanje</b><p>Kraj jedne pjesme prelazi u početak druge, bez tišine</p></div><select id="cfS">${[0,2,3,5,8,12].map(n => `<option value="${n}">${n ? n + ' s' : 'Isključeno'}</option>`).join('')}</select></div>
     <div class="opt"><div><b>Ista glasnoća</b><p>Glasne pjesme se stišaju na nivo kao Spotify</p></div><select id="nmS"><option value="1">Uključeno</option><option value="">Isključeno</option></select></div>`);
   const draw = () => { $('eqOn').value = s2().eq_on ? '1' : ''; $('modal').querySelectorAll('[data-b]').forEach(r => { const v = s2().eq[+r.dataset.b]; r.value = v; $('eqV' + r.dataset.b).textContent = (v > 0 ? '+' : '') + v; }); $('modal').querySelectorAll('[data-p]').forEach(b => b.classList.toggle('on', s2().eq_on && s2().eq_preset === b.dataset.p)); };
@@ -1028,6 +1061,7 @@ function openEq() {
   $('modal').querySelectorAll('[data-b]').forEach(r => r.oninput = () => { const eq = [...s2().eq]; eq[+r.dataset.b] = +r.value; put({eq, eq_on:true, eq_preset:'svoje'}, 300); });
   $('modal').querySelectorAll('[data-p]').forEach(b => b.onclick = () => put({eq:[...PRE[b.dataset.p][1]], eq_on:true, eq_preset:b.dataset.p}));
   $('cfS').value = s.crossfade; $('cfS').onchange = e => put({crossfade:+e.target.value});
+  $('rdS').value = s.radio === false ? '' : '1'; $('rdS').onchange = e => put({radio:!!e.target.value});
   $('nmS').value = s.normalize ? '1' : ''; $('nmS').onchange = e => put({normalize:!!e.target.value});
   draw();
 }

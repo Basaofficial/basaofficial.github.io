@@ -130,6 +130,7 @@ class PlaybackService : MediaLibraryService() {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) retried = ""   // korisnik je sam pustio
                 prefetchNext()
+                extendRadio()
                 applyVolume()
                 updateWidget()
                 saveState()
@@ -147,7 +148,7 @@ class PlaybackService : MediaLibraryService() {
         )
 
         player.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) { saveState(); updateWidget() }
+            override fun onIsPlayingChanged(isPlaying: Boolean) { saveState(); updateWidget(); extendRadio() }
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) { updateCarButtons(); saveState() }
             override fun onRepeatModeChanged(repeatMode: Int) { updateCarButtons(); saveState() }
         })
@@ -156,6 +157,7 @@ class PlaybackService : MediaLibraryService() {
             while (true) {
                 kotlinx.coroutines.delay(10_000)
                 if (player.isPlaying) saveState()
+                extendRadio()      // ako prošli put nije bilo interneta
             }
         }
         restoreState()
@@ -225,6 +227,56 @@ class PlaybackService : MediaLibraryService() {
         scope.launch(Dispatchers.IO) { runCatching { Yt.audioFor(t) } }
     }
 
+    // ---------------- pametni red ----------------
+
+    private var radioJob: kotlinx.coroutines.Job? = null
+    private var radioFirst = ""
+    private var radioRetryAt = 0L
+
+    /** Koliko pjesama još ima do kraja reda (broji najviše do 5), i kad je uključeno nasumično. */
+    private fun songsLeft(): Int {
+        var i = player.currentMediaItemIndex
+        var n = 0
+        while (n < 5) {
+            i = player.currentTimeline.getNextWindowIndex(i, Player.REPEAT_MODE_OFF, player.shuffleModeEnabled)
+            if (i == C.INDEX_UNSET) break
+            n++
+        }
+        return n
+    }
+
+    /**
+     * Red pokrenut iz pretrage: kad ostane manje od 5 pjesama, dodaj slične onoj koja svira.
+     * Radi u servisu, pa se red puni i kad je ekran ugašen i u autu.
+     */
+    private fun extendRadio() {
+        if (!Settings.radio.value || !player.playWhenReady || player.mediaItemCount == 0) return
+        val first = player.getMediaItemAt(0).mediaId
+        if (!Items.isRadio(first)) return
+        if (player.repeatMode != Player.REPEAT_MODE_OFF && player.mediaItemCount > 1) return
+        if (songsLeft() >= 5) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (first == radioFirst) { if (radioJob?.isActive == true || now < radioRetryAt) return } else radioJob?.cancel()
+        radioFirst = first
+        val seed = currentKey()?.let { Library.track(it) } ?: return
+        fun queued() = (0 until player.mediaItemCount).mapNotNull { Library.track(Items.trackKey(player.getMediaItemAt(it).mediaId)) }
+        val have = queued()
+        radioJob = scope.launch {
+            val more = com.basa.bashtonal.data.Radio.similar(seed, have)
+            // u međuvremenu je mogao krenuti drugi red
+            if (player.mediaItemCount == 0 || player.getMediaItemAt(0).mediaId != first) return@launch
+            val keys = queued().map { it.key }.toSet()
+            val add = more.filter { it.key !in keys }
+            if (add.isEmpty()) { radioRetryAt = android.os.SystemClock.elapsedRealtime() + 30_000; return@launch }
+            radioRetryAt = 0
+            Library.putTemp(add)
+            val ended = player.playbackState == Player.STATE_ENDED && player.playWhenReady
+            player.addMediaItems(add.map { Items.radio(it) })
+            saveState()
+            if (ended && player.hasNextMediaItem()) { player.seekToNextMediaItem(); player.play() } else prefetchNext()
+        }
+    }
+
     // ---------------- dugmad Nasumično / Ponavljanje na ekranu auta ----------------
 
     private val cmdShuffle = androidx.media3.session.SessionCommand("tonal.shuffle", Bundle.EMPTY)
@@ -278,7 +330,7 @@ class PlaybackService : MediaLibraryService() {
     private fun saveState() {
         if (player.mediaItemCount == 0) return
         val keys = org.json.JSONArray()
-        for (i in 0 until player.mediaItemCount) keys.put(Items.trackKey(player.getMediaItemAt(i).mediaId))
+        for (i in 0 until player.mediaItemCount) player.getMediaItemAt(i).mediaId.let { keys.put(if (Items.isRadio(it)) it else Items.trackKey(it)) }
         val o = org.json.JSONObject()
             .put("keys", keys).put("index", player.currentMediaItemIndex)
             .put("pos", player.currentPosition.coerceAtLeast(0)).put("shuffle", player.shuffleModeEnabled)
@@ -449,7 +501,7 @@ class PlaybackService : MediaLibraryService() {
             if (lib.size >= 8) return lib
             val yt = runCatching { Yt.searchSongs(q).first.take(15) }.getOrDefault(emptyList())
             Library.putTemp(yt)
-            return lib + yt.filter { t -> lib.none { Items.trackKey(it.mediaId) == t.key } }.map { Items.track(it) }
+            return lib + yt.filter { t -> lib.none { Items.trackKey(it.mediaId) == t.key } }.map { Items.radio(it) }
         }
 
         private fun searchLib(q: String): List<MediaItem> {
@@ -522,7 +574,11 @@ class PlaybackService : MediaLibraryService() {
                 when {
                     !q.isNullOrBlank() && mi.localConfiguration == null -> {
                         // "Hey Google, pusti … na Bash Tonal": prvo biblioteka, pa YouTube
-                        val res = searchAll(q).mapNotNull { Items.fromId(Items.trackKey(it.mediaId)) }
+                        // (pametni red: tražena pjesma, pa slične, umjesto 15 verzija iste)
+                        val res = if (Settings.radio.value)
+                            searchLib(q).ifEmpty { searchAll(q).take(1) }
+                                .mapNotNull { mi -> Library.track(Items.trackKey(mi.mediaId))?.let { Items.radio(it) } }
+                        else searchAll(q).mapNotNull { Items.fromId(Items.trackKey(it.mediaId)) }
                         if (res.isNotEmpty()) return@future MediaSession.MediaItemsWithStartPosition(res, 0, C.TIME_UNSET)
                     }
                     id == Items.SHUFFLE || id == Items.ALL -> {

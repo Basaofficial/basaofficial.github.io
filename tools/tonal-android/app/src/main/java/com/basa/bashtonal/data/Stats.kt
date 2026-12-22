@@ -86,7 +86,7 @@ object Stats {
     }
 
     private val junk = Regex("""\s*[(\[][^)\]]*(official|video|audio|lyrics?|visualizer|hd|4k|remaster|explicit|spot)[^)\]]*[)\]]""", RegexOption.IGNORE_CASE)
-    private fun clean(s: String) = java.text.Normalizer.normalize(
+    internal fun clean(s: String) = java.text.Normalizer.normalize(
         s.lowercase().replace(junk, "").replace(Regex("""\s+(ft\.?|feat\.?)\s.*$"""), "").replace("đ", "dj"),
         java.text.Normalizer.Form.NFD).replace(Regex("""\p{M}+"""), "").replace(Regex("""[^\p{L}\p{N}]+"""), " ").trim()
 

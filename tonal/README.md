@@ -6,6 +6,7 @@ Windows aplikacija za slušanje i skidanje muzike, u stilu Spotifya.
 - **Spotify**: pjesma, album ili playlista. Sa Spotifya se uzima samo spisak pjesama (naziv i izvođač), a svaka pjesma se nađe i skine s YouTubea. Spotify ima DRM, pa isto rade i ymusic, spotDL i slične aplikacije.
 - **SoundCloud**: pjesma ili playlista, a u pretrazi se pojave i lossless originali (WAV, FLAC, AIFF) koje je izvođač dozvolio za skidanje. SoundCloud ih daje samo prijavljenima: Postavke → **SoundCloud prijava**.
 - Pretraga bez kraja: kako skrolaš, učitavaju se sljedeće stranice
+- **Pametni red**: klik na pjesmu u pretrazi je pusti, a iza nje idu slične i srodne (YouTube Music radio), bez drugih verzija iste pjesme. Red se sam produžava. Isključuje se u prozoru *Zvuk*.
 - Prijedlozi dok kucaš i pretraga YouTube playlista
 - Preuzimanje se može prekinuti, a nezavršene pjesme se nastave kad ponovo otvoriš aplikaciju
 - yt-dlp se sam ažurira

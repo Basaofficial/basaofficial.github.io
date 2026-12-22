@@ -348,7 +348,7 @@ fun SearchScreen() {
                         val inLib = Library.tracks[t.key]
                         val chk = if (t.isSoundCloud) SoundCloud.checks[t.key] else null
                         TrackRow(
-                            inLib ?: t, i, DownloadService.stateOf(t.key).value, onClick = { PlayerHub.play(all, i) },
+                            inLib ?: t, i, DownloadService.stateOf(t.key).value, onClick = { PlayerHub.playSearch(all, i) },
                             qualityOverride = if (chk != null && inLib?.downloaded != true) chk.label else null,
                             qualityHifi = if (chk != null) true else null,
                         ) {
@@ -458,7 +458,7 @@ private fun ScRow(t: Track, lossless: List<Track>, dls: Map<String, com.basa.bas
         TrackRow(
             lib ?: t, null, DownloadService.stateOf(t.key).value,
             onClick = {
-                if (ok) PlayerHub.play(lossless, lossless.indexOfFirst { it.key == t.key }.coerceAtLeast(0))
+                if (ok) PlayerHub.playSearch(lossless, lossless.indexOfFirst { it.key == t.key }.coerceAtLeast(0))
                 else if (chk?.state == SoundCloud.State.LOGIN) Nav.push(Screen.ScLogin)
                 else Toast.show("Ova pjesma nema lossless original")
             },
@@ -526,14 +526,14 @@ private fun ResolvedView(res: Resolved, dls: Map<String, com.basa.bashtonal.dl.D
                             else Library.savePlaylist(res.title, res.cover, res.source, res.tracks)
                             Toast.show("Sačuvano u biblioteku")
                         }
-                        RoundIcon(Ic.play, filled = true) { PlayerHub.play(res.tracks) }
+                        RoundIcon(Ic.play, filled = true) { if (res.kind == "video") PlayerHub.playSearch(res.tracks, 0) else PlayerHub.play(res.tracks) }
                     }
                 }
             }
         }
         itemsIndexed(res.tracks, key = { _, t -> t.key }) { i, t ->
             val lib = Library.tracks[t.key]
-            TrackRow(lib ?: t, i, DownloadService.stateOf(t.key).value, onClick = { PlayerHub.play(res.tracks, i) })
+            TrackRow(lib ?: t, i, DownloadService.stateOf(t.key).value, onClick = { if (res.kind == "video") PlayerHub.playSearch(res.tracks, i) else PlayerHub.play(res.tracks, i) })
         }
     }
 }

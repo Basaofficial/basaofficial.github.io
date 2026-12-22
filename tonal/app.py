@@ -27,6 +27,7 @@ import time
 import traceback
 import urllib.error
 import urllib.parse
+import unicodedata
 import urllib.request
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -36,7 +37,7 @@ import obavijesti
 import prenos
 
 APP_NAME = "Bash Tonal"
-VERSION = "1.5.0"
+VERSION = "1.6.0"
 IS_WIN = os.name == "nt"
 FROZEN = getattr(sys, "frozen", False)
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -102,6 +103,7 @@ DEFAULTS = {
     "notify": True,           # obavijesti od autora
     "volume": 0.8,
     "normalize": True,        # ista glasnoća svih pjesama
+    "radio": True,            # poslije pjesme iz pretrage idu slične
     "crossfade": 3,           # sekundi pretapanja, 0 = bez
     "eq_on": False,
     "eq": [0, 0, 0, 0, 0],    # dB za 60 Hz, 230 Hz, 910 Hz, 3.6 kHz, 14 kHz
@@ -829,6 +831,99 @@ def search_page(q: str, nxt: str = "") -> dict:
     ent = data.get("entries") or []
     tracks = [t for t in (yt_entry(e) for e in ent) if t]
     return {"tracks": tracks, "next": f"dl:{end + 1}" if len(ent) >= PAGE and end < 300 else ""}
+
+
+# ---------------------------------------------------------------- pametni red (slične pjesme)
+
+RADIO_SOURCES = (
+    ("https://music.youtube.com", {"clientName": "WEB_REMIX", "clientVersion": "1.20261215.01.00", "hl": "en"}, "RDAMVM"),
+    ("https://www.youtube.com", YT_CLIENT, "RD"),
+)
+
+
+def _plain(s: str) -> str:
+    """Mala slova, bez kvačica i znakova: 'Đurđevdan!' -> 'djurdjevdan'."""
+    s = unicodedata.normalize("NFD", (s or "").lower().replace("đ", "dj"))
+    return " ".join(re.findall(r"[^\W_]+", "".join(c for c in s if not unicodedata.combining(c))))
+
+
+def _base(title: str) -> str:
+    t = re.sub(r"[(\[][^)\]]*[)\]]", " ", title or "").split("|")[0]
+    return _plain(re.sub(r"\s(ft|feat)\b.*$", "", t, flags=re.I)) or _plain(title)
+
+
+def same_song(a: dict, b: dict) -> bool:
+    """Isto ime, ili je ime sadržano u naslovu pjesme istog izvođača ('Halid Beslic Miljacka uzivo')."""
+    x, y = _base(a.get("title")), _base(b.get("title"))
+    if not x or not y:
+        return False
+
+    def inside(p, pt, q, qt):
+        art = _plain(re.split(r"[,&]", p.get("artist") or "")[0])
+        return bool(art) and f" {pt} " in f" {qt} " and f" {art} " in f" {qt} {_plain(q.get('artist'))} "
+    return x == y or inside(a, x, b, y) or inside(b, y, a, x)
+
+
+def parse_radio(data: dict) -> list[dict]:
+    out = []
+    for v in walk(data, "playlistPanelVideoRenderer"):
+        if not v.get("videoId"):
+            continue
+        by = _text(v.get("longBylineText") or v.get("shortBylineText")).split(" • ")[0]
+        t = yt_entry({"id": v["videoId"], "title": _text(v.get("title")), "channel": by,
+                      "duration": _secs(_text(v.get("lengthText"))),
+                      "thumbnails": [{"url": f"https://i.ytimg.com/vi/{v['videoId']}/mqdefault.jpg"}]})
+        if t:
+            out.append(t)
+    return out
+
+
+def yt_radio(vid: str, host: str, client: dict, prefix: str) -> list[dict]:
+    body = {"context": {"client": client}, "videoId": vid, "playlistId": prefix + vid, "isAudioOnly": True}
+    req = urllib.request.Request(host + "/youtubei/v1/next?prettyPrint=false", data=json.dumps(body).encode(), headers={
+        "Content-Type": "application/json", "User-Agent": UA, "Origin": host})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return parse_radio(json.loads(r.read().decode("utf-8", "replace")))
+
+
+def pick_similar(found: list[dict], have: list[dict], limit=25) -> list[dict]:
+    """Bez duplih, drugih verzija iste pjesme (uživo, remix, cover) i mikseva od sat vremena."""
+    have, out = list(have), []
+    keys = {t.get("key") for t in have}
+    for t in found:
+        if t["key"] in keys or not 60 <= t["seconds"] <= 720 or any(same_song(t, h) for h in have):
+            continue
+        keys.add(t["key"])
+        have.append(t)
+        out.append(t)
+        if len(out) == limit:
+            break
+    return out
+
+
+def radio(seed: dict, have: list[dict]) -> dict:
+    """Pjesme slične onoj koja svira: isti izvor kao 'radio' na YouTube Musicu."""
+    have = [seed] + [h for h in have if isinstance(h, dict)]
+    m = re.search(r"(?:v=|youtu\.be/)([\w-]{11})", seed.get("source") or "")
+    vid = m.group(1) if m else ""
+    artist = (seed.get("artist") or "").strip()
+    try:
+        if not vid:         # Spotify ili SoundCloud pjesma: nađi je prvo na YouTubeu
+            hits = yt_search(f"{artist} - {seed.get('title', '')}")[0]
+            vid = hits[0]["key"] if hits else ""
+    except Exception as e:
+        log("radio, traženje", repr(e))
+    tries = [lambda s=s: yt_radio(vid, *s) for s in RADIO_SOURCES] if vid else []
+    if artist:              # zadnja rezerva: ostale pjesme istog izvođača
+        tries.append(lambda: yt_search(artist)[0])
+    for f in tries:
+        try:
+            out = pick_similar(f(), have)
+            if out:
+                return {"tracks": out}
+        except Exception as e:
+            log("radio", repr(e))
+    return {"tracks": []}
 
 
 def find_on_youtube(job: dict) -> str:
@@ -2271,6 +2366,8 @@ def api(method: str, body: dict):
     if method == "prefetch":
         prefetch(body.get("sources") or [])
         return {"ok": True}
+    if method == "radio":
+        return radio(body.get("seed") or {}, body.get("have") or [])
     if method == "resolve":
         return resolve(body.get("q", ""))
     if method == "fav":

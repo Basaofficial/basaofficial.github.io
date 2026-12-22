@@ -24,6 +24,11 @@ object Settings {
     val normalize: StateFlow<Boolean> = _normalize
     fun setNormalize(v: Boolean) { _normalize.value = v; p.edit().putBoolean("normalize", v).apply() }
 
+    /** Pametni red: poslije pjesme iz pretrage idu slične pjesme, a ne ostali rezultati s istim imenom. */
+    private val _radio = MutableStateFlow(true)
+    val radio: StateFlow<Boolean> = _radio
+    fun setRadio(v: Boolean) { _radio.value = v; p.edit().putBoolean("radio", v).apply() }
+
     /** Pretapanje u sekundama, 0 = isključeno. */
     private val _crossfade = MutableStateFlow(3)
     val crossfade: StateFlow<Int> = _crossfade
@@ -57,6 +62,7 @@ object Settings {
         _parallel.value = p.getInt("parallel", 3)
         _autoSave.value = p.getBoolean("autoSave", false)
         _normalize.value = p.getBoolean("normalize", true)
+        _radio.value = p.getBoolean("radio", true)
         _crossfade.value = p.getInt("crossfade", 3)
         val bands = p.getString("eqBands", "")!!.split(",").mapNotNull { it.toIntOrNull()?.coerceIn(-12, 12) }
         _eq.value = EqCfg(p.getBoolean("eqOn", false), if (bands.size == 5) bands else List(5) { 0 }, p.getString("eqPreset", "ravno")!!)

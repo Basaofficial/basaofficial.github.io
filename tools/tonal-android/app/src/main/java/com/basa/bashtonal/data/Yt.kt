@@ -272,15 +272,22 @@ object Yt {
     /** Za Spotify pjesmu nađi YouTube ID (prvi rezultat pretrage). Blokirajuće. */
     fun ensureYtId(t: Track): String {
         if (t.ytId.isNotEmpty()) return t.ytId
+        val id = findYtId(t)
+        Library.update(t.key) { it.copy(ytId = id) }
+        return id
+    }
+
+    /** YouTube ID i za SoundCloud pjesmu, bez upisivanja u biblioteku (za slične pjesme). Blokirajuće. */
+    fun idFor(t: Track): String = if (t.isSoundCloud) t.ytId.ifEmpty { findYtId(t) } else ensureYtId(t)
+
+    private fun findYtId(t: Track): String {
         val h = yt.searchQHFactory.fromQuery(t.query.ifEmpty { "${t.artist} - ${t.title}" },
             listOf(YoutubeSearchQueryHandlerFactory.VIDEOS), "")
         val items = SearchInfo.getInfo(yt, h).relatedItems.filterIsInstance<StreamInfoItem>()
         // prednost: trajanje blizu Spotify trajanja
         val best = items.take(5).minByOrNull { if (t.seconds > 0) kotlin.math.abs(it.duration - t.seconds) else 0 }
             ?: throw IllegalStateException("Nema rezultata na YouTubeu")
-        val id = videoId(best.url) ?: throw IllegalStateException("Nema rezultata")
-        Library.update(t.key) { it.copy(ytId = id) }
-        return id
+        return videoId(best.url) ?: throw IllegalStateException("Nema rezultata")
     }
 
     fun headersFor(url: String): Map<String, String> = when {

@@ -112,9 +112,25 @@ object PlayerHub {
         ready { begin(it, list, startIdx, shuffled) }
     }
 
+    /** Klik u pretrazi: pusti baš tu pjesmu, a servis iza nje dodaje slične i srodne. */
+    fun playSearch(list: List<Track>, i: Int) {
+        val t = list.getOrNull(i) ?: return
+        if (!com.basa.bashtonal.data.Settings.radio.value) { play(list, i); return }
+        Library.putTemp(listOf(t))
+        error = null
+        val c = controller
+        if (c != null && c.isConnected && c.playWhenReady && c.playbackState == Player.STATE_BUFFERING && currentKey == t.key) return
+        buffering = true
+        ready { begin(it, listOf(Items.radio(t)), 0) }
+    }
+
     private fun begin(c: MediaController, list: List<Track>, startIdx: Int, shuffled: Boolean) {
         c.shuffleModeEnabled = shuffled
-        c.setMediaItems(list.map { Items.track(it) }, startIdx, 0L)
+        begin(c, list.map { Items.track(it) }, startIdx)
+    }
+
+    private fun begin(c: MediaController, items: List<MediaItem>, startIdx: Int) {
+        c.setMediaItems(items, startIdx, 0L)
         c.prepare()
         c.play()
     }

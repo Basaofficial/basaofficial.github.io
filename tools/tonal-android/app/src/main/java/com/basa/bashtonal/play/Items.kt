@@ -14,6 +14,7 @@ import com.basa.bashtonal.data.Track
  *  shuffle         → nasumično sve
  *  pl:<id>         → playlista
  *  t|<plId>|<key>  → pjesma u playlisti (klik pusti cijelu playlistu od te pjesme)
+ *  t|radio|<key>   → pjesma u pametnom redu (servis sam dodaje slične)
  *  <key>           → pjesma
  */
 object Items {
@@ -21,6 +22,13 @@ object Items {
     const val ALL = "all"
     const val SHUFFLE = "shuffle"
     const val SCHEME = "bt"
+
+    private const val RADIO = "t|radio|"
+
+    fun isRadio(mediaId: String) = mediaId.startsWith(RADIO)
+
+    /** Pjesma iz pretrage: ako je pametni red uključen, poslije nje idu slične. */
+    fun radio(t: Track): MediaItem = track(t, if (com.basa.bashtonal.data.Settings.radio.value) RADIO + t.key else t.key)
 
     fun trackKey(mediaId: String): String =
         if (mediaId.startsWith("t|")) mediaId.substringAfterLast('|') else mediaId
@@ -68,6 +76,6 @@ object Items {
     fun fromId(mediaId: String): MediaItem? {
         val key = trackKey(mediaId)
         val t = Library.track(key) ?: return null
-        return track(t, key)
+        return track(t, if (isRadio(mediaId)) mediaId else key)
     }
 }

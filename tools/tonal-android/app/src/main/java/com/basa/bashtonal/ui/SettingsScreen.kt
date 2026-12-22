@@ -43,6 +43,7 @@ fun SettingsScreen() {
     val format by Settings.format.collectAsState()
     val parallel by Settings.parallel.collectAsState()
     val autoSave by Settings.autoSave.collectAsState()
+    val radio by Settings.radio.collectAsState()
     val normalize by Settings.normalize.collectAsState()
 
     Column(
@@ -152,6 +153,16 @@ fun SettingsScreen() {
                         " · " + if (cf > 0) "pretapanje $cf s" else "bez pretapanja", color = C.dim, fontSize = 12.sp)
                 }
                 Icon(Ic.tune, null, tint = C.mint, modifier = Modifier.size(22.dp))
+            }
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Pametni red", color = Color.White, fontSize = 15.sp)
+                    Text("Poslije pjesme iz pretrage idu slične i srodne, kao na YouTubeu", color = C.dim, fontSize = 12.sp)
+                }
+                Switch(
+                    checked = radio, onCheckedChange = { Settings.setRadio(it) },
+                    colors = SwitchDefaults.colors(checkedTrackColor = C.mint, checkedThumbColor = Color.White)
+                )
             }
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

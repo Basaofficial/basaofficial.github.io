@@ -37,6 +37,24 @@ def pretraga():
     return len(a["tracks"]), len(b["tracks"])
 
 
+def slicne():
+    """Pametni red mora dati druge pjesme, a ne verzije iste."""
+    for q in ("halid beslic miljacka", "bijelo dugme djurdjevdan", "metallica nothing else matters"):
+        s = app.search_page(q)["tracks"][0]
+        for izvor in app.RADIO_SOURCES:
+            try:
+                print("  ", izvor[2], len(app.yt_radio(s["key"], *izvor)))
+            except Exception as e:
+                print("  ", izvor[2], repr(e))
+        a = app.radio(s, [])["tracks"]
+        print(q, "->", [f"{t['artist']} - {t['title']} ({t['duration']})" for t in a])
+        assert len(a) > 5 and not any(app.same_song(s, t) for t in a)
+        assert len({t["artist"] for t in a}) > 2, "samo jedan izvođač"
+        b = app.radio(a[0], [s] + a)["tracks"]
+        assert b and not {t["key"] for t in a} & {t["key"] for t in b}
+    return len(a), len(b)
+
+
 def playliste():
     a = app.playlist_page("halid beslic")
     b = app.playlist_page("halid beslic", a["next"])
@@ -174,6 +192,7 @@ def red():
 threading.Thread(target=app.worker, daemon=True).start()
 korak("alati", alati)
 korak("pretraga", pretraga)
+korak("slične pjesme", slicne)
 korak("playliste", playliste)
 korak("prijedlozi", prijedlozi)
 korak("ažuriranje yt-dlp", azuriranje)
