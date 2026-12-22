@@ -4,7 +4,10 @@ Windows aplikacija za slušanje i skidanje muzike, u stilu Spotifya.
 
 - **YouTube / YouTube Music**: pjesma, playlista ili album, ili pretraga po nazivu
 - **Spotify**: pjesma, album ili playlista. Sa Spotifya se uzima samo spisak pjesama (naziv i izvođač), a svaka pjesma se nađe i skine s YouTubea. Spotify ima DRM, pa isto rade i ymusic, spotDL i slične aplikacije.
-- Skidanje preko **yt-dlp**, pretvaranje u MP3 (320 kbps), M4A, OPUS ili FLAC preko **ffmpeg**, sa omotom i oznakama (naziv, izvođač, album)
+- **SoundCloud**: pjesma ili playlista, a u pretrazi se pojave i lossless originali (WAV, FLAC, AIFF) koje je izvođač dozvolio za skidanje. SoundCloud ih daje samo prijavljenima: Postavke → **SoundCloud prijava**.
+- Pretraga bez kraja: kako skrolaš, učitavaju se sljedeće stranice
+- Skidanje u komadima preko 4 veze, s nastavkom kad veza pukne. Pjesma ide u folder za muziku tek kad je cijela.
+- **yt-dlp** nađe audio, a pretvaranje u MP3 (320 kbps), M4A, OPUS ili FLAC radi **ffmpeg**, sa omotom i oznakama (naziv, izvođač, album)
 - Svaka playlista se sprema u svoj folder (`Muzika\Bash Tonal\<playlista>`)
 - Ugrađeni plejer: pusti, pauza, sljedeća, nasumično, ponavljanje, jačina, a pjesmu možeš slušati i prije skidanja (stream)
 

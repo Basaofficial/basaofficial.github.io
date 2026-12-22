@@ -2,6 +2,7 @@ name: Bash Tonal — Windows .exe
 
 on:
   push:
+    branches: [main]
     paths:
       - "tonal/**"
       - ".github/workflows/tonal-windows.yml"
@@ -24,6 +25,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r tonal/requirements.txt pyinstaller
+
+      # YouTube zna blokirati GitHub servere, zato pad ove probe ne zaustavlja objavu
+      - name: Proba uživo
+        continue-on-error: true
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python tonal/proba.py
 
       - name: Napravi BashTonal.exe
         run: >
@@ -54,7 +62,7 @@ jobs:
           gh release create "$TAG" dist/BashTonal.exe \
             --target "$GITHUB_SHA" \
             --title "Bash Tonal ${VER} (build ${GITHUB_RUN_NUMBER})" \
-            --notes "Windows aplikacija za slušanje i skidanje muzike s YouTubea, YouTube Musica i Spotifya (preko yt-dlp + ffmpeg).
+            --notes "Windows aplikacija za slušanje i skidanje muzike s YouTubea, YouTube Musica, Spotifya i SoundClouda (preko yt-dlp + ffmpeg).
 
           **Preuzmi \`BashTonal.exe\` ispod i pokreni ga.** Pri prvom pokretanju klikni *Instaliraj alate* (yt-dlp, ffmpeg i deno, oko 110 MB, samo jednom).
 
