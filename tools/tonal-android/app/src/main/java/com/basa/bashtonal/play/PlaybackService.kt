@@ -42,7 +42,37 @@ import kotlinx.coroutines.launch
 
 class PlaybackService : MediaLibraryService() {
 
+    companion object {
+        /** Živi servis u istom procesu (za widget). */
+        var instance: PlaybackService? = null
+            private set
+    }
+
+    fun currentKey(): String? = player.currentMediaItem?.mediaId?.let(Items::trackKey)
+    fun playing() = player.isPlaying
+
+    fun widgetAction(a: String) {
+        when (a) {
+            "next" -> player.seekToNextMediaItem()
+            "prev" -> if (player.currentPosition > 4000) player.seekTo(0) else player.seekToPreviousMediaItem()
+            else -> if (player.isPlaying) player.pause() else {
+                if (player.playbackState == Player.STATE_IDLE) player.prepare()
+                if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition(0)   // lista je došla do kraja: ispočetka
+                player.play()
+            }
+        }
+    }
+
+    private var widgetKey: Pair<String?, Boolean>? = null
+    private fun updateWidget() {
+        val k = currentKey() to player.isPlaying
+        if (k == widgetKey) return
+        widgetKey = k
+        scope.launch(Dispatchers.IO) { runCatching { TonalWidget.update(this@PlaybackService, k.first, k.second) } }
+    }
+
     private lateinit var player: ExoPlayer
+    private lateinit var crossfade: Crossfade
     private var session: MediaLibrarySession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -56,17 +86,16 @@ class PlaybackService : MediaLibraryService() {
             resolveSpec(spec)
         })
 
-        player = ExoPlayer.Builder(this)
+        fun builder() = ExoPlayer.Builder(this, EqRenderers(this))
             .setMediaSourceFactory(DefaultMediaSourceFactory(resolving))
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(C.USAGE_MEDIA)
-                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                    .build(), true
-            )
+        val music = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
+        player = builder()
+            .setAudioAttributes(music, true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
+        instance = this
+        crossfade = Crossfade(player, scope, { builder().setAudioAttributes(music, false).build() }, ::volumeFor).also { it.start() }
 
         player.addListener(object : Player.Listener {
             private var retried = ""
@@ -90,6 +119,7 @@ class PlaybackService : MediaLibraryService() {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 prefetchNext()
                 applyVolume()
+                updateWidget()
                 saveState()
                 val key = mediaItem?.let { Items.trackKey(it.mediaId) } ?: return
                 if (Settings.autoSave.value) {
@@ -105,7 +135,7 @@ class PlaybackService : MediaLibraryService() {
         )
 
         player.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) { saveState() }
+            override fun onIsPlayingChanged(isPlaying: Boolean) { saveState(); updateWidget() }
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) { updateCarButtons(); saveState() }
             override fun onRepeatModeChanged(repeatMode: Int) { updateCarButtons(); saveState() }
         })
@@ -207,7 +237,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun applyVolume() {
-        player.volume = volumeFor(player.currentMediaItem?.mediaId?.let(Items::trackKey))
+        player.volume = volumeFor(player.currentMediaItem?.mediaId?.let(Items::trackKey)) * crossfade.gain
     }
 
     private fun launchSettingsWatch() {
@@ -267,6 +297,9 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         saveState()
+        instance = null
+        crossfade.stop()
+        runCatching { TonalWidget.update(this, currentKey(), false) }
         session?.run {
             player.release()
             release()
@@ -305,12 +338,18 @@ class PlaybackService : MediaLibraryService() {
                     MediaMetadata.MEDIA_TYPE_PLAYLIST))
                 add(Items.folder(Items.ALL, "Sve pjesme", "${all.size} pjesama", all.getOrNull(1)?.thumb, true,
                     MediaMetadata.MEDIA_TYPE_PLAYLIST))
+                listOf(com.basa.bashtonal.data.Stats.FAV, com.basa.bashtonal.data.Stats.TOP).forEach { id ->
+                    val l = com.basa.bashtonal.data.Stats.list(id)
+                    if (l.isNotEmpty()) add(Items.folder(id, com.basa.bashtonal.data.Stats.title(id), "${l.size} pjesama", l[0].thumb, true,
+                        MediaMetadata.MEDIA_TYPE_PLAYLIST))
+                }
                 Library.playlists.value.forEach { pl ->
                     add(Items.folder("pl:${pl.id}", pl.name, "${pl.keys.size} pjesama", pl.cover, true,
                         MediaMetadata.MEDIA_TYPE_PLAYLIST))
                 }
             }
             parentId == Items.ALL -> Library.allTracks().map { Items.track(it, "t|all|${it.key}") }
+            parentId.startsWith("sm:") -> com.basa.bashtonal.data.Stats.list(parentId).map { Items.track(it, "t|$parentId|${it.key}") }
             parentId.startsWith("pl:") -> {
                 val pl = Library.playlist(parentId.removePrefix("pl:"))
                 pl?.let { p -> Library.tracksOf(p).map { Items.track(it, "t|${p.id}|${it.key}") } } ?: emptyList()
@@ -463,6 +502,8 @@ class PlaybackService : MediaLibraryService() {
                         val list = Library.allTracks().let { if (id == Items.SHUFFLE) it.shuffled() else it }
                         return@future MediaSession.MediaItemsWithStartPosition(list.map { Items.track(it) }, 0, C.TIME_UNSET)
                     }
+                    id.startsWith("sm:") -> return@future MediaSession.MediaItemsWithStartPosition(
+                        com.basa.bashtonal.data.Stats.list(id).map { Items.track(it) }, 0, C.TIME_UNSET)
                     id.startsWith("pl:") -> {
                         val pl = Library.playlist(id.removePrefix("pl:"))
                         if (pl != null) return@future MediaSession.MediaItemsWithStartPosition(
@@ -473,6 +514,7 @@ class PlaybackService : MediaLibraryService() {
                         val plId = parts.getOrNull(1) ?: ""
                         val key = parts.last()
                         val list = if (plId == "all") Library.allTracks()
+                        else if (plId.startsWith("sm:")) com.basa.bashtonal.data.Stats.list(plId)
                         else Library.playlist(plId)?.let { Library.tracksOf(it) } ?: emptyList()
                         val idx = list.indexOfFirst { it.key == key }
                         if (idx >= 0) return@future MediaSession.MediaItemsWithStartPosition(

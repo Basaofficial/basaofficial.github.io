@@ -70,6 +70,18 @@ class DownloadService : Service() {
             ctx.startForegroundService(i)
         }
 
+        /** Iz pozadine Android ne da pokrenuti skidanje: tada pjesme čekaju sljedeće otvaranje aplikacije. */
+        fun enqueueOrLater(ctx: Context, keys: List<String>, playlistId: String) {
+            try {
+                enqueue(ctx, keys, playlistId)
+            } catch (e: IllegalStateException) {
+                val f = java.io.File(ctx.filesDir, "dl_queue.json")
+                val a = runCatching { org.json.JSONArray(f.readText()) }.getOrDefault(org.json.JSONArray())
+                keys.forEach { a.put(org.json.JSONArray().put(it).put(playlistId)) }
+                f.writeText(a.toString())
+            }
+        }
+
         fun cancelAll(ctx: Context) {
             queue.clear()
             ctx.startService(Intent(ctx, DownloadService::class.java).setAction(ACTION_CANCEL))

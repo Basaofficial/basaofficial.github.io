@@ -13,6 +13,7 @@ Pokretanje: python app.py          (otvara prozor preko pywebview)
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import re
@@ -30,8 +31,10 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import prenos
+
 APP_NAME = "Bash Tonal"
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 IS_WIN = os.name == "nt"
 FROZEN = getattr(sys, "frozen", False)
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -44,10 +47,14 @@ else:
 BIN_DIR = os.path.join(DATA_DIR, "bin")
 SETTINGS_FILE = os.path.join(DATA_DIR, "settings.json")
 QUEUE_FILE = os.path.join(DATA_DIR, "queue.json")
+STATS_FILE = os.path.join(DATA_DIR, "stats.json")
+FOLLOW_FILE = os.path.join(DATA_DIR, "follow.json")
+LYRICS_DIR = os.path.join(DATA_DIR, "lyrics")
 LOG_FILE = os.path.join(DATA_DIR, "tonal.log")
 os.makedirs(BIN_DIR, exist_ok=True)
 
 AUDIO_EXT = {".mp3", ".m4a", ".opus", ".flac", ".ogg", ".wav", ".aac", ".webm"}
+INSTANCE_FILE = os.path.join(DATA_DIR, "instance.json")
 INDEX_NAME = ".tonal.json"
 TMP_ROOT = os.path.join(DATA_DIR, "tmp")
 TMP_DIR = os.path.join(TMP_ROOT, str(os.getpid()))
@@ -90,6 +97,11 @@ DEFAULTS = {
     "sc_browser": "",         # preglednik u kojem je korisnik prijavljen na SoundCloud
     "auto_update": True,      # sam ažuriraj yt-dlp
     "volume": 0.8,
+    "normalize": True,        # ista glasnoća svih pjesama
+    "crossfade": 3,           # sekundi pretapanja, 0 = bez
+    "eq_on": False,
+    "eq": [0, 0, 0, 0, 0],    # dB za 60 Hz, 230 Hz, 910 Hz, 3.6 kHz, 14 kHz
+    "eq_preset": "ravno",
 }
 _settings_lock = threading.Lock()
 
@@ -115,10 +127,37 @@ def save_settings():
         os.replace(tmp, SETTINGS_FILE)
 
 
+def write_json(path: str, obj):
+    tmp = f"{path}.{threading.get_ident()}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False)
+    os.replace(tmp, path)
+
+
+def read_json(path: str, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            v = json.load(f)
+        return v if isinstance(v, type(default)) else default
+    except (OSError, ValueError):
+        return default
+
+
 def music_dir() -> str:
+    """Folder za muziku. Ako je na USB-u ili disku koji nije spojen, privremeno se koristi onaj u Muzika."""
     d = SETTINGS["music_dir"]
-    os.makedirs(d, exist_ok=True)
+    try:
+        os.makedirs(d, exist_ok=True)
+    except OSError:
+        d = DEFAULTS["music_dir"]
+        os.makedirs(d, exist_ok=True)
     return d
+
+
+def music_missing() -> str:
+    """Izabrani folder ako trenutno nije dostupan, inače prazno."""
+    d = SETTINGS["music_dir"]
+    return "" if d == music_dir() else d
 
 
 # ---------------------------------------------------------------- alati (yt-dlp, ffmpeg, deno)
@@ -260,7 +299,7 @@ def _from_downloads(url: str) -> str | None:
 def _download(url: str, dest: str, label: str):
     """Skini zip: prvo Downloads folder, pa urllib, curl i PowerShell redom dok jedan ne uspije."""
     TOOLS_JOB.update(step=label, pct=0)
-    part = dest + ".part"
+    part = f"{dest}.{os.getpid()}.part"
     ready = _from_downloads(url)
     if ready:
         log("iz Downloads foldera:", ready)
@@ -1000,11 +1039,81 @@ def audio_info(source: str, fmt: str = "", fresh=False) -> dict:
     return info
 
 
-def stream_url(source: str, fresh=False) -> str:
+_sc_stream: dict[str, tuple[float, str]] = {}
+
+
+def stream_url(source: str, fresh=False) -> tuple[str, dict]:
+    """Direktan link i zaglavlja za slušanje bez skidanja."""
     if is_sc(source):
-        out = run_ytdlp(["-f", "bestaudio[protocol=https]/bestaudio[protocol=http]", "-g", "--no-playlist", "--", source], timeout=60)
-        return out.strip().splitlines()[0]
-    return audio_info(source, SETTINGS.get("format", ""), fresh)["url"]
+        c = _sc_stream.get(source)
+        if not c or fresh or time.time() - c[0] > 300:
+            out = run_ytdlp(["-f", "bestaudio[protocol=https]/bestaudio[protocol=http]", "-g", "--no-playlist", "--", source], timeout=60)
+            c = _sc_stream[source] = (time.time(), out.strip().splitlines()[0])
+        return c[1], {"User-Agent": UA}
+    i = audio_info(source, SETTINGS.get("format", ""), fresh)
+    return i["url"], dict(i.get("http_headers") or {"User-Agent": UA})
+
+
+# ---------------------------------------------------------------- tekst pjesme (LRCLIB, besplatno i bez ključa)
+
+LRC_API = "https://lrclib.net/api"
+
+
+def clean_title(t: str) -> str:
+    """"Pjesma (Official Video) [4K]" -> "Pjesma" """
+    t = re.sub(r"\s*[(\[][^)\]]*(official|video|audio|lyrics?|visualizer|hd|4k|remaster|explicit|clip|spot)[^)\]]*[)\]]", "", t or "", flags=re.I)
+    t = re.sub(r"\s+(ft\.?|feat\.?)\s+.*$", "", t, flags=re.I)
+    return re.sub(r"\s*\|.*$", "", t).strip()
+
+
+def clean_artist(a: str) -> str:
+    return re.split(r",|&| x | feat| ft\.", (a or "").replace(" - Topic", "").replace("VEVO", ""))[0].strip()
+
+
+def parse_lrc(txt: str) -> list[list]:
+    out = []
+    for raw in (txt or "").splitlines():
+        times = list(re.finditer(r"\[(\d+):(\d+(?:\.\d+)?)\]", raw))
+        if times:
+            line = raw[times[-1].end():].strip()
+            out += [[round(int(m[1]) * 60 + float(m[2]), 2), line] for m in times]
+    return sorted(out, key=lambda x: x[0])
+
+
+def lyrics(title: str, artist: str, seconds: int) -> dict:
+    title, artist = clean_title(title), clean_artist(artist)
+    path = os.path.join(LYRICS_DIR, hashlib.sha1(f"{artist}|{title}".lower().encode("utf-8")).hexdigest()[:20] + ".json")
+    d = read_json(path, {})
+    if not d:
+        def get(url):
+            req = urllib.request.Request(url, headers={"User-Agent": "BashTonal (bashlab)"})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                return json.loads(r.read().decode("utf-8", "replace"))
+        q = urllib.parse.quote
+        full = lambda o: bool(o and (o.get("syncedLyrics") or o.get("plainLyrics")))
+        try:
+            o = get(f"{LRC_API}/get?artist_name={q(artist)}&track_name={q(title)}" + (f"&duration={seconds}" if seconds else ""))
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise RuntimeError("Tekstovi trenutno nisu dostupni.")
+            o = None
+        except OSError:
+            raise RuntimeError("Nema interneta, tekst se ne može učitati.")
+        if not full(o):
+            try:
+                found = [x for x in get(f"{LRC_API}/search?q={q(artist + ' ' + title)}") if full(x)]
+            except (OSError, ValueError):
+                found = []
+            if seconds:     # tekst druge pjesme je gori nego nikakav
+                found = [x for x in found if abs((x.get("duration") or 0) - seconds) <= 15]
+            found.sort(key=lambda x: (not x.get("syncedLyrics"), abs((x.get("duration") or 0) - seconds)))
+            o = found[0] if found else {}
+        d = {"synced": o.get("syncedLyrics") or "", "plain": o.get("plainLyrics") or "", "t": time.time()}
+        os.makedirs(LYRICS_DIR, exist_ok=True)
+        write_json(path, d)
+    elif not d.get("synced") and not d.get("plain") and time.time() - d.get("t", 0) > 14 * 86400:
+        os.remove(path)     # možda je u međuvremenu dodan
+    return {"synced": parse_lrc(d.get("synced")), "plain": d.get("plain") or ""}
 
 
 # ---------------------------------------------------------------- biblioteka
@@ -1084,7 +1193,9 @@ def library() -> dict:
             if not title:
                 title, artist = split_artist(base, "")
             rel = os.path.relpath(p, root).replace("\\", "/")
-            out.append({"key": "lib:" + rel, "file": rel, "title": title, "artist": artist or "",
+            st = STATS.get(rel) or {}
+            out.append({"fav": st.get("fav") or 0, "plays": st.get("plays", 0), "last": st.get("last", 0), "lufs": st.get("lufs", 0),
+                        "size": os.path.getsize(p), "key": "lib:" + rel, "file": rel, "title": title, "artist": artist or "",
                         "thumb": meta.get("thumb", ""), "duration": meta.get("duration", ""),
                         "quality": meta.get("quality", ""), "playlist": plname, "added": meta.get("added") or os.path.getmtime(p)})
         out.sort(key=lambda t: t["added"])
@@ -1100,6 +1211,58 @@ def library() -> dict:
     return {"root": root, "playlists": playlists, "tracks": tracks}
 
 
+# ---------------------------------------------------------------- omiljene, broj slušanja, glasnoća
+
+STATS: dict[str, dict] = read_json(STATS_FILE, {})     # putanja u folderu za muziku -> podaci
+_stats_lock = threading.Lock()
+
+
+def set_stat(rel: str, **kv):
+    with _stats_lock:
+        s = STATS.setdefault(rel, {})
+        s.update(kv)
+        write_json(STATS_FILE, STATS)
+
+
+def mark_played(rel: str):
+    inside_music(rel)
+    set_stat(rel, plays=STATS.get(rel, {}).get("plays", 0) + 1, last=time.time())
+
+
+def measure_lufs(path: str) -> float:
+    """Glasnoća po EBU R128. 0 = ne može se izmjeriti."""
+    r = run_proc([tool_path("ffmpeg"), "-hide_banner", "-nostdin", "-i", path, "-map", "0:a:0", "-af",
+                  "ebur128=framelog=verbose", "-f", "null", "-"], 300)
+    m = re.findall(r"^\s+I:\s+(-?[\d.]+) LUFS", r.stderr, re.M)
+    v = float(m[-1]) if m else 0.0
+    return v if -69 < v < 0 else 0.0
+
+
+def loudness_loop():
+    """U pozadini, dok se ništa ne skida, izmjeri pjesme kojima glasnoća nije poznata."""
+    while True:
+        time.sleep(3)
+        try:
+            if not SETTINGS.get("normalize") or not tool_path("ffmpeg"):
+                continue
+            for t in library()["tracks"]:
+                if "lufs" in STATS.get(t["file"], {}):
+                    continue
+                while any(j["status"] in ACTIVE for j in JOBS):
+                    time.sleep(3)
+                try:
+                    v = measure_lufs(inside_music(t["file"]))
+                except FileNotFoundError:
+                    continue
+                except Exception as e:
+                    log("lufs", t["file"], repr(e))
+                    v = 0.0
+                set_stat(t["file"], lufs=v)
+        except Exception as e:
+            log("loudness_loop", repr(e))
+        time.sleep(12)
+
+
 def delete_track(rel: str):
     p = inside_music(rel)
     try:
@@ -1112,6 +1275,9 @@ def delete_track(rel: str):
         if name in idx:
             del idx[name]
             _save_index(folder, idx)
+    with _stats_lock:
+        if STATS.pop(rel, None) is not None:
+            write_json(STATS_FILE, STATS)
     with _job_cv:       # da se obrisana pjesma može ponovo skinuti
         JOBS[:] = [j for j in JOBS if not (j["file"] == rel and j["status"] in DONE)]
 
@@ -1234,6 +1400,10 @@ def load_queue():
     except OSError:
         return
     QUEUE_OWNER = True
+    try:
+        os.remove(INSTANCE_FILE)        # od ranijeg pokretanja
+    except OSError:
+        pass
     try:
         with open(QUEUE_FILE, encoding="utf-8") as f:
             old = json.load(f)
@@ -1644,19 +1814,252 @@ def clean_tmp():
         pass
 
 
+# ---------------------------------------------------------------- praćenje playlista
+
+FOLLOW: list[dict] = read_json(FOLLOW_FILE, [])
+_follow_lock = threading.RLock()
+FOLLOW_EVERY = 3 * 3600
+FOLLOW_KINDS = ("youtube-playlist", "spotify-playlist", "spotify-album")
+
+
+def follow_add(url: str, title: str, cover: str, playlist: str, keys: list[str]):
+    with _follow_lock:
+        FOLLOW[:] = [f for f in FOLLOW if f["url"] != url]
+        FOLLOW.append({"url": url, "title": title, "cover": cover, "playlist": safe_name(playlist or title, 80),
+                       "seen": list(dict.fromkeys(keys)), "checked": time.time(), "error": "", "found": 0})
+        write_json(FOLLOW_FILE, FOLLOW)
+
+
+def follow_del(url: str):
+    with _follow_lock:
+        FOLLOW[:] = [f for f in FOLLOW if f["url"] != url]
+        write_json(FOLLOW_FILE, FOLLOW)
+
+
+def follow_list() -> dict:
+    with _follow_lock:
+        return {"list": [{k: f[k] for k in ("url", "title", "cover", "playlist", "checked", "error", "found")} for f in FOLLOW]}
+
+
+_follow_run = threading.Lock()
+
+
+def follow_check(force=False) -> int:
+    """Pogledaj praćene playliste i skini samo pjesme koje se ranije nisu pojavile."""
+    total = 0
+    with _follow_run:
+        for f in list(FOLLOW):
+            if not force and time.time() - f["checked"] < FOLLOW_EVERY:
+                continue
+            new, err = [], ""
+            try:
+                r = resolve(f["url"])
+                seen = set(f["seen"])
+                new = [t for t in r["tracks"] if t["key"] not in seen]
+            except Exception as e:
+                log("follow", f["url"], repr(e))
+                err = str(e)[:200]
+            with _follow_lock:
+                if f not in FOLLOW:
+                    continue            # u međuvremenu ukinuto praćenje
+                f["seen"] += [t["key"] for t in new]
+                f.update(checked=time.time(), error=err, found=f["found"] + len(new))
+                write_json(FOLLOW_FILE, FOLLOW)
+            if new:
+                log("nove pjesme", f["title"], len(new))
+                enqueue(new, f["playlist"])
+                total += len(new)
+    return total
+
+
+def follow_loop():
+    time.sleep(20)
+    while True:
+        if QUEUE_OWNER and tools_ready():
+            try:
+                follow_check()
+            except Exception as e:
+                log("follow_loop", repr(e))
+        time.sleep(600)
+
+
+# ---------------------------------------------------------------- nova verzija aplikacije
+
+RELEASES = "https://api.github.com/repos/Basaofficial/basaofficial.github.io/releases?per_page=100"
+APP_UPDATE = {"version": "", "url": "", "size": 0, "sha": "", "running": False, "pct": 0, "error": ""}
+
+
+def newest_release(releases: list[dict]) -> dict:
+    """Najnoviji BashTonal.exe među izdanjima (na istom mjestu su i druge aplikacije)."""
+    best = {}
+    for r in releases:
+        m = re.match(r"tonal-v(\d+(?:\.\d+)+)-", r.get("tag_name") or "")
+        a = next((a for a in r.get("assets") or [] if a.get("name") == "BashTonal.exe"), None)
+        if m and a and not r.get("draft") and not r.get("prerelease") and _ver(m[1]) > _ver(best.get("version", "0")):
+            best = {"version": m[1], "url": a["browser_download_url"], "size": a.get("size") or 0,
+                    "sha": (a.get("digest") or "").removeprefix("sha256:")}
+    return best
+
+
+def check_app_update() -> bool:
+    b = newest_release(json.loads(http_get(RELEASES)))
+    if not b or _ver(b["version"]) <= _ver(VERSION):
+        return False
+    if not APP_UPDATE["running"]:
+        APP_UPDATE.update(b, error="")
+    return True
+
+
+def app_update_loop():
+    exe_path = sys.executable
+    for _ in range(20):         # ostaci prošlog ažuriranja; stari proces se možda još gasi
+        old = [f for f in (exe_path + ".old", exe_path + ".new") if FROZEN and os.path.exists(f)]
+        if not old:
+            break
+        for f in old:
+            try:
+                os.remove(f)
+            except OSError:
+                pass
+        time.sleep(1)
+    while True:
+        try:
+            check_app_update()
+        except Exception as e:
+            log("check_app_update", repr(e))
+        time.sleep(6 * 3600)
+
+
+def swap_exe(exe_path: str, new: str):
+    """Zamijeni .exe dok radi: Windows ne da obrisati pokrenut fajl, ali da ga preimenovati."""
+    part, old = exe_path + ".new", exe_path + ".old"
+    shutil.copyfile(new, part)
+    if os.path.exists(old):
+        os.remove(old)
+    os.replace(exe_path, old)
+    try:
+        os.replace(part, exe_path)
+    except OSError:
+        os.replace(old, exe_path)
+        raise
+
+
+def start_exe(exe_path: str):
+    env = dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1")
+    subprocess.Popen([exe_path, "--updated"], env=env, close_fds=True, cwd=os.path.dirname(exe_path),
+                     creationflags=0x00000008 | 0x00000200 if IS_WIN else 0)
+
+
+def install_app_update():
+    u = APP_UPDATE
+    if u["running"] or not u["url"]:
+        return
+    u.update(running=True, pct=0, error="")
+    try:
+        if not (FROZEN and IS_WIN):
+            raise RuntimeError("Ažuriranje radi samo u BashTonal.exe.")
+        d = os.path.join(DATA_DIR, "update")
+        os.makedirs(d, exist_ok=True)
+        new = os.path.join(d, "BashTonal.exe")
+        fetch(u["url"], {}, new, lambda got, total, sp: u.update(pct=min(99, round(got * 100 / total))))
+        with open(new, "rb") as f:
+            data = f.read()
+        if data[:2] != b"MZ" or (u["size"] and len(data) != u["size"]) or (u["sha"] and hashlib.sha256(data).hexdigest() != u["sha"]):
+            raise RuntimeError("Nova verzija se nije skinula cijela. Pokušaj ponovo.")
+        try:
+            swap_exe(sys.executable, new)
+        except OSError as e:
+            log("swap_exe", repr(e))
+            raise RuntimeError("Ne mogu zamijeniti BashTonal.exe. Premjesti ga u folder gdje smiješ pisati, npr. Preuzimanja.")
+        os.remove(new)
+        log("ažurirano na", u["version"])
+        start_exe(sys.executable)
+        threading.Timer(0.7, quit_app).start()
+    except Exception as e:
+        log("install_app_update", traceback.format_exc())
+        u.update(running=False, error=str(e))
+
+
+def quit_app():
+    save_queue()
+    if SHARE:
+        SHARE.stop()
+    for p in list(_procs.values()):
+        p.kill()
+    os._exit(0)     # ne čekaj pretvaranje: nezavršene pjesme se nastave pri sljedećem otvaranju
+
+
+# ---------------------------------------------------------------- prenos na telefon
+
+SHARE: prenos.Share | None = None
+
+
+def share_start(name: str, rels: list[str], host: str = "") -> dict:
+    global SHARE
+    by = {t["file"]: t for t in library()["tracks"]}
+    files = []
+    for rel in rels:
+        t = by.get(rel)
+        if not t:
+            continue
+        p = inside_music(rel)
+        ext = os.path.splitext(p)[1].lower()
+        sec = _secs(t["duration"]) or round(probe_seconds(p) if len(rels) <= 30 else 0)
+        src = read_index(os.path.dirname(p)).get(os.path.basename(p), {}).get("source", "")
+        files.append((p, {"title": t["title"], "artist": t["artist"], "playlist": t["playlist"], "thumb": t["thumb"],
+                          "seconds": sec, "source": src, "quality": t["quality"], "lufs": t["lufs"], "ext": ext[1:],
+                          "mime": MIME.get(ext, "audio/mpeg"), "size": t["size"], "file": os.path.basename(p)}))
+    if not files:
+        raise RuntimeError("Nema pjesama za prenos.")
+    share_stop()
+    SHARE = prenos.Share(name, files, host)
+    return share_info()
+
+
+def share_info() -> dict:
+    if not SHARE:
+        return {"alive": False}
+    import segno
+    i = SHARE.info()
+    i["qr"] = segno.make(i["url"], error="m").svg_inline(scale=6, border=2, dark="#000", light="#fff")
+    return i
+
+
+def share_stop():
+    global SHARE
+    old, SHARE = SHARE, None
+    if old:
+        old.stop()
+
+
 # ---------------------------------------------------------------- HTTP server
 
 TOKEN = secrets.token_urlsafe(16)
 WINDOW = None
+_big_size = (1240, 800)
+
+
+def set_mini(on: bool):
+    """Mali plejer: isti prozor, samo smanjen i uvijek iznad ostalih."""
+    global _big_size
+    if WINDOW is None:
+        raise RuntimeError("Mali plejer radi samo u prozoru aplikacije.")
+    if on:
+        _big_size = (max(900, WINDOW.width), max(600, WINDOW.height))
+        WINDOW.resize(420, 190)
+    else:
+        WINDOW.resize(*_big_size)
+    WINDOW.on_top = on
 
 
 def api(method: str, body: dict):
     if method == "state":
         return {"settings": SETTINGS, "tools": tools_status(), "tools_job": TOOLS_JOB,
-                "version": VERSION, "windows": IS_WIN, "music_dir": music_dir()}
+                "version": VERSION, "windows": IS_WIN, "music_dir": music_dir(), "music_missing": music_missing()}
     if method == "jobs":
         with _jobs_lock:
-            return {"jobs": [dict(j) for j in JOBS], "tools_job": TOOLS_JOB, "tools": tools_status()}
+            return {"jobs": [dict(j) for j in JOBS], "tools_job": TOOLS_JOB, "tools": tools_status(), "app_update": APP_UPDATE,
+                    "windows": IS_WIN, "music_missing": music_missing()}
     if method == "install_tools":
         threading.Thread(target=install_tools, daemon=True).start()
         return {"ok": True}
@@ -1664,8 +2067,46 @@ def api(method: str, body: dict):
         return {"msg": update_ytdlp()}
     if method == "resolve":
         return resolve(body.get("q", ""))
-    if method == "stream":
-        return {"url": stream_url(body["source"], bool(body.get("fresh")))}
+    if method == "fav":
+        inside_music(body["file"])
+        set_stat(body["file"], fav=time.time() if body.get("on") else 0)
+        return {"ok": True}
+    if method == "played":
+        mark_played(body["file"])
+        return {"ok": True}
+    if method == "lyrics":
+        return lyrics(body.get("title", ""), body.get("artist", ""), int(body.get("seconds") or 0))
+    if method == "follow":
+        if body.get("kind") not in FOLLOW_KINDS:
+            raise RuntimeError("Pratiti se mogu YouTube i Spotify playliste.")
+        follow_add(body["url"], body.get("title", ""), body.get("cover", ""), body.get("playlist", ""), body.get("keys") or [])
+        return follow_list()
+    if method == "unfollow":
+        follow_del(body["url"])
+        return follow_list()
+    if method == "follows":
+        return follow_list()
+    if method == "follow_check":
+        n = follow_check(True)
+        return dict(follow_list(), new=n)
+    if method == "share_start":
+        return share_start(body.get("name") or "Bash Tonal", body.get("files") or [], body.get("host") or "")
+    if method == "share_info":
+        return share_info()
+    if method == "share_stop":
+        share_stop()
+        return {"ok": True}
+    if method == "focus":
+        focus_window()
+        return {"ok": True}
+    if method == "mini":
+        set_mini(bool(body.get("on")))
+        return {"ok": True}
+    if method == "app_check":
+        return {"new": check_app_update(), "app_update": APP_UPDATE}
+    if method == "app_update":
+        threading.Thread(target=install_app_update, daemon=True).start()
+        return {"ok": True}
     if method == "suggest":
         return suggest(body.get("q", ""))
     if method == "playlists":
@@ -1707,6 +2148,12 @@ def api(method: str, body: dict):
             except OSError:
                 raise RuntimeError("Taj folder ne postoji i ne mogu ga napraviti.")
             new["music_dir"] = d
+        if "eq" in new:
+            new["eq"] = [max(-12.0, min(12.0, float(x))) for x in new["eq"][:5]]
+            if len(new["eq"]) != 5:
+                raise RuntimeError("Neispravan ekvilajzer.")
+        if "crossfade" in new:
+            new["crossfade"] = max(0, min(12, new["crossfade"]))
         if "sc_browser" in new:
             _sc_info.clear()
         SETTINGS.update(new)
@@ -1768,7 +2215,64 @@ class Handler(BaseHTTPRequestHandler):
             if not self._authorized(qs):
                 return self._send(403, b"Forbidden", "text/plain")
             return self._media((qs.get("f") or [""])[0])
+        if u.path == "/stream":
+            if not self._authorized(qs):
+                return self._send(403, b"Forbidden", "text/plain")
+            return self._stream((qs.get("s") or [""])[0])
         self._send(404, b"Not found", "text/plain")
+
+    def _stream(self, source):
+        """Slušanje bez skidanja ide kroz aplikaciju, da na njega rade ekvilajzer i pretapanje."""
+        if not re.match(r"https?://|ytsearch1:", source):
+            return self._send(404, b"Not found", "text/plain")
+        m = re.match(r"bytes=(\d+)-(\d*)$", self.headers.get("Range") or "")
+        pos, want = (int(m[1]), int(m[2]) if m[2] else None) if m else (0, None)
+        chunk, sent_head = 1 << 20, False
+        try:
+            url, hd = stream_url(source)
+
+            def part(a, b):
+                h = {k: v for k, v in hd.items() if k.lower() not in ("range", "accept-encoding")}
+                return urllib.request.urlopen(urllib.request.Request(url, headers=dict(h, Range=f"bytes={a}-{b}")), timeout=20)
+            try:
+                r = part(pos, pos + chunk - 1)
+            except urllib.error.HTTPError as e:
+                if e.code not in (401, 403, 404, 410):
+                    raise
+                url, hd = stream_url(source, True)      # link je istekao
+                r = part(pos, pos + chunk - 1)
+            total = int((r.headers.get("Content-Range") or "/0").rsplit("/", 1)[-1])
+            if r.status != 206 or not total:
+                raise RuntimeError("server ne podržava premotavanje")
+            end = min(want, total - 1) if want is not None else total - 1
+            self.send_response(206 if m else 200)
+            self.send_header("Content-Type", r.headers.get("Content-Type") or "audio/webm")
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(end - pos + 1))
+            if m:
+                self.send_header("Content-Range", f"bytes {pos}-{end}/{total}")
+            self.end_headers()
+            sent_head = True
+            if self.command == "HEAD":
+                return r.close()
+            while True:
+                with r:
+                    while pos <= end:
+                        b = r.read(min(1 << 16, end - pos + 1))
+                        if not b:
+                            break
+                        self.wfile.write(b)
+                        pos += len(b)
+                if pos > end:
+                    return
+                r = part(pos, min(pos + chunk, end + 1) - 1)
+        except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError):
+            self.close_connection = True
+        except Exception as e:
+            log("stream", source, repr(e))
+            self.close_connection = True
+            if not sent_head:
+                self._send(502, (str(e) or "greška").encode("utf-8"), "text/plain; charset=utf-8")
 
     def _media(self, rel):
         try:
@@ -1834,26 +2338,71 @@ def start_server(port=0) -> int:
     return srv.server_address[1]
 
 
+def focus_window():
+    """Pokaži već otvoren prozor (korisnik je ponovo pokrenuo aplikaciju)."""
+    if WINDOW is not None:
+        top = WINDOW.on_top
+        WINDOW.restore()
+        WINDOW.on_top = True
+        WINDOW.on_top = top
+
+
+def show_running() -> bool:
+    """Aplikacija je već otvorena (ili se upravo otvara): pokaži nju umjesto druge kopije."""
+    if IS_WIN:
+        try:
+            import ctypes
+            ctypes.windll.user32.AllowSetForegroundWindow(-1)
+        except Exception:
+            pass
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    for _ in range(60):
+        i = read_json(INSTANCE_FILE, {})
+        if i:
+            try:
+                req = urllib.request.Request(f"http://127.0.0.1:{int(i['port'])}/api/focus", data=b"{}",
+                                             headers={"X-Token": i["token"], "Content-Type": "application/json"})
+                with opener.open(req, timeout=5):
+                    return True
+            except Exception as e:
+                log("show_running", repr(e))
+        time.sleep(0.5)
+        load_queue()
+        if QUEUE_OWNER:         # druga kopija se u međuvremenu ugasila
+            return False
+    return False
+
+
 def main():
     global WINDOW
     log(f"{APP_NAME} {VERSION} start, data={DATA_DIR}")
     clean_tmp()
     load_queue()
+    for _ in range(40):         # poslije ažuriranja stari prozor se još gasi i drži red
+        if QUEUE_OWNER or "--updated" not in sys.argv:
+            break
+        time.sleep(0.25)
+        load_queue()
+    if not QUEUE_OWNER and "--browser" not in sys.argv and show_running():
+        log("već je otvorena, gasim drugu kopiju")
+        os._exit(0)
     port = start_server(int(os.environ.get("TONAL_PORT", "0")))
     for _ in range(MAX_PARALLEL):
         threading.Thread(target=worker, daemon=True).start()
-    threading.Thread(target=auto_loop, daemon=True).start()
+    if QUEUE_OWNER:
+        write_json(INSTANCE_FILE, {"port": port, "token": TOKEN})
+    # druga kopija (ako prva ne odgovara) ne dira alate ni praćene playliste
+    for loop in (auto_loop, follow_loop, loudness_loop, app_update_loop) if QUEUE_OWNER else (app_update_loop,):
+        threading.Thread(target=loop, daemon=True).start()
     url = f"http://127.0.0.1:{port}/?t={TOKEN}"
     if "--browser" not in sys.argv:
         try:
             import webview
-            WINDOW = webview.create_window(APP_NAME, url, width=1240, height=800, min_size=(900, 600),
+            WINDOW = webview.create_window(APP_NAME, url, width=1240, height=800, min_size=(360, 170),
                                            background_color="#0a0a0f", text_select=False)
+            WINDOW.events.loaded += lambda: log("prozor spreman")
             webview.start(private_mode=False, storage_path=os.path.join(DATA_DIR, "web"))
-            save_queue()
-            for p in list(_procs.values()):
-                p.kill()
-            os._exit(0)     # ne čekaj pretvaranje: nezavršene pjesme se nastave pri sljedećem otvaranju
+            quit_app()
         except Exception:
             log("webview nije dostupan, otvaram preglednik", traceback.format_exc())
     import webbrowser

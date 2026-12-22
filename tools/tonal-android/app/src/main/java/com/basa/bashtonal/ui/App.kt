@@ -59,6 +59,9 @@ sealed class Screen {
     data object Search : Screen()
     data object Settings : Screen()
     data object ScLogin : Screen()
+    data object Transfer : Screen()
+    data object Sound : Screen()
+    data class Smart(val id: String) : Screen()
     data class Playlist(val id: String) : Screen()
 }
 
@@ -111,6 +114,9 @@ fun TonalRoot() {
                         Screen.Search -> SearchScreen()
                         Screen.Settings -> SettingsScreen()
                         Screen.ScLogin -> ScLoginScreen()
+                        Screen.Transfer -> TransferScreen()
+                        Screen.Sound -> SoundScreen()
+                        is Screen.Smart -> SmartScreen(s.id)
                         is Screen.Playlist -> PlaylistScreen(s.id)
                     }
                 }

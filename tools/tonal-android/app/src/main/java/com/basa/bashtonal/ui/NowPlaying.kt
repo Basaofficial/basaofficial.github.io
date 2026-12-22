@@ -175,6 +175,14 @@ fun NowPlayingScreen() {
                         }
                     }
                 }
+                val sv by com.basa.bashtonal.data.Stats.version.collectAsState()
+                if (key != null) {
+                    val fav = remember(key, sv) { com.basa.bashtonal.data.Stats.isFav(key) }
+                    RoundIcon(Ic.heart, size = 40.dp, iconSize = 20.dp, tint = if (fav) C.pink else Color.White) {
+                        com.basa.bashtonal.data.Stats.setFav(key, !fav)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
                 val t = track
                 val d = t?.let { DownloadService.stateOf(it.key).value }
                 when {

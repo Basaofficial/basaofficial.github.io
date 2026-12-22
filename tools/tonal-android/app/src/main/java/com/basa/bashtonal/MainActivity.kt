@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
             // nastavi prekinuto skidanje i dopuni omote za auto
             runCatching { com.basa.bashtonal.dl.DownloadService.resumePending(applicationContext) }
             com.basa.bashtonal.data.Library.fillMissingCovers()
+            com.basa.bashtonal.data.Follow.onAppOpen(applicationContext)
         }
     }
 
@@ -65,6 +66,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleShare(i: Intent?) {
+        val u = i?.data
+        if (i?.action == Intent.ACTION_VIEW && u?.scheme == "bashtonal") {
+            i.data = null       // da se ne otvori ponovo kad se ekran okrene
+            if (com.basa.bashtonal.data.Transfer.open(u)) { Nav.playerOpen = false; Nav.go(Screen.Library); Nav.push(Screen.Transfer) }
+            return
+        }
         if (i?.action != Intent.ACTION_SEND) return
         val text = i.getStringExtra(Intent.EXTRA_TEXT) ?: return
         val link = Yt.extractLink(text) ?: return

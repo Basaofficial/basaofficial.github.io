@@ -73,7 +73,7 @@ h1{font-size:30px;font-weight:800;margin-bottom:6px}
 .head .acts input{width:240px;padding:8px 12px}
 
 .list{width:100%}
-.row{display:grid;grid-template-columns:36px 1fr 1fr 60px 92px;align-items:center;gap:12px;padding:6px 12px;border-radius:8px}
+.row{display:grid;grid-template-columns:36px 1fr 1fr 60px 92px;min-height:52px;align-items:center;gap:12px;padding:6px 12px;border-radius:8px}
 .row.h{color:var(--mut);font-size:12px;border-bottom:1px solid var(--line);border-radius:0;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px}
 .row:not(.h):hover{background:var(--hover)}
 .row.playing .t b{color:var(--acc2)}
@@ -147,10 +147,40 @@ input[type=range]:hover::-webkit-slider-thumb{opacity:1}
 .vol{display:flex;align-items:center;justify-content:flex-end;gap:8px}
 .vol input{max-width:120px}
 
+#folCtl .cv{width:40px;height:40px;border-radius:6px}
+.heart{color:var(--mut)}.heart.on{color:var(--hot)}
+.modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:40}
+.box{background:#17171f;border:1px solid var(--line);border-radius:18px;padding:24px;width:min(520px,92vw);max-height:92vh;overflow:auto}
+.box h2{font-size:22px;margin-bottom:4px;display:flex;align-items:center}.box h2 .ib{margin-left:auto}
+.qr{background:#fff;border-radius:14px;padding:6px;display:grid;place-items:center;margin:16px auto;width:max-content}
+.qr svg{width:auto;height:auto;fill:none;display:block}
+.eq{display:flex;justify-content:space-between;gap:8px;margin:18px 0 8px}
+.eq label{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;color:var(--mut);font-size:12px}
+.eq b{color:var(--txt);font-variant-numeric:tabular-nums}
+.eq input{writing-mode:vertical-lr;direction:rtl;flex:none;width:5px;height:150px;background:#4d4d5a!important}
+.eq input::-webkit-slider-thumb{opacity:1!important;width:16px;height:16px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{padding:6px 14px;border-radius:20px;background:var(--panel2);border:1px solid var(--line);font-size:13px;font-weight:600}
+.presets button.on{background:#fff;color:#000}
+.opt{display:flex;align-items:center;gap:14px;padding:14px 0 0;margin-top:14px;border-top:1px solid var(--line)}
+.opt div{flex:1}.opt p{color:var(--mut);font-size:12px}
+.lyr{padding:20px 0 45vh;max-width:760px}
+.lyr p{font-size:24px;font-weight:700;color:#ffffff4d;padding:8px 0;cursor:pointer;transition:color .2s;line-height:1.3}
+.lyr p.on{color:#fff}.lyr p:hover{color:#ffffffa0}
+.lyr pre{font:inherit;font-size:17px;line-height:1.7;white-space:pre-wrap}
+.upd{margin:0 10px 10px;padding:12px;border-radius:12px;background:linear-gradient(135deg,#2a2060,#14423a);font-size:13px;text-align:left}
+.upd b{display:block}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(20px);background:#fff;color:#000;padding:10px 18px;border-radius:8px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:70vw}
 .toast.on{opacity:1;transform:translateX(-50%)}
 .toast.err{background:var(--hot);color:#fff}
 @media (max-width:900px){.app{grid-template-columns:76px 1fr}.logo span,.nav button span,.sec,.pl div,.nav .badge{display:none}.row{grid-template-columns:30px 1fr 60px 80px}.row .al{display:none}.job{grid-template-columns:48px 1fr 120px}.job>div:last-child{display:none}}
+/* mali plejer: isti prozor, samo smanjen */
+@media (max-width:640px){
+ .app{grid-template-columns:1fr;grid-template-rows:1fr;padding:0}aside,main{display:none}
+ footer{grid-column:1;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:10px;padding:12px 16px}
+ .np .cv{width:52px;height:52px}.vol input,.vol .ib:not(#bMini){display:none}
+ .vol{position:absolute;right:10px;top:8px}.np{padding-right:36px}.toast{bottom:10px;font-size:12px;max-width:92vw}
+}
 </style>
 </head>
 <body>
@@ -173,6 +203,16 @@ input[type=range]:hover::-webkit-slider-thumb{opacity:1}
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4zm-3 6h12l-1 12H7z"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 5h7l2 2h9v12H3z"/></symbol>
   <symbol id="i-retry" viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 1 7.7 6h-2.1A6 6 0 1 0 18 14h2a8 8 0 1 1-8-10zm5 0h4v4z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21 4 13a5.5 5.5 0 0 1 8-7.5A5.5 5.5 0 0 1 20 13z"/></symbol>
+  <symbol id="i-lyr" viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 4h16v2H4zm0 4h16v2H4zm0 4h10v2H4z"/></symbol>
+  <symbol id="i-eq" viewBox="0 0 24 24"><path d="M5 3h2v8H5zm0 14h2v4H5zm-2-4h6v2H3zM11 3h2v3h-2zm0 9h2v9h-2zM9 8h6v2H9zm8-5h2v10h-2zm0 16h2v2h-2zm-2-4h6v2h-6z"/></symbol>
+  <symbol id="i-mini" viewBox="0 0 24 24"><path d="M3 4h18v7h-2V6H5v12h6v2H3zm10 9h8v7h-8z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M7 1h10a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2zm0 4v13h10V5zm5 14.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zm-1 4v6l5 3 1-1.6-4-2.4V7z"/></symbol>
+  <symbol id="i-top" viewBox="0 0 24 24"><path d="M4 20V10h4v10zm6 0V4h4v16zm6 0v-7h4v7z"/></symbol>
+  <symbol id="i-dup" viewBox="0 0 24 24"><path d="M8 3h12v14H8zM4 7h2v12h10v2H4z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 2a6 6 0 0 1 6 6v5l2 3v1H4v-1l2-3V8a6 6 0 0 1 6-6zm-2 17h4a2 2 0 0 1-4 0z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></symbol>
 </svg>
 
@@ -187,9 +227,11 @@ input[type=range]:hover::-webkit-slider-thumb{opacity:1}
     </nav>
     <div class="sec">Playliste</div>
     <div class="pls" id="plList"></div>
+    <button class="upd" id="updBox" hidden></button>
   </aside>
 
   <main id="main">
+    <div id="diskBox" style="padding:0 28px"></div>
     <!-- TRAŽI -->
     <section class="view on" id="v-search">
       <h1>Traži i skini</h1>
@@ -226,16 +268,23 @@ input[type=range]:hover::-webkit-slider-thumb{opacity:1}
       <div id="jobList" style="margin-top:16px"></div>
     </section>
 
+    <!-- TEKST -->
+    <section class="view" id="v-lyr"><h1 id="lyrT"></h1><div class="sub" id="lyrA"></div><div class="lyr" id="lyr"></div></section>
+
     <!-- POSTAVKE -->
     <section class="view" id="v-set">
       <h1>Postavke</h1>
-      <div class="sub" id="verTxt"></div>
+      <div class="sub"><span id="verTxt"></span> · <a href="#" id="chkUpd" style="color:var(--acc2)">Provjeri novu verziju</a></div>
       <div style="margin-top:14px">
         <div class="setrow"><div><b>Folder za muziku</b><p>Svaka playlista ide u svoj podfolder.</p></div>
           <div class="ctl"><input type="text" id="sDir"><button class="btn o sm" id="pickDir">Odaberi…</button><button class="btn o sm" id="saveDir">Spremi</button></div></div>
         <div class="setrow"><div><b>Format</b><p>MP3 radi svugdje. M4A je najbrži (pjesma se ne pretvara, samo se spremi) i zvuči isto ili bolje.</p></div>
           <div class="ctl"><select id="sFmt"><option value="mp3">MP3</option><option value="m4a">M4A (AAC)</option><option value="opus">OPUS</option><option value="flac">FLAC</option></select>
           <select id="sQ"><option value="320">320 kbps</option><option value="256">256 kbps</option><option value="192">192 kbps</option><option value="128">128 kbps</option></select></div></div>
+        <div class="setrow"><div><b>Zvuk</b><p>Ekvilajzer, ista glasnoća svih pjesama i pretapanje jedne pjesme u drugu.</p></div>
+          <div class="ctl"><button class="btn o sm" onclick="openEq()"><svg><use href="#i-eq"/></svg>Podesi zvuk</button></div></div>
+        <div class="setrow"><div><b>Praćene playliste</b><p>Nove pjesme se same skinu. Provjerava se svaka 3 sata dok je aplikacija otvorena.</p></div>
+          <div class="ctl" id="folCtl" style="display:block"></div></div>
         <div class="setrow"><div><b>Istovremeno skidanje</b><p>Koliko pjesama se skida u isto vrijeme.</p></div>
           <div class="ctl"><select id="sPar"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div></div>
         <div class="setrow"><div><b>YouTube kolačići</b><p>Ako YouTube traži "Sign in to confirm you're not a bot", odaberi preglednik u kojem si prijavljen na YouTube. Chrome i Edge moraju biti zatvoreni dok se skida, Firefox ne mora.</p></div>
@@ -262,11 +311,11 @@ input[type=range]:hover::-webkit-slider-thumb{opacity:1}
       </div>
       <div class="seek"><span id="tCur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0"><span id="tDur">0:00</span></div>
     </div>
-    <div class="vol"><button class="ib" id="bMute"><svg><use href="#i-vol"/></svg></button><input type="range" id="vol" min="0" max="100" value="80"></div>
+    <div class="vol"><button class="ib" id="bLyr" title="Tekst pjesme"><svg><use href="#i-lyr"/></svg></button><button class="ib" id="bEq" title="Zvuk i ekvilajzer"><svg><use href="#i-eq"/></svg></button><button class="ib" id="bMini" title="Mali plejer"><svg><use href="#i-mini"/></svg></button><button class="ib" id="bMute"><svg><use href="#i-vol"/></svg></button><input type="range" id="vol" min="0" max="100" value="80"></div>
   </footer>
 </div>
 <div class="toast" id="toast"></div>
-<audio id="au" preload="auto"></audio>
+<div id="modal"></div>
 
 <script>
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
@@ -285,7 +334,7 @@ async function api(m, body={}) {
 let toastT;
 function toast(msg, err) { const t=$('toast'); t.textContent=msg; t.className='toast on'+(err?' err':''); clearTimeout(toastT); toastT=setTimeout(()=>t.className='toast',err?5000:2400); }
 
-let S = {settings:{}, tools:{}};
+let S = {settings:{crossfade:3, normalize:true, eq:[0,0,0,0,0], volume:.8}, tools:{}, tools_job:{}, windows:/Win/.test(navigator.platform)};
 let LIB = {tracks:[], playlists:[]};
 let RESULT = null;
 let JOBS = [];
@@ -298,6 +347,7 @@ function show(v) {
   document.querySelectorAll('.pl').forEach(b => b.classList.toggle('on', v === 'lib' && b.dataset.pl === String(libFilter)));
   $('main').scrollTop = 0;
   if (v === 'lib') loadLib();
+  if (v !== 'lyr') $('bLyr').classList.remove('on');
 }
 document.querySelectorAll('.nav button').forEach(b => b.onclick = () => { if (b.dataset.v==='lib') libFilter=null; show(b.dataset.v); });
 
@@ -307,15 +357,22 @@ async function loadState() {
   const s = S.settings;
   $('sDir').value = s.music_dir; $('sFmt').value = s.format; $('sQ').value = s.quality; $('sPar').value = s.parallel; $('sCk').value = s.cookies_browser; $('sSc').value = s.sc_browser; $('sAuto').value = s.auto_update ? '1' : '';
   $('sQ').style.display = s.format === 'mp3' ? '' : 'none';
-  $('vol').value = Math.round((s.volume ?? .8) * 100); au.volume = s.volume ?? .8; volUI();
+  $('vol').value = Math.round((s.volume ?? .8) * 100); setVol(); volUI(); applyEq();
   $('verTxt').textContent = 'Verzija ' + S.version;
-  renderTools(S.tools, S.tools_job);
+  renderTools(S.tools, S.tools_job); renderDisk(S.music_missing, S.music_dir);
+}
+/* folder za muziku na USB-u ili disku koji nije spojen */
+let diskWas = null;
+function renderDisk(m, dir) {
+  if (m === diskWas) return; const back = diskWas; diskWas = m;
+  $('diskBox').innerHTML = m ? `<div class="banner" style="background:#3a2418"><div style="flex:1"><b>Folder ${esc(m)} nije dostupan</b><p>USB ili disk nije spojen. Dok ga ne spojiš, muzika se sprema u ${esc(dir || 'folder Muzika')}.</p></div><button class="btn o sm" onclick="show('set')">Odaberi drugi folder</button></div>` : '';
+  if (back !== null) loadLib();
 }
 function renderTools(tools, tj) {
   const ready = tools['yt-dlp'] && tools['ffmpeg'];
   const names = Object.entries(tools).map(([k,v]) => `<span class="chip" style="color:${v?'var(--acc2)':'var(--hot)'}">${v?'✓':'✗'} ${k}</span>`).join('');
-  let btns = '';
-  if (S.windows) btns = (!ready || !tools.deno) ? `<button class="btn sm" onclick="installTools()">Instaliraj alate</button>` : `<button class="btn o sm" onclick="updYt(this)">Ažuriraj yt-dlp</button>`;
+  let btns = tj.running ? `<span class="sub"><span class="spin" style="width:14px;height:14px"></span> ${esc(tj.step)}…</span>` : '';
+  if (S.windows && !tj.running) btns = (!ready || !tools.deno) ? `<button class="btn sm" onclick="installTools()">Instaliraj alate</button>` : `<button class="btn o sm" onclick="updYt(this)">Ažuriraj yt-dlp</button>`;
   $('toolsCtl').innerHTML = names + btns;
   let b = '';
   if (tj.running) b = `<div class="banner"><span class="spin"></span><div><b>${esc(tj.step)}…</b><p>${ready ? 'Preuzimanja nastavljaju čim ovo završi.' : 'Ovo se radi samo prvi put.'}</p><div class="bar"><i style="width:${tj.pct}%"></i></div></div></div>`;
@@ -353,7 +410,7 @@ async function openQuery(q) {
   try {
     const r = await api('resolve', {q});
     if (seq !== searchSeq) return;
-    RESULT = r; moreBusy = false; renderResult(); if (LISTS) addBack();
+    RESULT = r; r.url = q; moreBusy = false; renderResult(); if (LISTS) addBack();
     if (r.kind === 'search') scMore(seq);
     else if (r.kind === 'soundcloud' && !r.login) scCheck(seq, r.tracks.filter(t => t.original));
   } catch(err) { if (seq === searchSeq) $('result').innerHTML = `<div class="empty">${ico('search')}<div>${esc(err.message)}</div></div>`; if (LISTS) addBack(); }
@@ -503,9 +560,10 @@ function renderResult() {
       ${R.note?`<div class="hint">${esc(R.note)}</div>`:''}
       <div class="acts">${R.kind!=='search'?`<button class="btn g" id="dlAll">${ico('dl')}Skini ${isList?'sve ('+R.tracks.length+')':'pjesmu'}</button>
         <input id="plName" placeholder="Playlista (folder) — prazno = bez" value="${esc(defName)}" title="U koji folder/playlistu da spremim">`:''}
+        ${canFollow(R)?`<button class="btn o" id="fol"></button>`:''}
         <button class="btn o" id="playAll">${ico('play')}Slušaj</button></div></div></div>
     <div id="scHint"></div><div id="resRows"></div><div class="more" id="more"></div>`;
-  renderResRows(); renderMore();
+  renderResRows(); renderMore(); folBtn();
   if ($('dlAll')) $('dlAll').onclick = () => {
     const l = R.kind === 'soundcloud' ? R.tracks.filter(t => t.original) : R.tracks;
     l.length ? download(l, $('plName').value.trim()) : toast('Nijedna pjesma nema original za skidanje', 1);
@@ -570,58 +628,159 @@ async function download(tracks, playlist) {
   try { await api('download', {tracks, playlist}); toast(`Dodano u preuzimanja: ${pj(tracks.length)}`); pollJobs(); }
   catch(e) { toast(e.message, 1); }
 }
-const streamItem = t => ({key:t.key, title:t.title, artist:t.artist, thumb:t.thumb, source:t.source, stream:true});
+const streamItem = t => ({key:t.key, title:t.title, artist:t.artist, thumb:t.thumb, source:t.source, stream:true, seconds:t.seconds||0});
+
+/* ---------- praćene playliste ---------- */
+let FOL = [];
+const canFollow = R => ['youtube-playlist','spotify-playlist','spotify-album'].includes(R.kind);
+const folOn = R => FOL.some(f => f.url === R.url);
+function folBtn() {
+  const b = $('fol'); if (!b) return; const R = RESULT, on = folOn(R);
+  b.innerHTML = ico(on ? 'check' : 'bell') + (on ? 'Pratiš' : 'Prati'); b.title = on ? 'Klikni da prestaneš pratiti' : 'Nove pjesme iz ove playliste će se same skidati';
+  b.onclick = async () => {
+    try {
+      const r = on ? await api('unfollow', {url:R.url}) : await api('follow', {url:R.url, kind:R.kind, title:R.title, cover:R.cover, playlist:$('plName').value.trim() || R.title, keys:R.tracks.map(t => t.key)});
+      FOL = r.list; folBtn(); renderFol();
+      toast(on ? 'Više ne pratiš ovu playlistu' : 'Nove pjesme će se same skidati. Postojeće skini dugmetom Skini sve.');
+    } catch(e) { toast(e.message, 1); }
+  };
+}
+function renderFol() {
+  $('folCtl').innerHTML = !FOL.length ? '<span class="sub">Nijedna. Otvori YouTube ili Spotify playlistu i klikni Prati.</span>' :
+    FOL.map((f,i) => `<div style="display:flex;align-items:center;gap:10px;padding:6px 0">${cover(f.cover)}<div style="flex:1;min-width:0"><b>${esc(f.title)}</b><p class="sub" style="font-size:12px">${f.error?`<span style="color:var(--hot)">${esc(f.error)}</span>`:`Folder ${esc(f.playlist)}${f.found?` · do sada novih: ${f.found}`:''}`}</p></div><button class="btn o sm" data-u="${i}">Prestani</button></div>`).join('') + '<button class="btn o sm" id="folNow" style="margin-top:8px">Provjeri sada</button>';
+  $('folCtl').querySelectorAll('[data-u]').forEach(b => b.onclick = async () => { FOL = (await api('unfollow', {url:FOL[+b.dataset.u].url})).list; renderFol(); folBtn(); });
+  if ($('folNow')) $('folNow').onclick = async e => { e.target.disabled = true; e.target.textContent = 'Provjeravam…'; try { const r = await api('follow_check'); FOL = r.list; toast(r.new ? 'Skidam nove pjesme: ' + r.new : 'Nema novih pjesama'); pollJobs(); } catch(x) { toast(x.message, 1); } renderFol(); };
+}
+
+/* ---------- prenos na telefon ---------- */
+let shT;
+function closeModal() { $('modal').innerHTML = ''; clearTimeout(shT); if (shOn) { shOn = false; api('share_stop').catch(() => {}); } }
+let shOn = false;
+const modal = html => { $('modal').innerHTML = `<div class="modal"><div class="box">${html}</div></div>`; $('modal').querySelector('.modal').onmousedown = e => { if (e.target.classList.contains('modal')) closeModal(); }; };
+const modalHead = t => `<h2>${esc(t)}<button class="ib" onclick="closeModal()">${ico('x')}</button></h2>`;
+async function openShare(name, files, host='') {
+  modal(modalHead('Na telefon') + '<div class="loading"><span class="spin"></span>Pripremam…</div>');
+  try { shOn = true; drawShare(await api('share_start', {name, files, host}), name, files); }
+  catch(e) { shOn = false; modal(modalHead('Na telefon') + `<p class="sub" style="margin-top:14px">${esc(e.message)}</p>`); }
+}
+function drawShare(r, name, files) {
+  modal(modalHead('Na telefon') + `<div class="sub">${esc(r.name)} · ${pj(r.count)} · ${(r.size/1048576).toFixed(0)} MB</div>
+    <div class="qr">${r.qr}</div>
+    <ol class="sub" style="padding-left:20px;line-height:1.8"><li>Telefon i računar moraju biti na istom Wi-Fi-ju.</li><li>Skeniraj kod kamerom telefona i otvori link.</li><li>Dodirni <b>Otvori u Bash Tonalu</b>.</li></ol>
+    <p class="sub" style="font-size:12px;margin-top:10px">Ako Windows pita za dozvolu mreže, klikni Dozvoli. Kad zatvoriš ovaj prozor, prenos se gasi.</p>
+    ${r.ips.length > 1 ? `<div style="margin-top:12px" class="sub">Link se ne otvara? Probaj drugu adresu: <select id="shIp">${r.ips.map(i => `<option ${i===r.host?'selected':''}>${esc(i)}</option>`).join('')}</select></div>` : ''}
+    <div class="bar" style="margin-top:18px"><i id="shBar"></i></div><div class="st" id="shSt">Čekam telefon…</div>`);
+  if ($('shIp')) $('shIp').onchange = e => openShare(name, files, e.target.value);
+  const tick = async () => {
+    try {
+      const i = await api('share_info'); if (!$('shSt')) return;
+      if (!i.alive) { $('shSt').textContent = 'Prenos je ugašen.'; shOn = false; return; }
+      $('shBar').style.width = (i.done / i.count * 100) + '%';
+      $('shSt').textContent = i.done >= i.count ? '✓ Sve je prebačeno' : i.done ? `Prebačeno ${i.done} od ${i.count}` : i.seen ? 'Telefon je spojen' : 'Čekam telefon…';
+    } catch(e) {}
+    shT = setTimeout(tick, 1000);
+  };
+  tick();
+}
+
+/* ---------- nova verzija ---------- */
+function renderUpd(u) {
+  const b = $('updBox'); b.hidden = !u || !u.version; if (b.hidden) return;
+  b.innerHTML = u.running ? `<b>Ažuriram na ${esc(u.version)}…</b><div class="bar" style="margin-top:8px"><i style="width:${u.pct}%"></i></div>` : `<b>Nova verzija ${esc(u.version)}</b>${u.error ? `<span style="color:#ffb3c0">${esc(u.error)}</span>` : 'Klikni da se ažurira'}`;
+  b.onclick = u.running ? null : async () => { await api('app_update').catch(e => toast(e.message, 1)); pollJobs(); };
+}
+$('chkUpd').onclick = async e => { e.preventDefault(); try { const r = await api('app_check'); renderUpd(r.app_update); toast(r.new ? 'Ima nova verzija, klikni lijevo dole' : 'Imaš najnoviju verziju'); } catch(x) { toast('Ne mogu provjeriti. Provjeri internet.', 1); } };
+
+/* ---------- omiljene ---------- */
+async function setFav(t, on) {
+  try { await api('fav', {file:t.file, on}); } catch(e) { return toast(e.message, 1); }
+  const l = LIB.tracks.find(x => x.file === t.file); if (l) l.fav = on ? Date.now()/1000 : 0;
+  renderPl(); if ($('v-lib').classList.contains('on')) renderLib(); npHeart();
+}
 
 /* ---------- biblioteka ---------- */
 async function loadLib() {
   try { LIB = await api('library'); } catch(e) { toast(e.message, 1); return; }
-  indexLib(); renderPl(); if ($('v-lib').classList.contains('on')) renderLib();
+  dupCache = dups(); indexLib(); renderPl(); if ($('v-lib').classList.contains('on')) renderLib();
   updateActs();
 }
 const refreshPl = loadLib;
+const SMART = {'*fav':['Omiljene','heart','#ff5470,#7c5cff'],'*top':['Najslušanije','top','#22d3a6,#1b5e8f'],'*rec':['Nedavno slušane','clock','#f0a13c,#a33c7a'],'*dup':['Duple pjesme','dup','#4d4d5a,#2a2a35']};
+const smartCv = k => `<div class="cv" style="background:linear-gradient(135deg,${SMART[k][2]})">${ico(SMART[k][1])}</div>`;
 function renderPl() {
   const loose = LIB.tracks.filter(t => !t.playlist).length;
   $('plList').innerHTML = `<button class="pl" data-pl="null"><div class="cv" style="background:linear-gradient(135deg,#5b3df5,#9fe8d8)">${ico('note')}</div><div style="min-width:0"><b>Sve pjesme</b><small>${pj(LIB.tracks.length)}</small></div></button>` +
+    Object.keys(SMART).map(k => [k, smartList(k).length]).filter(x => x[1]).map(([k,n]) => `<button class="pl" data-pl="${k}">${smartCv(k)}<div style="min-width:0"><b>${SMART[k][0]}</b><small>${pj(n)}</small></div></button>`).join('') +
     (loose && LIB.playlists.length ? `<button class="pl" data-pl=""><div class="cv">${ico('note')}</div><div style="min-width:0"><b>Pojedinačne</b><small>${pj(loose)}</small></div></button>` : '') +
     LIB.playlists.map(p => `<button class="pl" data-pl="${esc(p.name)}">${cover(p.cover)}<div style="min-width:0"><b>${esc(p.name)}</b><small>Playlista · ${p.count}</small></div></button>`).join('');
   $('plList').querySelectorAll('.pl').forEach(b => b.onclick = () => { libFilter = b.dataset.pl === 'null' ? null : b.dataset.pl; show('lib'); });
   document.querySelectorAll('.pl').forEach(b => b.classList.toggle('on', $('v-lib').classList.contains('on') && b.dataset.pl === String(libFilter)));
 }
-function libTracks() { return libFilter === null ? LIB.tracks : LIB.tracks.filter(t => t.playlist === libFilter); }
+const cleanT = t => low(t).replace(/\s*[(\[][^)\]]*(official|video|audio|lyrics?|visualizer|hd|4k|remaster|explicit|spot)[^)\]]*[)\]]/g,'').replace(/\s+(ft\.?|feat\.?)\s.*$/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'dj').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const secs = d => (d||'').split(':').reduce((a,x) => a*60 + (+x||0), 0);
+function dups() {
+  const g = new Map();
+  LIB.tracks.forEach(t => { const k = cleanT(t.title) + '|' + cleanT((t.artist||'').split(',')[0]); if (k.length > 2) g.has(k) ? g.get(k).push(t) : g.set(k, [t]); });
+  const out = [];
+  for (const l of g.values()) {
+    if (l.length < 2) continue;
+    l.sort((a,b) => secs(a.duration) - secs(b.duration));
+    // ista pjesma = isto ime i trajanje do 5 s razlike (uživo i remix verzije nisu duple)
+    let run = [l[0]];
+    for (let i = 1; i <= l.length; i++) {
+      if (i < l.length && secs(l[i].duration) - secs(l[i-1].duration) <= 5) { run.push(l[i]); continue; }
+      if (run.length > 1) out.push(...run.sort((a,b) => b.size - a.size));
+      run = [l[i]];
+    }
+  }
+  return out;
+}
+let dupCache = [];
+function smartList(k) {
+  if (k === '*fav') return LIB.tracks.filter(t => t.fav).sort((a,b) => b.fav - a.fav);
+  if (k === '*top') return LIB.tracks.filter(t => t.plays).sort((a,b) => b.plays - a.plays || b.last - a.last).slice(0, 100);
+  if (k === '*rec') return LIB.tracks.filter(t => t.last).sort((a,b) => b.last - a.last).slice(0, 100);
+  return dupCache;
+}
+function libTracks() { return SMART[libFilter] ? smartList(libFilter) : libFilter === null ? LIB.tracks : LIB.tracks.filter(t => t.playlist === libFilter); }
 function renderLib() {
   const list = libTracks();
-  const name = libFilter === null ? 'Sve pjesme' : libFilter === '' ? 'Pojedinačne pjesme' : libFilter;
+  const name = libFilter === null ? 'Sve pjesme' : libFilter === '' ? 'Pojedinačne pjesme' : SMART[libFilter] ? SMART[libFilter][0] : libFilter;
   const pl = LIB.playlists.find(p => p.name === libFilter);
-  $('libHead').innerHTML = `<div class="head">${libFilter===null?`<div class="cv" style="background:linear-gradient(135deg,#5b3df5,#9fe8d8)">${ico('note')}</div>`:cover(pl&&pl.cover)}<div>
-    <div class="k">${libFilter===null?'Biblioteka':'Playlista'}</div><h2>${esc(name)}</h2><div class="sub">${pj(list.length)} · ${esc(LIB.root)}</div>
+  $('libHead').innerHTML = `<div class="head">${libFilter===null?`<div class="cv" style="background:linear-gradient(135deg,#5b3df5,#9fe8d8)">${ico('note')}</div>`:SMART[libFilter]?smartCv(libFilter):cover(pl&&pl.cover)}<div>
+    <div class="k">${libFilter===null?'Biblioteka':'Playlista'}</div><h2>${esc(name)}</h2><div class="sub">${pj(list.length)} · ${libFilter==='*dup'?'ista pjesma više puta, prva u grupi je najveći fajl':esc(LIB.root)}</div>
     <div class="acts"><button class="btn g" id="lPlay" ${list.length?'':'disabled'}>${ico('play')}Pusti</button>
     <button class="btn o" id="lShuf" ${list.length?'':'disabled'}>${ico('shuf')}Nasumično</button>
+    <button class="btn o" id="lPhone" ${list.length?'':'disabled'}>${ico('phone')}Na telefon</button>
     <button class="btn o" id="lOpen">${ico('folder')}Folder</button></div></div></div>`;
   $('lPlay').onclick = () => { shuffle=false; shufUI(); playList(list.map(libItem), 0); };
   $('lShuf').onclick = () => { shuffle=true; shufUI(); playList(list.map(libItem), Math.floor(Math.random()*list.length)); };
-  $('lOpen').onclick = () => api('open_folder', {rel: libFilter || ''});
-  $('libList').innerHTML = trackRows(list, {col:'Playlista', colVal: t => t.playlist || '—', empty:'Biblioteka je prazna. Idi na "Traži i skini" i skini nešto.',
-    actions: () => `<button class="ib" data-act="del" title="Obriši">${ico('trash')}</button>`});
+  $('lOpen').onclick = () => api('open_folder', {rel: SMART[libFilter] ? '' : libFilter || ''});
+  $('lPhone').onclick = () => openShare(name, list.map(t => t.file));
+  const dup = libFilter === '*dup';
+  $('libList').innerHTML = trackRows(list, {col: dup ? 'Playlista i veličina' : 'Playlista', colVal: t => (t.playlist || '—') + (dup ? ` · ${(t.size/1048576).toFixed(1)} MB` : libFilter === '*top' ? ` · slušano ${t.plays}×` : ''), empty:'Biblioteka je prazna. Idi na "Traži i skini" i skini nešto.',
+    actions: t => `<button class="ib heart${t.fav?' on':''}" data-act="fav" title="Omiljena">${ico('heart')}</button><button class="ib" data-act="del" title="Obriši">${ico('trash')}</button>`});
   bindRows($('libList'), list, async (t,i,act) => {
+    if (act === 'fav') return setFav(t, !t.fav);
     if (act === 'del') { if (!confirm(`Obrisati "${t.title}" s diska?`)) return; try { await api('delete', {file:t.file}); toast('Obrisano'); loadLib(); } catch(e) { toast(e.message,1); } }
     else playList(list.map(libItem), i);
   });
 }
-const libItem = t => ({key:t.key, title:t.title, artist:t.artist, thumb:t.thumb, file:t.file});
+const libItem = t => ({key:t.key, title:t.title, artist:t.artist, thumb:t.thumb, file:t.file, lufs:t.lufs, seconds:secs(t.duration)});
 
 /* ---------- preuzimanja ---------- */
-let pollT, lastDone = 0;
+let pollT, lastDone = 0, updating = false;
 async function pollJobs() {
   clearTimeout(pollT);
   try {
     const r = await api('jobs');
-    JOBS = r.jobs; jobMap = new Map(JOBS.map(j => [j.source, j])); renderJobs();
+    JOBS = r.jobs; jobMap = new Map(JOBS.map(j => [j.source, j])); renderJobs(); renderUpd(r.app_update); updating = r.app_update.running; S.windows = r.windows; renderDisk(r.music_missing, S.music_dir);
     if (JSON.stringify(r.tools)!==JSON.stringify(S.tools) || r.tools_job.running || S.tools_job.running !== r.tools_job.running) renderTools(r.tools, r.tools_job);
     const done = JOBS.filter(j => j.status==='gotovo').length;
     if (done !== lastDone) { lastDone = done; loadLib(); }
     else updateActs();
   } catch(e) {}
-  const busy = JOBS.some(j => !['gotovo','postoji','greška'].includes(j.status)) || S.tools_job.running;
+  const busy = JOBS.some(j => !['gotovo','postoji','greška'].includes(j.status)) || S.tools_job.running || updating;
   pollT = setTimeout(pollJobs, busy ? 700 : 3000);
 }
 const DONE = ['gotovo','postoji'];
@@ -648,8 +807,37 @@ $('retryAll').onclick = () => api('retry', {id:0}).then(pollJobs).catch(e => toa
 $('clearDone').onclick = async () => { await api('clear_done'); pollJobs(); };
 function playFile(f) { const t = LIB.tracks.find(x => x.file === f); if (t) playList([libItem(t)], 0); }
 
-/* ---------- plejer ---------- */
-const au = $('au');
+/* ---------- plejer ----------
+   Dva "špila": dok jedan svira, drugi unaprijed učita sljedeću pjesmu, pa se pretope jedan u drugi.
+   špil -> glasnoća pjesme -> pretapanje -> ekvilajzer -> jačina */
+const decks = [0,1].map(() => { const el = new Audio(); el.preload = 'auto'; return {el, src:''}; });
+let cur = 0, au = decks[0].el, AC = null, bus, pre, master, bands = [];
+const EQF = [60, 230, 910, 3600, 14000];
+const PRE = {ravno:['Ravno',[0,0,0,0,0]], auto:['Auto',[5,2,-1,2,4]], slus:['Slušalice',[3,1,0,1,3]], zvuc:['Zvučnik',[-3,3,2,3,1]], bas:['Jači bas',[7,4,0,0,0]], glas:['Glas',[-4,-1,3,4,1]], tiho:['Noću',[-6,-3,1,1,-2]]};
+function graph() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  AC = new AudioContext({latencyHint:'playback'});
+  bus = AC.createGain(); pre = AC.createGain(); master = AC.createGain();
+  bands = EQF.map((f,i) => { const b = AC.createBiquadFilter(); b.type = i === 0 ? 'lowshelf' : i === 4 ? 'highshelf' : 'peaking'; b.frequency.value = f; b.Q.value = .9; return b; });
+  [bus, pre, ...bands, master, AC.destination].reduce((a,b) => (a.connect(b), b));
+  decks.forEach(d => { d.norm = AC.createGain(); d.fade = AC.createGain(); AC.createMediaElementSource(d.el).connect(d.norm).connect(d.fade).connect(bus); });
+  setVol(); applyEq();
+}
+let muted = false;
+function setVol() { if (master) master.gain.value = muted ? 0 : Math.pow($('vol').value / 100, 1.6); }
+function applyEq() {
+  if (!AC) return;
+  const s = S.settings, g = s.eq_on ? s.eq : [0,0,0,0,0];
+  bands.forEach((b,i) => b.gain.setTargetAtTime(g[i], AC.currentTime, .03));
+  pre.gain.setTargetAtTime(Math.pow(10, -Math.max(0, ...g) / 20), AC.currentTime, .03);   // da pojačan bas ne krči
+  decks.forEach(d => d.t && setNorm(d));
+}
+function setNorm(d) {   // glasne pjesme se stišaju na -14 LUFS, tihe ostaju
+  const l = d.t.lufs < -1 ? d.t.lufs : -9;
+  d.norm.gain.value = S.settings.normalize ? Math.min(1, Math.max(.1, Math.pow(10, (-14 - l) / 20))) : 1;
+}
+const srcOf = t => t.file ? '/media?t=' + encodeURIComponent(TOKEN) + '&f=' + encodeURIComponent(t.file) : '/stream?t=' + encodeURIComponent(TOKEN) + '&s=' + encodeURIComponent(t.source);
+
 let Q = [], qi = -1, order = [], shuffle = false, repeat = 0; // 0 off, 1 all, 2 one
 function playList(items, i) {
   Q = items; order = Q.map((_,k)=>k);
@@ -657,65 +845,159 @@ function playList(items, i) {
   else qi = i;
   load();
 }
-let loadSeq = 0;
-async function load(fresh) {
+const peek = () => qi < order.length - 1 ? qi + 1 : repeat === 1 ? 0 : -1;
+const other = () => decks[1 - cur];
+function putDeck(d, t) { const src = srcOf(t); if (d.src !== src) { d.src = src; d.el.src = src; } d.t = t; if (AC) setNorm(d); }
+function curve(d, up, sec) {
+  const g = d.fade.gain; g.cancelScheduledValues(0);
+  if (!sec) { g.value = up ? 1 : 0; return; }
+  g.setValueCurveAtTime(Float32Array.from({length:32}, (_,i) => { const x = i / 31 * Math.PI / 2; return up ? Math.sin(x) : Math.cos(x); }), AC.currentTime, sec);
+}
+let loadSeq = 0, counted = false, fadeT;
+/* fade > 0: pretopi trenutnu u novu. auto: pjesma je sama došla na red, koristi već učitan špil */
+async function load(fade = 0, auto = false) {
   const t = Q[order[qi]]; if (!t) return;
-  const seq = ++loadSeq;
-  renderNP(t, t.stream ? 'UČITAVAM…' : '');
-  markPlaying();
+  const seq = ++loadSeq; counted = false; clearTimeout(fadeT); graph();
+  const old = decks[cur];
+  if (auto || fade) { cur = 1 - cur; au = decks[cur].el; } else other().el.pause();
+  const d = decks[cur];
+  if (!fade) old.el.pause();
+  renderNP(t, t.stream ? 'UČITAVAM…' : ''); markPlaying(); lyrLoad();
   try {
-    let src;
-    if (t.file) src = '/media?t=' + encodeURIComponent(TOKEN) + '&f=' + encodeURIComponent(t.file);
-    else src = (await api('stream', {source:t.source, fresh: !!fresh})).url;
+    putDeck(d, t); if (d.el.currentTime) d.el.currentTime = 0;
+    curve(d, true, fade);
+    if (fade) { curve(old, false, fade); fadeT = setTimeout(() => old.el.pause(), fade * 1000 + 60); }
+    await d.el.play();
     if (seq !== loadSeq) return;
-    au.src = src; await au.play();
     renderNP(t, t.stream ? 'STREAM' : '');
     if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({title:t.title, artist:t.artist, artwork:t.thumb?[{src:t.thumb}]:[]});
   } catch(e) {
     if (seq !== loadSeq || e.name === 'AbortError') return;
-    if (t.stream && !fresh && e.name === 'NotSupportedError') return load(true);   // link je istekao, uzmi novi
-    toast('Ne mogu pustiti: ' + e.message, 1); renderNP(t, '');
+    d.src = ''; let msg = e.message;
+    if (t.stream) try { const r = await fetch(srcOf(t), {headers:{Range:'bytes=0-1'}}); if (r.status === 502) msg = await r.text(); } catch(x) {}
+    toast('Ne mogu pustiti: ' + msg, 1); renderNP(t, '');
   }
 }
+function tick(d) {
+  const t = d.t, len = au.duration, left = len - au.currentTime;
+  if (t.file && !counted && (au.currentTime >= 30 || au.currentTime > len / 2)) {
+    counted = true; const l = LIB.tracks.find(x => x.file === t.file);
+    if (l) { l.plays++; l.last = Date.now()/1000; } api('played', {file:t.file}).then(renderPl).catch(() => {});
+  }
+  const n = peek(); if (!isFinite(left) || n < 0 || repeat === 2 || au.paused) return;
+  const cf = Math.min(S.settings.crossfade ?? 0, len / 4), nt = Q[order[n]];
+  if (left < cf + 20 && other().el.paused && srcOf(nt) !== other().src) putDeck(other(), nt);
+  if (cf > 0 && left <= cf && left > .3) { qi = n; load(Math.max(.3, left), true); }
+}
 function renderNP(t, tag) {
-  $('np').innerHTML = `${cover(t.thumb)}<div style="min-width:0">${tag?`<div class="live">${tag}</div>`:''}<b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div>`;
+  $('np').innerHTML = `${cover(t.thumb)}<div style="min-width:0">${tag?`<div class="live">${tag}</div>`:''}<b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div>${t.file?`<button class="ib heart" id="npFav" title="Omiljena">${ico('heart')}</button>`:''}`;
+  npHeart();
   document.title = t.title + ' · Bash Tonal';
+}
+function npHeart() {
+  const b = $('npFav'), t = Q[order[qi]]; if (!b || !t) return;
+  const l = LIB.tracks.find(x => x.file === t.file); b.classList.toggle('on', !!(l && l.fav)); b.onclick = () => l && setFav(l, !l.fav);
 }
 function markPlaying() { const t = Q[order[qi]]; document.querySelectorAll('.row[data-key]').forEach(r => r.classList.toggle('playing', !!t && r.dataset.key === t.key)); }
 function next(auto) {
   if (!Q.length) return;
   if (auto && repeat === 2) { au.currentTime = 0; au.play(); return; }
   if (qi < order.length - 1) qi++; else if (repeat === 1 || !auto) qi = 0; else { au.pause(); return; }
-  load();
+  load(0, !!auto);
 }
 function prev() { if (au.currentTime > 3 || qi <= 0) { au.currentTime = 0; return; } qi--; load(); }
-function toggle() { if (!au.getAttribute('src')) { const l = libTracks(); if (l.length) playList(l.map(libItem), 0); return; } au.paused ? au.play() : au.pause(); }
+function toggle() { if (!au.getAttribute('src')) { const l = libTracks(); if (l.length) playList(l.map(libItem), 0); return; } if (au.paused) { graph(); au.play(); } else { au.pause(); other().el.pause(); clearTimeout(fadeT); curve(decks[cur], true, 0); } }
 const fmt = s => isFinite(s) ? (s >= 3600 ? Math.floor(s/3600) + ':' + String(Math.floor(s/60)%60).padStart(2,'0') : Math.floor(s/60)) + ':' + String(Math.floor(s%60)).padStart(2,'0') : '0:00';
-au.onplay = au.onpause = () => $('bPlay').innerHTML = ico(au.paused ? 'play' : 'pause');
-au.onended = () => next(true);
 let seeking = false;
-au.ontimeupdate = () => { if (seeking) return; const p = au.duration ? au.currentTime / au.duration * 1000 : 0; $('seek').value = p; $('seek').style.setProperty('--p', p/10 + '%'); $('tCur').textContent = fmt(au.currentTime); $('tDur').textContent = fmt(au.duration); };
+decks.forEach(d => {
+  const el = d.el;
+  el.onplay = el.onpause = () => { if (el === au) $('bPlay').innerHTML = ico(au.paused ? 'play' : 'pause'); };
+  el.onended = () => { if (el === au) next(true); };
+  el.ontimeupdate = () => { if (el === au) { timeUI(); lyrTick(); tick(d); } };
+});
+const timeUI = () => { if (seeking) return; const p = au.duration ? au.currentTime / au.duration * 1000 : 0; $('seek').value = p; $('seek').style.setProperty('--p', p/10 + '%'); $('tCur').textContent = fmt(au.currentTime); $('tDur').textContent = fmt(au.duration); };
 $('seek').oninput = e => { seeking = true; e.target.style.setProperty('--p', e.target.value/10 + '%'); $('tCur').textContent = fmt(e.target.value/1000*(au.duration||0)); };
 $('seek').onchange = e => { if (au.duration) au.currentTime = e.target.value/1000*au.duration; seeking = false; };
 $('bPlay').onclick = toggle; $('bNext').onclick = () => next(false); $('bPrev').onclick = prev;
 function shufUI() { $('bShuf').classList.toggle('on', shuffle); }
 $('bShuf').onclick = () => { shuffle = !shuffle; shufUI(); if (Q.length) { const cur = order[qi]; order = Q.map((_,k)=>k); if (shuffle) { order.splice(cur,1); order.sort(()=>Math.random()-.5); order.unshift(cur); qi=0; } else qi = cur; } };
 $('bRep').onclick = () => { repeat = (repeat + 1) % 3; $('bRep').classList.toggle('on', repeat > 0); $('bRep').title = ['Ponavljanje isključeno','Ponavljaj sve','Ponavljaj jednu'][repeat]; $('bRep').style.position='relative'; $('bRep').dataset.one = repeat===2 ? '1' : ''; $('bRep').innerHTML = ico('rep') + (repeat===2?'<small style="position:absolute;font-size:9px;font-weight:800;top:3px;right:5px">1</small>':''); };
-function volUI() { const v = $('vol').value; $('vol').style.setProperty('--p', v + '%'); $('bMute').innerHTML = ico(au.muted || v == 0 ? 'mute' : 'vol'); }
+function volUI() { const v = $('vol').value; $('vol').style.setProperty('--p', v + '%'); $('bMute').innerHTML = ico(muted || v == 0 ? 'mute' : 'vol'); }
 let volT;
-$('vol').oninput = e => { au.volume = e.target.value / 100; au.muted = false; volUI(); clearTimeout(volT); volT = setTimeout(() => api('settings', {volume: au.volume}), 600); };
-$('bMute').onclick = () => { au.muted = !au.muted; volUI(); };
+$('vol').oninput = e => { muted = false; setVol(); volUI(); clearTimeout(volT); volT = setTimeout(() => api('settings', {volume: $('vol').value / 100}), 600); };
+$('bMute').onclick = () => { muted = !muted; setVol(); volUI(); };
 if ('mediaSession' in navigator) { navigator.mediaSession.setActionHandler('nexttrack', () => next(false)); navigator.mediaSession.setActionHandler('previoustrack', prev); }
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   if (e.code === 'Space') { e.preventDefault(); toggle(); }
   else if (e.code === 'ArrowRight' && e.ctrlKey) next(false);
   else if (e.code === 'ArrowLeft' && e.ctrlKey) prev();
+  else if (e.code === 'Escape') closeModal();
 });
+/* ---------- tekst pjesme ---------- */
+let LY = null, lyKey = '', lyI = -1, lyBack = 'search';
+$('bLyr').onclick = () => {
+  const on = $('v-lyr').classList.contains('on');
+  if (on) return show(lyBack);
+  lyBack = document.querySelector('.view.on').id.slice(2); show('lyr'); lyrLoad();
+};
+async function lyrLoad() {
+  const on = $('v-lyr').classList.contains('on'); $('bLyr').classList.toggle('on', on); if (!on) return;
+  const t = Q[order[qi]]; $('lyrT').textContent = t ? t.title : 'Tekst pjesme'; $('lyrA').textContent = t ? t.artist : 'Pusti pjesmu da vidiš tekst';
+  if (!t) { $('lyr').innerHTML = ''; return; }
+  if (lyKey === t.key) return; lyKey = t.key; LY = null; lyI = -1;
+  $('lyr').innerHTML = '<div class="loading"><span class="spin"></span>Tražim tekst…</div>';
+  try {
+    const r = await api('lyrics', {title:t.title, artist:t.artist, seconds:Math.round(t.seconds || 0)}); if (lyKey !== t.key) return;
+    LY = r.synced;
+    $('lyr').innerHTML = LY.length ? LY.map((l,i) => `<p data-i="${i}">${esc(l[1]) || '♪'}</p>`).join('') : r.plain ? `<pre>${esc(r.plain)}</pre>` : '<div class="sub">Nema teksta za ovu pjesmu.</div>';
+    lyrTick();
+  } catch(e) { if (lyKey === t.key) { lyKey = ''; $('lyr').innerHTML = `<div class="sub">${esc(e.message)}</div>`; } }
+}
+$('lyr').onclick = e => { const p = e.target.closest('p[data-i]'); if (p) { au.currentTime = LY[+p.dataset.i][0]; if (au.paused) toggle(); } };
+function lyrTick() {
+  if (!LY || !LY.length || !$('v-lyr').classList.contains('on')) return;
+  let i = LY.findIndex(l => l[0] > au.currentTime + .3); i = (i < 0 ? LY.length : i) - 1;
+  if (i === lyI) return; lyI = i;
+  $('lyr').querySelectorAll('p').forEach((p,k) => p.classList.toggle('on', k === i));
+  const p = $('lyr').querySelector(`p[data-i="${Math.max(0,i)}"]`); if (p) p.scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+/* ---------- zvuk ---------- */
+function openEq() {
+  const s = S.settings;
+  modal(modalHead('Zvuk') + `<div class="opt" style="border:0;margin:0"><div><b>Ekvilajzer</b></div><select id="eqOn"><option value="1">Uključen</option><option value="">Isključen</option></select></div>
+    <div class="eq">${EQF.map((f,i) => `<label><b id="eqV${i}"></b><input type="range" min="-12" max="12" step="1" data-b="${i}">${f < 1000 ? f + ' Hz' : f/1000 + ' kHz'}</label>`).join('')}</div>
+    <div class="presets">${Object.entries(PRE).map(([k,p]) => `<button data-p="${k}">${p[0]}</button>`).join('')}</div>
+    <div class="opt"><div><b>Pretapanje</b><p>Kraj jedne pjesme prelazi u početak druge, bez tišine</p></div><select id="cfS">${[0,2,3,5,8,12].map(n => `<option value="${n}">${n ? n + ' s' : 'Isključeno'}</option>`).join('')}</select></div>
+    <div class="opt"><div><b>Ista glasnoća</b><p>Glasne pjesme se stišaju na nivo kao Spotify</p></div><select id="nmS"><option value="1">Uključeno</option><option value="">Isključeno</option></select></div>`);
+  const draw = () => { $('eqOn').value = s2().eq_on ? '1' : ''; $('modal').querySelectorAll('[data-b]').forEach(r => { const v = s2().eq[+r.dataset.b]; r.value = v; $('eqV' + r.dataset.b).textContent = (v > 0 ? '+' : '') + v; }); $('modal').querySelectorAll('[data-p]').forEach(b => b.classList.toggle('on', s2().eq_on && s2().eq_preset === b.dataset.p)); };
+  const s2 = () => S.settings; let t;
+  const put = (o, wait) => { Object.assign(S.settings, o); applyEq(); draw(); clearTimeout(t); t = setTimeout(() => setS(o), wait || 0); };
+  $('eqOn').onchange = e => put({eq_on:!!e.target.value});
+  $('modal').querySelectorAll('[data-b]').forEach(r => r.oninput = () => { const eq = [...s2().eq]; eq[+r.dataset.b] = +r.value; put({eq, eq_on:true, eq_preset:'svoje'}, 300); });
+  $('modal').querySelectorAll('[data-p]').forEach(b => b.onclick = () => put({eq:[...PRE[b.dataset.p][1]], eq_on:true, eq_preset:b.dataset.p}));
+  $('cfS').value = s.crossfade; $('cfS').onchange = e => put({crossfade:+e.target.value});
+  $('nmS').value = s.normalize ? '1' : ''; $('nmS').onchange = e => put({normalize:!!e.target.value});
+  draw();
+}
+$('bEq').onclick = openEq;
+
+/* ---------- mali plejer ---------- */
+let mini = false;
+$('bMini').onclick = async () => { closeModal(); try { await api('mini', {on: !mini}); mini = !mini; $('bMini').title = mini ? 'Veliki prozor' : 'Mali plejer'; } catch(e) { toast(e.message, 1); } };
+
 document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
 
 renderNP({title:'Ništa ne svira', artist:'Odaberi pjesmu', thumb:''}, '');
-loadState().then(() => { loadLib(); pollJobs(); }).catch(e => toast(e.message, 1));
+// jedna greška pri pokretanju ne smije ostaviti aplikaciju bez dugmadi: svaki dio se učitava za sebe
+async function boot(n = 0) {
+  try { await loadState(); } catch(e) { toast(e.message, 1); if (n < 5) setTimeout(() => boot(n + 1), 1500 * (n + 1)); }
+  if (n) return;
+  loadLib(); pollJobs();
+  api('follows').then(r => { FOL = r.list; renderFol(); folBtn(); }).catch(() => {});
+}
+boot();
 </script>
 </body>
 </html>

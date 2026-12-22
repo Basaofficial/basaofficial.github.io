@@ -47,6 +47,13 @@ jobs:
           $f = Get-Item dist/BashTonal.exe
           "Velicina: {0:N1} MB" -f ($f.Length / 1MB)
 
+      # pravi prozor: pokretanje, mali plejer i zamjena .exe-a dok radi
+      - name: Proba .exe-a
+        timeout-minutes: 6
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python tonal/proba_exe.py dist/BashTonal.exe
+
       - uses: actions/upload-artifact@v4
         with:
           name: BashTonal-windows

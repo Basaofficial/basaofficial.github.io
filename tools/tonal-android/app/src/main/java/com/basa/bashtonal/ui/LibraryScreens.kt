@@ -1,6 +1,8 @@
 package com.basa.bashtonal.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +52,7 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 import com.basa.bashtonal.data.Library
 import com.basa.bashtonal.data.Playlist
+import com.basa.bashtonal.data.Stats
 import com.basa.bashtonal.data.Track
 import com.basa.bashtonal.dl.DlState
 import com.basa.bashtonal.dl.DownloadService
@@ -86,11 +89,65 @@ fun LibraryScreen() {
                 }
             }
         }
+        if (all.isNotEmpty()) item(span = { GridItemSpan(2) }) { SmartChips(ver) }
         if (pls.isEmpty()) {
             item(span = { GridItemSpan(2) }) { EmptyLibrary() }
         }
         items(pls, key = { it.id }) { pl -> PlaylistCard(pl, ver) }
         item(span = { GridItemSpan(2) }) { Spacer(Modifier.height(8.dp)) }
+    }
+}
+
+/** Omiljene, Najslušanije, Nedavno i Duple: samo one koje nešto sadrže. */
+@Composable
+private fun SmartChips(ver: Long) {
+    val sv by Stats.version.collectAsState()
+    val list = remember(ver, sv) { Stats.kinds.map { (id, n) -> Triple(id, n, Stats.list(id).size) }.filter { it.third > 0 } }
+    if (list.isEmpty()) return
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        list.forEach { (id, n, c) ->
+            GlassButton("$n · $c", when (id) { Stats.FAV -> Ic.heart; Stats.TOP -> Ic.top; Stats.RECENT -> Ic.history; else -> Ic.copy }) {
+                Nav.push(Screen.Smart(id))
+            }
+        }
+    }
+}
+
+@Composable
+fun SmartScreen(id: String) {
+    val ctx = LocalContext.current
+    val ver by Library.version.collectAsState()
+    val sv by Stats.version.collectAsState()
+    val tracks = remember(ver, sv, id) { Stats.list(id) }
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(bottom = 16.dp)) {
+        item {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                RoundIcon(Ic.back) { Nav.pop() }
+                Spacer(Modifier.height(14.dp))
+                Text(Stats.title(id), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                Text(if (id == Stats.DUP) "Ista pjesma više puta. Višak možeš obrisati ovdje." else "${tracks.size} pjesama", color = C.dim, fontSize = 14.sp)
+                Spacer(Modifier.height(14.dp))
+                if (tracks.isEmpty()) Text("Još nema pjesama", color = C.dim, fontSize = 14.sp)
+                else if (id != Stats.DUP) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GlassButton("Pusti", Ic.play, filled = true) { PlayerHub.play(tracks) }
+                    GlassButton("Nasumično", Ic.shuffle) { PlayerHub.play(tracks, shuffled = true) }
+                }
+            }
+        }
+        itemsIndexed(tracks, key = { _, t -> t.key }) { i, t ->
+            Box(Modifier.padding(horizontal = 8.dp)) {
+                TrackRow(t, i, DownloadService.stateOf(t.key).value, onClick = { PlayerHub.play(tracks, i) }) {
+                    if (id == Stats.DUP) {
+                        var ask by remember(t.key) { mutableStateOf(false) }
+                        Text(if (ask) "Obriši?" else "", color = C.pink, fontSize = 12.sp)
+                        Icon(Ic.delete, "Obriši", tint = if (ask) C.pink else C.dim, modifier = Modifier.size(40.dp).clip(CircleShape).tap {
+                            if (!ask) ask = true else { Library.removeTrack(ctx, t.key); Toast.show("Obrisano") }
+                        }.padding(9.dp))
+                    } else Icon(Ic.heart, "Omiljena", tint = if (Stats.isFav(t.key)) C.pink else C.faint,
+                        modifier = Modifier.size(40.dp).clip(CircleShape).tap { Stats.setFav(t.key, !Stats.isFav(t.key)) }.padding(9.dp))
+                }
+            }
+        }
     }
 }
 
@@ -274,6 +331,12 @@ fun PlaylistScreen(id: String) {
                                     Toast.show(n.fold({ if (it == 0) "Nema novih pjesama" else "$it novih pjesama, skidam ih" }, { "Ne mogu osvježiti: ${friendly(it)}" }))
                                 }
                             })
+                            if (pl.source.isNotEmpty()) DropdownMenuItem(text = { Text(if (pl.follow) "Prestani pratiti" else "Prati playlistu") }, onClick = {
+                                menu = false
+                                Library.setFollow(pl.id, !pl.follow)
+                                com.basa.bashtonal.data.Follow.schedule(ctx.applicationContext)
+                                Toast.show(if (pl.follow) "Više ne pratiš ovu playlistu" else "Nove pjesme će se same skidati")
+                            })
                             if (dlCount > 0) DropdownMenuItem(text = { Text("Obriši skinute fajlove") }, onClick = {
                                 menu = false
                                 tracks.filter { it.downloaded }.forEach { Library.deleteFile(ctx, it.key) }
@@ -289,7 +352,7 @@ fun PlaylistScreen(id: String) {
                 Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp)) {
                     Text(pl.name, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(
-                        "${tracks.size} pjesama · " + when {
+                        (if (pl.follow) "Pratiš · " else "") + "${tracks.size} pjesama · " + when {
                             active > 0 -> "skidam $active…"
                             dlCount == tracks.size && tracks.isNotEmpty() -> "sve skinuto, radi bez interneta"
                             else -> "$dlCount skinuto"
@@ -331,6 +394,9 @@ fun PlaylistScreen(id: String) {
                     Box {
                         Icon(Ic.more, null, tint = C.dim, modifier = Modifier.size(40.dp).clip(CircleShape).tap { rowMenu = true }.padding(9.dp))
                         DropdownMenu(expanded = rowMenu, onDismissRequest = { rowMenu = false }) {
+                            DropdownMenuItem(text = { Text(if (Stats.isFav(t.key)) "Ukloni iz omiljenih" else "Dodaj u omiljene") }, onClick = {
+                                rowMenu = false; Stats.setFav(t.key, !Stats.isFav(t.key))
+                            })
                             DropdownMenuItem(text = { Text("Pusti sljedeće") }, onClick = { rowMenu = false; PlayerHub.playNext(t); Toast.show("Ide sljedeće") })
                             if (!t.downloaded) DropdownMenuItem(text = { Text("Skini") }, onClick = {
                                 rowMenu = false; DownloadService.enqueue(ctx, listOf(t.key), pl.id)
