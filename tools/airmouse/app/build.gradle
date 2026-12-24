@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.basaofficial.airmouse'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.basaofficial.airmouse'
+        minSdk 33          // Wear OS 4 i noviji
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    signingConfigs {
+        bash {
+            storeFile file('airmouse.keystore')
+            storePassword 'airmouse'
+            keyAlias 'airmouse'
+            keyPassword 'airmouse'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig signingConfigs.bash
+        }
+        debug { signingConfig signingConfigs.bash }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    testOptions { unitTests { includeAndroidResources = true } }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16'
+}

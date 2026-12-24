@@ -1,0 +1,11 @@
+Bash AirMouse
+
+Pretvaranje rotacije sata u pomak kursora (MouseEngine.java) i raspored HID opisa miša (Hid.java)
+preneseni su i izmijenjeni iz projekta WearMouse:
+
+  WearMouse, Copyright 2018 Google LLC
+  https://github.com/ginkage/wearmouse
+  Licenca: Apache License 2.0, tekst je u fajlu LICENSE-APACHE
+
+Izmjene: brzina kursora, pauza, zamrzavanje kursora pri kliku, najmanje trajanje klika,
+tipke za glasnoću umjesto tastature i baterije u HID opisu.

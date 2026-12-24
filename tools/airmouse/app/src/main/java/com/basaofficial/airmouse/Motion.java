@@ -1,0 +1,68 @@
+package com.basaofficial.airmouse;
+
+import android.content.Context;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.SystemClock;
+
+/** Senzori sata: rotacija ide u kursor, akcelerometar u prepoznavanje pucanja i kucanja. */
+final class Motion implements SensorEventListener {
+    private static final int ROTATION_US = 11250;   // isti takt kao WearMouse (~89 Hz)
+    private static final int ACCEL_US = 5000;       // 200 Hz, najviše bez posebne dozvole
+
+    private final SensorManager sm;
+    private final MouseEngine engine;
+    private final GestureDetector gestures;
+    private HandlerThread thread;
+
+    Motion(Context c, MouseEngine e, GestureDetector g) {
+        sm = c.getSystemService(SensorManager.class);
+        engine = e;
+        gestures = g;
+    }
+
+    void start() {
+        if (thread != null) return;
+        thread = new HandlerThread("senzori", android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY);
+        thread.start();
+        Handler h = new Handler(thread.getLooper());
+        listen(Sensor.TYPE_GAME_ROTATION_VECTOR, ROTATION_US, h);
+        listen(Sensor.TYPE_ACCELEROMETER, ACCEL_US, h);
+        listen(Sensor.TYPE_GYROSCOPE, ROTATION_US, h);
+    }
+
+    private void listen(int type, int us, Handler h) {
+        Sensor s = sm.getDefaultSensor(type);
+        if (s != null) sm.registerListener(this, s, us, 0, h);
+    }
+
+    void stop() {
+        if (thread == null) return;
+        sm.unregisterListener(this);
+        thread.quitSafely();
+        thread = null;
+    }
+
+    @Override public void onSensorChanged(SensorEvent e) {
+        float[] v = e.values;
+        switch (e.sensor.getType()) {
+            case Sensor.TYPE_GAME_ROTATION_VECTOR:
+                double w = v.length > 3 ? v[3]
+                    : Math.sqrt(Math.max(0, 1 - v[0] * v[0] - v[1] * v[1] - v[2] * v[2]));
+                engine.onOrientation(v[0], v[1], v[2], w, SystemClock.uptimeMillis());
+                break;
+            case Sensor.TYPE_ACCELEROMETER:
+                gestures.onAccel(v[0], v[1], v[2], e.timestamp);
+                break;
+            case Sensor.TYPE_GYROSCOPE:
+                gestures.onGyro(v[0], v[1], v[2]);
+                break;
+        }
+    }
+
+    @Override public void onAccuracyChanged(Sensor s, int a) { }
+}

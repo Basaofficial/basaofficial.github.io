@@ -2,6 +2,31 @@
    group: "games" | "apps"   cat: games | health | social | prod | tools   c: boje ikone */
 window.PROJECTS = [
 {
+  id: "airmouse", name: "Bash AirMouse", tags: ["apk"], status: "live", isNew: true,
+  page: "airmouse/",
+  group: "apps", cat: "tools", icon: "watch", c: ["#7cff01", "#a25cff"],
+  apk: "airmouse/BashAirMouse.apk", code: "https://github.com/Basaofficial/basaofficial.github.io/tree/main/tools/airmouse",
+  shots: [],
+  platform: "Wear OS 4+ · Galaxy Watch", version: "1.0.0",
+  t: {
+    bs: { sub: "Sat kao miš u zraku",
+          short: "Galaxy Watch postaje Bluetooth miš: mašeš rukom, pucneš prstima i klikneš.",
+          long: "Pomjeraš ruku po zraku i kursor ide za njom. Pucanje prstima je lijevi klik, kucanje ili dodir ekrana desni, a krugom po rubu sata pojačavaš i stišavaš zvuk na uređaju.",
+          more: "Sat se predstavi kao običan Bluetooth miš, pa na računar ne instaliraš ništa. Pri svakom otvaranju biraš uređaj, a kad izađeš, veza se prekida i aplikacija se gasi. U podešavanju sat nauči tvoj pokret, da klik radi baš na tvojoj ruci.",
+          feats: ["Kursor prati ruku u zraku", "Pucanje prstima = lijevi klik", "Kucanje ili dodir = desni klik", "Bezel mijenja glasnoću", "Biraš uređaj pri svakom otvaranju", "Ugasi se čim izađeš"] },
+    de: { sub: "Die Uhr als Luftmaus",
+          short: "Die Galaxy Watch wird zur Bluetooth-Maus: Hand bewegen, Finger zusammentippen, klicken.",
+          long: "Du bewegst die Hand in der Luft und der Cursor folgt. Fingertippen ist Linksklick, Klopfen oder ein Tipp aufs Display Rechtsklick, und mit einer Kreisbewegung am Rand der Uhr regelst du die Lautstärke des Geräts.",
+          more: "Die Uhr meldet sich als normale Bluetooth-Maus, am Computer musst du nichts installieren. Bei jedem Öffnen wählst du das Gerät, beim Verlassen wird die Verbindung getrennt und die App beendet. In der Kalibrierung lernt die Uhr deine Bewegung.",
+          feats: ["Cursor folgt der Hand in der Luft", "Fingertippen = Linksklick", "Klopfen oder Tippen = Rechtsklick", "Lünette regelt die Lautstärke", "Geräteauswahl bei jedem Öffnen", "Beendet sich beim Verlassen"] },
+    en: { sub: "Your watch as an air mouse",
+          short: "Galaxy Watch becomes a Bluetooth mouse: move your hand, pinch your fingers, click.",
+          long: "Move your hand through the air and the cursor follows. A pinch is left click, a knock or a tap on the screen is right click, and circling the edge of the watch changes the volume on the device.",
+          more: "The watch shows up as a regular Bluetooth mouse, so there is nothing to install on the computer. You pick the device every time you open it, and when you leave, it disconnects and the app closes. Calibration lets the watch learn your own movement.",
+          feats: ["Cursor follows your hand in the air", "Pinch = left click", "Knock or tap = right click", "Bezel changes the volume", "Pick a device on every launch", "Closes as soon as you leave"] }
+  }
+},
+{
   id: "frame", name: "Bash Frame", tags: ["apk"], status: "live", isNew: true,
   group: "apps", cat: "tools", icon: "frame", c: ["#7c8cff", "#ffb84d"],
   apk: "https://github.com/Basaofficial/bashframe/releases/latest", page: "frame/", code: "https://github.com/Basaofficial/bashframe",

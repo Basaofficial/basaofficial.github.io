@@ -172,6 +172,7 @@ const IC = {
   music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'
 };
 Object.assign(IC, {
+  watch:'<rect x="6.5" y="6" width="11" height="12" rx="3.5"/><path d="M9 6l.6-3.5h4.8L15 6M9 18l.6 3.5h4.8L15 18"/><path d="M10.4 9.6l4 1.6-1.7.8-.8 1.7z"/>',
   frame:'<rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M5.5 14l4-4.5 3 3 2-2 4 3.5M8.5 20.5h7"/><circle cx="16" cy="7.8" r="1"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
   wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',

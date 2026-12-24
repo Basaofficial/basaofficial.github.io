@@ -4,6 +4,7 @@ Portfolio od **basaofficial dev** — web aplikacije, igre i Android APK projekt
 
 https://basaofficial.github.io
 
+- **Bash AirMouse** — Galaxy Watch kao Bluetooth miš u zraku, klik pucanjem prstiju, glasnoća na bezelu (Wear OS APK): https://basaofficial.github.io/airmouse/
 - **Bash Frame** — slike iz galerije mobitela na TV-u, preko Wi-Fi-ja ili DeX-a (Android APK): https://basaofficial.github.io/frame/
 - **Bash Battery** — baterija i FPS za Windows laptop: Eco, Normal i Gaming mod s prekidačima i backupom (EXE): https://basaofficial.github.io/battery/
 - **Bash Play** — launcher u stilu SteamOS-a za prave emulatore: PC, Xbox 360, Switch, PSP, Nintendo (Android APK): https://basaofficial.github.io/play/

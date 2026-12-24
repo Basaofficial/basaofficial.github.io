@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bash AirMouse — Galaxy Watch kao miš u zraku | bashlab</title>
+<meta name="description" content="Galaxy Watch postaje Bluetooth miš: mašeš rukom po zraku, pucneš prstima za klik, a okretanjem bezela mijenjaš glasnoću na računaru, telefonu ili TV-u.">
+<link rel="canonical" href="https://basaofficial.github.io/airmouse/">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bash AirMouse · bashlab">
+<meta property="og:description" content="Galaxy Watch kao Bluetooth miš: mašeš rukom, pucneš prstima i klikneš.">
+<meta property="og:url" content="https://basaofficial.github.io/airmouse/">
+<meta property="og:image" content="https://basaofficial.github.io/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Crect%20width='24'%20height='24'%20rx='6'%20fill='%235fae1f'/%3E%3Cg%20fill='none'%20stroke='white'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%20transform='translate%282%202%29%20scale%28.83%29'%3E%3Crect%20x='6.5'%20y='6'%20width='11'%20height='12'%20rx='3.5'/%3E%3Cpath%20d='M9%206l.6-3.5h4.8L15%206M9%2018l.6%203.5h4.8L15%2018'/%3E%3Cpath%20d='M10.4%209.6l4%201.6-1.7.8-.8%201.7z'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="../assets/icons/apple-180.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/landing.css?v=1">
+<style>
+:root{--a:#7cff01;--b:#a25cff}
+.bg i{opacity:.22!important}
+.gal figure{flex:none;width:min(240px,62vw);scroll-snap-align:start;text-align:center}
+.gal figure img{width:100%;height:auto;aspect-ratio:1;border-radius:50%;border:6px solid #1c1d20;outline:1px solid var(--gb);outline-offset:-1px;background:#000;display:block}
+.gal figcaption{color:var(--t2);font-size:.95rem;margin-top:.8rem}
+h3{font-size:1.35rem;font-weight:700;letter-spacing:-.02em;margin:2rem 0 .8rem}
+.map{display:grid}
+.map div{display:flex;justify-content:space-between;gap:1rem;padding:1rem 1.4rem;line-height:1.4}
+.map div+div{border-top:1px solid rgba(255,255,255,.09)}
+.map span{color:var(--t2)}.map b{text-align:right;font-weight:600}
+.cmd{display:block;margin-top:.5rem;padding:.7rem .9rem;border-radius:.8rem;background:#0b0c0e;border:1px solid var(--gb);color:var(--t);font:500 .86rem/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;white-space:pre}
+.steps{grid-template-columns:minmax(0,1fr)}.step>p{min-width:0;flex:1}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i></div>
+<main>
+  <a class="back" href="../">← bashlab</a>
+  <section class="hero">
+    <div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6.5" y="6" width="11" height="12" rx="3.5"/><path d="M9 6l.6-3.5h4.8L15 6M9 18l.6 3.5h4.8L15 18"/><path d="M10.4 9.6l4 1.6-1.7.8-.8 1.7z"/></svg></div>
+    <div class="ey">Wear OS · Galaxy Watch</div>
+    <h1>Bash AirMouse</h1>
+    <div class="sub">Sat kao miš u zraku</div>
+    <p class="lead">Pomjeraš ruku po zraku i kursor ide za njom. Pucneš prstima za lijevi klik, kucneš za desni, a krugom po rubu sata pojačavaš ili stišavaš zvuk na uređaju. Na računar ne instaliraš ništa.</p>
+    <div class="cta"><a class="btn pri" href="BashAirMouse.apk" download data-dl="BashAirMouse.apk" type="application/vnd.android.package-archive"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Preuzmi APK</a><a class="btn" href="#kako">Kako instalirati</a></div>
+    <div class="meta">Besplatno · verzija 1.0.0 · Wear OS 4 ili noviji (Galaxy Watch4 do Ultra)</div>
+  </section>
+
+  <div class="gal">
+    <figure><img src="../assets/shots/airmouse-1.webp" alt="Ekran miša s nazivom računara" width="480" height="480"><figcaption>Miš</figcaption></figure>
+    <figure><img src="../assets/shots/airmouse-2.webp" alt="Lista uređaja za izbor" width="480" height="480"><figcaption>Izbor uređaja</figcaption></figure>
+    <figure><img src="../assets/shots/airmouse-3.webp" alt="Potvrda lijevog klika" width="480" height="480"><figcaption>Klik pucanjem prstiju</figcaption></figure>
+    <figure><img src="../assets/shots/airmouse-4.webp" alt="Pojačavanje zvuka na rubu ekrana" width="480" height="480"><figcaption>Glasnoća na bezelu</figcaption></figure>
+    <figure><img src="../assets/shots/airmouse-5.webp" alt="Podešavanje pucanja prstima" width="480" height="480"><figcaption>Podešavanje pokreta</figcaption></figure>
+  </div>
+
+  <h2>Pokreti</h2>
+  <div class="glass map">
+    <div><span>Pomjeraš ruku</span><b>Kursor</b></div>
+    <div><span>Pucneš palcem i kažiprstom</span><b>Lijevi klik</b></div>
+    <div><span>Pucneš dvaput</span><b>Dupli klik</b></div>
+    <div><span>Kucneš o sto ili po satu</span><b>Desni klik</b></div>
+    <div><span>Dodirneš ekran</span><b>Desni klik</b></div>
+    <div><span>Držiš prst na ekranu</span><b>Prevlačenje</b></div>
+    <div><span>Povučeš gore ili dolje</span><b>Skrol</b></div>
+    <div><span>Kružiš po rubu ekrana</span><b>Glasnoća</b></div>
+    <div><span>Povučeš udesno</span><b>Nazad na uređaje, pa izlaz</b></div>
+  </div>
+  <div class="glass more" style="margin-top:1rem">U postavkama biraš na kojoj ruci nosiš sat, brzinu kursora i šta radi svaki pokret. Pri svakom otvaranju biraš uređaj, a kad izađeš iz aplikacije, veza se prekida i aplikacija se potpuno gasi.</div>
+
+  <h2 id="kako">Kako instalirati</h2>
+  <p class="lead" style="margin:-.4rem 0 1.4rem">Nazivi u postavkama mogu biti malo drugačiji, zavisno od jezika i verzije sata.</p>
+  <h3 style="margin-top:0">Prvo pripremi sat</h3>
+  <div class="steps">
+    <div class="glass step"><p><strong>Uključi opcije za programere:</strong> Postavke → O satu → Informacije o softveru, pa 7 puta dodirni Verzija softvera.</p></div>
+    <div class="glass step"><p><strong>Uključi otklanjanje grešaka:</strong> Postavke → Opcije za programere → ADB otklanjanje grešaka, pa Bežično otklanjanje grešaka. Sat mora biti na istom Wi-Fi-ju kao telefon ili računar.</p></div>
+  </div>
+  <h3>S telefona, bez računara</h3>
+  <div class="steps">
+    <div class="glass step"><p><strong>Preuzmi APK</strong> na telefon dugmetom iznad.</p></div>
+    <div class="glass step"><p><strong>Instaliraj Wear Installer 2</strong> iz Play Storea i otvori ga na telefonu.</p></div>
+    <div class="glass step"><p><strong>Upari ga sa satom:</strong> na satu otvori Bežično otklanjanje grešaka → Upari novi uređaj i prepiši IP adresu, port i kod.</p></div>
+    <div class="glass step"><p><strong>Izaberi BashAirMouse.apk</strong> i instaliraj. Aplikacija se pojavi među aplikacijama na satu.</p></div>
+  </div>
+  <h3>S računara</h3>
+  <div class="steps">
+    <div class="glass step"><p><strong>Preuzmi Android platform-tools</strong> (adb) sa developer.android.com, raspakuj ih i u isti folder stavi BashAirMouse.apk. U tom folderu otvori terminal.</p></div>
+    <div class="glass step"><p><strong>Upari:</strong> na satu izaberi Upari novi uređaj, pa upiši adresu i port koje vidiš, a zatim kod.<code class="cmd">adb pair 192.168.1.50:37123</code></p></div>
+    <div class="glass step"><p><strong>Spoji i instaliraj:</strong> ovdje ide port s glavnog ekrana Bežičnog otklanjanja, različit je od onog za uparivanje.<code class="cmd">adb connect 192.168.1.50:41234
+adb install -r BashAirMouse.apk</code></p></div>
+  </div>
+  <div class="glass more" style="margin-top:1rem">Kad završiš, isključi Bežično otklanjanje grešaka. Troši bateriju i ne treba za rad aplikacije.</div>
+
+  <h2>Prvo pokretanje</h2>
+  <div class="steps">
+    <div class="glass step"><p><strong>Isključi Samsungovo duplo pucanje</strong> da ne smeta: Postavke → Tipke i pokreti → Duplo pucanje prstima (Double pinch).</p></div>
+    <div class="glass step"><p><strong>Spoji uređaj:</strong> otvori Bash AirMouse i izaberi ga s liste. Ako je nov, dodirni „Traži nove uređaje”, ili „Učini sat vidljivim” pa ga dodaj u Bluetooth postavkama računara.</p></div>
+    <div class="glass step"><p><strong>Podesi pucanje:</strong> Postavke u aplikaciji → Podesi pucanje. Pucneš šest puta i kucneš četiri puta, i sat zapamti jačinu tvog pokreta.</p></div>
+  </div>
+  <div class="glass more" style="margin-top:1rem">Ako si isti računar već koristio s aplikacijom WearMouse, ukloni sat iz Bluetooth postavki računara i upari ga ponovo. Računar inače pamti stari opis miša, pa glasnoća ne radi. Dvije aplikacije za miš ne mogu biti uključene u isto vrijeme.</div>
+
+  <footer><a href="../">← bashlab</a> · basaofficial dev</footer>
+</main>
+<script src="/assets/js/dl-toast.js?v=1"></script>
+<script src="/assets/js/bash-chat.js?v=3" defer></script>
+</body>
+</html>
