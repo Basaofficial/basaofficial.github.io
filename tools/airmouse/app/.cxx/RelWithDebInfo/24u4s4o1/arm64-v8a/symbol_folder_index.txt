@@ -1,1 +1,0 @@
-/home/user/basaofficial.github.io/tools/airmouse/app/build/intermediates/cxx/RelWithDebInfo/24u4s4o1/obj/arm64-v8a
