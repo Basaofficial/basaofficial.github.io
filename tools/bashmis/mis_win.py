@@ -19,6 +19,7 @@ class INPUT(ctypes.Structure):
 
 U.SendInput.argtypes = (w.UINT, ctypes.POINTER(INPUT), ctypes.c_int)
 U.SendInput.restype = w.UINT
+U.keybd_event.argtypes = (w.BYTE, w.BYTE, w.DWORD, ctypes.c_size_t)
 
 
 def dpi():
@@ -63,3 +64,10 @@ class Mis:
 
     def tocak(self, n):
         _salji((0, 0, n, WHEEL))
+
+    def zvuk(self, n):
+        """Tipke za jacinu zvuka: svaki pritisak je 2%, a Windows sam pokaze jacinu na ekranu."""
+        tipka = 0xAF if n > 0 else 0xAE
+        for _ in range(min(abs(n), 50)):
+            U.keybd_event(tipka, 0, 1, 0)
+            U.keybd_event(tipka, 0, 1 | 2, 0)

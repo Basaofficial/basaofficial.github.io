@@ -2,10 +2,11 @@
 import math
 from collections import deque
 
-NEMA, KAZIPRST, SPOJENI, L_OBLIK, SAKA, PAUZA = "nema", "kaziprst", "spojeni", "l", "saka", "pauza"
+NEMA, KAZIPRST, SPOJENI, L_OBLIK, SAKA, PAUZA, V_ZNAK = "nema", "kaziprst", "spojeni", "l", "saka", "pauza", "v"
 
 # koliko dugo (s) gesta mora trajati prije nego sto se prihvati
-TRAJANJE = {NEMA: 0.35, KAZIPRST: 0.06, SPOJENI: 0.05, L_OBLIK: 0.25, SAKA: 0.09, PAUZA: 0.10}
+TRAJANJE = {NEMA: 0.35, KAZIPRST: 0.06, SPOJENI: 0.05, L_OBLIK: 0.25, SAKA: 0.09, PAUZA: 0.10, V_ZNAK: 0.30}
+ZVUK_KORAK = 0.01      # pomak ruke (u visinama slike) za jedan korak zvuka, tj. 2% u Windowsu
 
 
 def _d(a, b):
@@ -36,6 +37,8 @@ def prepoznaj(p, prag_klika=0.28, vec_spojeni=False):
         palac = [a - b for a, b in zip(p[4], p[2])]
         prst = [a - b for a, b in zip(p[8], p[5])]
         return L_OBLIK if palac_van > 0.7 and _ugao(palac, prst) > 50 else KAZIPRST
+    if kaz >= 0.6 and sre >= 0.75 and dom < 0.65 and mali < 0.6:
+        return V_ZNAK
     return PAUZA
 
 
@@ -68,7 +71,7 @@ class OneEuro:
 
 
 class Upravljac:
-    """Pretvara geste u pokrete misa. `mis` ima: pos, pomjeri, klik, drzi, pusti, tocak, visina."""
+    """Pretvara geste u pokrete misa. `mis` ima: pos, pomjeri, klik, drzi, pusti, tocak, zvuk, visina."""
 
     def __init__(self, mis, brzina=1.0, mirnoca=0.5, saka="drzi"):
         self.mis = mis
@@ -81,7 +84,7 @@ class Upravljac:
         self.drzim = False
         self.klik_spreman = self.desni_spreman = False
         self.zadnji_klik = None     # (vrijeme, x, y)
-        self.tocak_ostatak = 0.0
+        self.tocak_ostatak = self.zvuk_ostatak = 0.0
 
     def podesi(self, brzina, mirnoca, saka):
         self.brzina, self.saka = brzina, saka
@@ -141,6 +144,16 @@ class Upravljac:
             self.tocak_ostatak -= n
             self.mis.tocak(n)
 
+    def _zvuk(self, tacka, t):
+        y = self.fy(tacka[1], t)
+        if self.zadnja is not None:
+            self.zvuk_ostatak += (self.zadnja[1] - y) / ZVUK_KORAK      # ruka gore = glasnije
+        self.zadnja = (tacka[0], y, t)
+        n = int(self.zvuk_ostatak)
+        if n:
+            self.zvuk_ostatak -= n
+            self.mis.zvuk(n)
+
     def _prelaz(self, novo, t):
         staro, self.stanje, self.stanje_od = self.stanje, novo, t
         prije = self.od - 0.08
@@ -167,6 +180,8 @@ class Upravljac:
             if self.saka == "drzi":
                 self.drzim = True
                 self.mis.drzi()
+        elif novo == V_ZNAK:
+            self.zvuk_ostatak = 0.0
         elif novo == NEMA:
             self.klik_spreman = self.desni_spreman = False
         self.historija.clear()
@@ -180,7 +195,7 @@ class Upravljac:
         # klik i desni klik se naoruzaju tek kad je ruka mirno u drugoj pozi:
         # otvaranje sake ili odvajanje palca tako ne napravi slucajan klik
         if t - self.stanje_od > 0.15:
-            if self.stanje in (KAZIPRST, PAUZA, L_OBLIK):
+            if self.stanje in (KAZIPRST, PAUZA, L_OBLIK, V_ZNAK):
                 self.klik_spreman = True
             if self.stanje == KAZIPRST:
                 self.desni_spreman = True
@@ -190,4 +205,6 @@ class Upravljac:
             self._pomjeri(vrh, t)
         elif poza == SAKA:
             (self._pomjeri if self.saka == "drzi" else self._tocak)(zglob, t)
+        elif poza == V_ZNAK:
+            self._zvuk(zglob, t)
         return self.stanje

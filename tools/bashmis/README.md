@@ -8,6 +8,7 @@ Windows miš pokretima ruke ispred web kamere (MediaPipe Hand Landmarker, lokaln
 | Kažiprst i palac spojeni | lijevi klik (dvaput = dupli klik) |
 | L oblik (0,25 s) | desni klik |
 | Sklopljena šaka | drži lijevi klik, ili skrola točkićem (postavka) |
+| V znak (0,3 s), ruka gore ili dolje | pojačava ili stišava zvuk |
 | Otvorena šaka | pauza |
 
 `Ctrl+Alt+M` pali i gasi upravljanje. Kad se ruka izgubi ili aplikacija ugasi, držani klik se pusti.

@@ -11,7 +11,7 @@ import traceback
 
 import geste
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 IME = "Bash Miš"
 TU = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 PODACI = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "BashMis")
@@ -222,6 +222,8 @@ def selftest(izvjestaj):
         mis.pusti()
         time.sleep(0.1)
         assert dolje and U.GetAsyncKeyState(1) >= 0, "drzanje lijevog klika ne radi"
+        mis.zvuk(1)
+        mis.zvuk(-1)
         tekst, kod = "OK", 0
     except Exception:
         tekst, kod = traceback.format_exc(), 1
