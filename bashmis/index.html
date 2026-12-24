@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bash Miš — miš pokretima ruke za Windows | bashlab</title>
+<meta name="description" content="Bash Miš za Windows: upravljaj mišem pokretima ruke ispred web kamere. Pomjeranje, lijevi i desni klik, držanje i skrolanje. Besplatno.">
+<link rel="canonical" href="https://basaofficial.github.io/bashmis/">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bash Miš · bashlab">
+<meta property="og:description" content="Upravljaj mišem na PC-u pokretima ruke ispred obične web kamere.">
+<meta property="og:url" content="https://basaofficial.github.io/bashmis/">
+<meta property="og:image" content="https://basaofficial.github.io/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%2338bdf8'/%3E%3Cpath d='M7 5l11 6-5 1.500-2 5z' fill='white'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="../assets/icons/apple-180.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+:root{--a:#38bdf8;--b:#a78bfa;--c:#38bdf8;--t:#f5f5f7;--t2:#a1a1a6;--gl:rgba(255,255,255,.07);--gb:rgba(255,255,255,.16)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:#000;color:var(--t);font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100svh;overflow-x:hidden;position:relative}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.bg i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;animation:fl 18s ease-in-out infinite alternate}
+.bg i:nth-child(1){width:60vmax;height:60vmax;left:-20vmax;top:-25vmax;background:var(--b)}
+.bg i:nth-child(2){width:45vmax;height:45vmax;right:-20vmax;top:30vh;background:var(--a);opacity:.32;animation-duration:24s}
+.bg i:nth-child(3){width:55vmax;height:55vmax;left:5vw;bottom:-35vmax;background:var(--c);opacity:.25;animation-duration:21s}
+@keyframes fl{to{transform:translate(8vw,6vh) scale(1.1)}}
+main{max-width:1020px;margin:0 auto;padding:max(1.25rem,env(safe-area-inset-top)) 1.25rem 4rem}
+.top{display:flex;justify-content:space-between;align-items:center}
+.back{color:var(--t2);text-decoration:none;font-size:.95rem;font-weight:500;padding:.5rem .9rem;border-radius:99px;background:var(--gl);border:1px solid var(--gb);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.glass{background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:1px solid var(--gb);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border-radius:1.6rem}
+.hero{display:grid;grid-template-columns:1fr;gap:2.5rem;padding:3.5rem 0 1rem}
+.ic{width:84px;height:84px;border-radius:22px;background:linear-gradient(135deg,var(--a),var(--b));display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.ic svg{width:50px;height:50px}
+.ey{margin-top:1.4rem;color:var(--t2);font-weight:600;font-size:1.05rem}
+h1{font-size:clamp(3rem,2rem + 6vw,5.5rem);font-weight:800;letter-spacing:-.05em;line-height:.95;margin-top:.3rem}
+h1 span{background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:clamp(1.1rem,1rem + .5vw,1.35rem);color:var(--t2);line-height:1.5;margin-top:1rem;max-width:33rem}
+.cta{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.8rem;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:.55rem;font-weight:600;font-size:1.05rem;padding:.95rem 1.6rem;border-radius:99px;text-decoration:none;color:var(--t);border:1px solid var(--gb);background:var(--gl);transition:transform .15s}
+.btn:active{transform:scale(.96)}
+.btn.pri{background:#f5f5f7;color:#000;border-color:#f5f5f7}
+.btn svg{width:20px;height:20px}
+.meta{color:var(--t2);font-size:.9rem;margin-top:.9rem}
+.win{width:100%;border-radius:14px;overflow:hidden;border:1px solid var(--gb);background:#0b0c12;box-shadow:0 40px 90px -30px rgba(56,189,248,.45)}
+.win .bar{display:flex;align-items:center;gap:.5rem;padding:.55rem .8rem;font-size:.75rem;color:var(--t2);background:#14151c;border-bottom:1px solid rgba(255,255,255,.06)}
+.win .bar b{width:14px;height:14px;border-radius:4px;background:linear-gradient(135deg,var(--a),var(--b))}
+.win .bar span{flex:1}
+.win .bar i{font-style:normal;letter-spacing:.9rem;color:rgba(255,255,255,.4)}
+.win img{display:block;width:100%;height:auto;aspect-ratio:1060/760}
+h2{font-size:clamp(2rem,1.5rem + 2.5vw,3.2rem);font-weight:800;letter-spacing:-.04em;line-height:1.05;margin:4rem 0 1.4rem}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.f{padding:1.4rem}
+.f .e{font-size:1.6rem}
+.f h3{font-size:1.1rem;font-weight:700;margin-top:.7rem;letter-spacing:-.01em}
+.f p{color:var(--t2);font-size:.95rem;line-height:1.5;margin-top:.35rem}
+.steps{display:grid;gap:.8rem;counter-reset:s}
+.step{display:flex;gap:1rem;align-items:flex-start;padding:1.1rem 1.3rem}
+.step::before{counter-increment:s;content:counter(s);flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:linear-gradient(135deg,var(--a),var(--b))}
+.step p{color:var(--t2);line-height:1.5}.step strong{color:var(--t)}
+.priv{margin-top:2.5rem;padding:1.4rem 1.5rem;color:var(--t2);line-height:1.55}
+.priv strong{color:var(--t)}
+footer{text-align:center;margin-top:3rem;color:var(--t2);font-size:.9rem}
+footer a{color:var(--t);text-decoration:none}
+@media (max-width:800px){.hero{padding-top:2rem}.feats{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.feats{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.bg i{animation:none}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+<main>
+  <div class="top"><a class="back" href="../">← bashlab</a></div>
+
+  <section class="hero">
+    <div>
+      <div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12V4.5a1.5 1.5 0 0 1 3 0V11"/><path d="M12 10.5a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0V16a5.5 5.5 0 0 1-5.5 5.5c-2.5 0-3.8-1-5-3L5 14.8a1.5 1.5 0 0 1 2.5-1.6L9 15"/></svg></div>
+      <div class="ey">Windows aplikacija</div>
+      <h1>Bash <span>Miš</span></h1>
+      <p class="lead">Upravljaj mišem pokretima ruke. Treba ti samo obična web kamera, bez rukavica i dodatnih uređaja.</p>
+      <div class="cta">
+        <a class="btn pri" href="https://github.com/Basaofficial/basaofficial.github.io/releases/download/bashmis-exe/BashMis.exe" data-dl="BashMis.exe" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Preuzmi za Windows</a>
+        <a class="btn" href="#kako">Kako početi</a>
+      </div>
+      <div class="meta">Besplatno · Windows 10/11 · bez instalacije, reklama i naloga</div>
+    </div>
+    <div class="win" aria-label="Izgled aplikacije">
+      <div class="bar"><b></b><span>Bash Miš</span><i>–□×</i></div>
+      <img src="../assets/shots/bashmis-1.webp" alt="Bash Miš: praćenje ruke, popis gesta i postavke" width="1060" height="760">
+    </div>
+  </section>
+
+  <h2>Geste</h2>
+  <div class="feats">
+    <div class="glass f"><h3>Kažiprst</h3><p>Pomjera miš. Sporiji pokret je precizniji, brži ide dalje, kao na touchpadu.</p></div>
+    <div class="glass f"><h3>Kažiprst i palac spojeni</h3><p>Lijevi klik. Spoji ih dvaput za dupli klik.</p></div>
+    <div class="glass f"><h3>L oblik</h3><p>Ispruži palac uz kažiprst i zadrži trenutak za desni klik.</p></div>
+    <div class="glass f"><h3>Sklopljena šaka</h3><p>Drži lijevi klik dok ne otvoriš šaku. U postavkama može skrolati kao točkić.</p></div>
+    <div class="glass f"><h3>Otvorena šaka</h3><p>Pauza. Premjesti ruku gdje ti je udobno, a kursor ostaje na mjestu.</p></div>
+    <div class="glass f"><h3>Ctrl + Alt + M</h3><p>Pali i gasi upravljanje iz bilo kojeg programa. Običan miš radi cijelo vrijeme.</p></div>
+  </div>
+
+  <h2 id="kako">Kako početi</h2>
+  <div class="steps">
+    <div class="glass step"><p><strong>Preuzmi BashMis.exe</strong> dugmetom gore. Nema instalacije, samo pokreneš fajl. Prvo otvaranje može potrajati.</p></div>
+    <div class="glass step"><p><strong>Ako Windows kaže „Windows protected your PC”</strong> klikni <strong>More info → Run anyway</strong>. Aplikacija nije potpisana plaćenim certifikatom.</p></div>
+    <div class="glass step"><p><strong>Klikni Uključi</strong> i pokaži jednu ruku kameri, na oko pola metra i uz dobro svjetlo.</p></div>
+    <div class="glass step"><p><strong>Podesi pod sebe</strong> brzinu miša, smirivanje i lakoću klika.</p></div>
+  </div>
+
+  <div class="glass priv"><strong>Privatnost:</strong> slika kamere se obrađuje samo na tvom računaru. Ne snima se, ne čuva i nikome se ne šalje. Ruku prepoznaje Google MediaPipe, koji radi lokalno. Windows ne dozvoljava upravljanje prozorima koji su pokrenuti kao administrator.</div>
+
+  <footer><a href="../">← bashlab</a> · basaofficial dev</footer>
+</main>
+<script src="/assets/js/dl-toast.js?v=1"></script>
+<script src="/assets/js/bash-chat.js?v=3" defer></script>
+</body>
+</html>

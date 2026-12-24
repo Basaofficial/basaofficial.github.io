@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<title>Bash Miš</title>
+<style>
+:root{--a:#38bdf8;--b:#a78bfa;--t:#f5f5f7;--t2:#a1a1a6;--gb:rgba(255,255,255,.14)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:radial-gradient(70vmax 50vmax at 0 0,rgba(167,139,250,.28),transparent),radial-gradient(60vmax 50vmax at 100% 100%,rgba(56,189,248,.2),transparent),#000;color:var(--t);font:15px/1.45 Inter,"Segoe UI Variable","Segoe UI",sans-serif;padding:22px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:18px;user-select:none}
+.k{background:linear-gradient(135deg,rgba(255,255,255,.11),rgba(255,255,255,.03));border:1px solid var(--gb);border-radius:22px;padding:18px}
+.lijevo,.desno{display:flex;flex-direction:column;gap:18px;min-height:0}
+.desno{overflow:auto}
+h1{font-size:26px;letter-spacing:-.03em}h2{font-size:16px;margin-bottom:10px}
+.vrh{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.vrh small,.nap{color:var(--t2);font-size:13px}
+.glavno{font:600 15px/1 inherit;font-family:inherit;padding:14px 24px;border-radius:99px;border:1px solid var(--t);background:var(--t);color:#000;cursor:pointer;white-space:nowrap}
+.glavno.on{background:rgba(255,255,255,.08);color:var(--t);border-color:var(--gb)}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.ekran{flex:1;min-height:0;position:relative;padding:0;overflow:hidden;display:grid;place-items:center}
+canvas{width:100%;height:100%;object-fit:contain;display:block;position:absolute;inset:0}
+.poruka{position:relative;text-align:center;color:var(--t2);max-width:340px;padding:20px;white-space:pre-line}
+.poruka.gr{color:#ffb4b4}
+.zn{position:absolute;left:14px;bottom:14px;padding:7px 14px;border-radius:99px;background:rgba(0,0,0,.65);border:1px solid var(--gb);font-weight:600}
+.fps{position:absolute;right:14px;bottom:18px;color:var(--t2);font-size:12px}
+.g{display:flex;gap:12px;align-items:center;padding:9px 10px;border-radius:14px;border:1px solid transparent}
+.g.on{background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.55)}
+.g svg{flex:none;width:34px;height:34px;fill:none;stroke:var(--t);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.g b{display:block;font-weight:600}.g span{color:var(--t2);font-size:13px}
+.p{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:12px;margin:11px 0}
+input[type=range]{width:100%;accent-color:var(--a)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--a)}
+select{width:100%;padding:8px 10px;border-radius:10px;background:#1c1c1e;color:var(--t);border:1px solid var(--gb);font:inherit}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="lijevo">
+  <div class="vrh"><div><h1>Bash Miš</h1><small>Ctrl + Alt + M pali i gasi, iz bilo kojeg programa</small></div>
+    <button class="glavno" id="prek">Uključi</button></div>
+  <div class="k ekran"><canvas id="c"></canvas><div class="poruka" id="por">Klikni Uključi i pokaži ruku kameri, na oko pola metra.</div>
+    <div class="zn" id="zn" hidden></div><div class="fps" id="fps"></div></div>
+</div>
+<div class="desno">
+  <div class="k"><h2>Geste</h2>
+    <div class="g" data-g="kaziprst"><svg viewBox="0 0 34 34"><path d="M14 19V6a2.5 2.5 0 0 1 5 0v10"/><rect x="10" y="16" width="16" height="13" rx="5"/></svg><div><b>Kažiprst</b><span>Pomjera miš</span></div></div>
+    <div class="g" data-g="spojeni"><svg viewBox="0 0 34 34"><circle cx="13" cy="13" r="7"/><path d="M19 17l8 12M10 20l4 9"/></svg><div><b>Kažiprst i palac spojeni</b><span>Lijevi klik, dvaput za dupli klik</span></div></div>
+    <div class="g" data-g="l"><svg viewBox="0 0 34 34"><path d="M15 18V5M15 21H4"/><rect x="13" y="17" width="15" height="12" rx="5"/></svg><div><b>L oblik</b><span>Desni klik, zadrži trenutak</span></div></div>
+    <div class="g" data-g="saka"><svg viewBox="0 0 34 34"><rect x="7" y="10" width="20" height="17" rx="7"/><path d="M12 10v6M17 10v6M22 10v6"/></svg><div><b>Sklopljena šaka</b><span id="sakaOpis"></span></div></div>
+    <div class="g" data-g="pauza"><svg viewBox="0 0 34 34"><path d="M11 18V8M15.500 17V5M20 17V6M24.500 18v-8M11 18l-5-3M11 18c0 14 13.500 14 13.500 0"/></svg><div><b>Otvorena šaka</b><span>Pauza: premjesti ruku, miš stoji</span></div></div>
+  </div>
+  <div class="k"><h2>Postavke</h2>
+    <label class="p">Brzina miša<input type="range" data-p="brzina" min="0.3" max="2.5" step="0.1"></label>
+    <label class="p">Smirivanje<input type="range" data-p="mirnoca" min="0" max="1" step="0.05"></label>
+    <label class="p">Lakoća klika<input type="range" data-p="klik" min="0.18" max="0.42" step="0.02"></label>
+    <label class="p">Šaka<select data-p="saka"><option value="drzi">Drži lijevi klik</option><option value="tocak">Skrola točkićem</option></select></label>
+    <label class="p">Kamera<select data-p="kamera"><option value="0">Kamera 1</option><option value="1">Kamera 2</option><option value="2">Kamera 3</option><option value="3">Kamera 4</option></select></label>
+    <label class="p">Slika kamere<input type="checkbox" data-p="slika"></label>
+    <p class="nap">Slika se obrađuje samo na ovom računaru i nigdje se ne čuva. <span id="ver"></span></p>
+  </div>
+</div>
+<script>
+const $ = s => document.querySelector(s), c = $('#c'), x = c.getContext('2d');
+const IME = {kaziprst:'Pomjeranje', spojeni:'Lijevi klik', l:'Desni klik', saka:'Šaka', pauza:'Pauza', nema:'Ne vidim ruku'};
+const VEZE = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const slika = new Image();
+function opisSake(v){ $('#sakaOpis').textContent = v === 'tocak' ? 'Skrola: pomjeraj šaku gore i dolje' : 'Drži lijevi klik: povuci i pusti'; }
+async function crtaj(s){
+  c.width = Math.round(480 * (s.odnos || 4/3)); c.height = 480;
+  if (s.slika) { slika.src = 'data:image/jpeg;base64,' + s.slika; try { await slika.decode(); x.drawImage(slika, 0, 0, c.width, c.height); } catch (e) {} }
+  if (!s.tacke || !s.tacke.length) return;
+  const t = s.tacke.map(p => [p[0]*c.width, p[1]*c.height]);
+  x.lineWidth = 5; x.lineCap = 'round'; x.strokeStyle = '#38bdf8';
+  for (const [a,b] of VEZE) { x.beginPath(); x.moveTo(...t[a]); x.lineTo(...t[b]); x.stroke(); }
+  t.forEach((p,i) => { x.fillStyle = i === 8 || i === 4 ? '#fff' : '#a78bfa'; x.beginPath(); x.arc(p[0], p[1], i === 8 || i === 4 ? 9 : 6, 0, 7); x.fill(); });
+}
+async function petlja(){
+  try {
+    const s = await pywebview.api.stanje(), ide = s.radi && !!s.stanje;
+    $('#prek').textContent = s.radi ? 'Isključi' : 'Uključi';
+    $('#prek').classList.toggle('on', s.radi);
+    const p = $('#por'); p.hidden = ide; p.classList.toggle('gr', !!s.greska);
+    p.textContent = s.greska || (s.radi ? 'Palim kameru…' : 'Klikni Uključi i pokaži ruku kameri, na oko pola metra.');
+    $('#zn').hidden = !ide; $('#zn').textContent = IME[s.stanje] || '';
+    $('#fps').textContent = ide ? s.fps + ' FPS' : '';
+    document.querySelectorAll('.g').forEach(g => g.classList.toggle('on', ide && g.dataset.g === s.stanje));
+    await crtaj(ide ? s : {});
+  } catch (e) { console.error(e); }
+  setTimeout(petlja, 50);
+}
+addEventListener('pywebviewready', async () => {
+  const {postavke, verzija} = await pywebview.api.pocetak();
+  $('#ver').textContent = 'Verzija ' + verzija + '.';
+  opisSake(postavke.saka);
+  document.querySelectorAll('[data-p]').forEach(e => {
+    const k = e.dataset.p, cb = e.type === 'checkbox';
+    if (cb) e.checked = postavke[k]; else e.value = postavke[k];
+    e.addEventListener('change', () => {
+      pywebview.api.postavi(k, cb ? e.checked : e.value);
+      if (k === 'saka') opisSake(e.value);
+    });
+  });
+  $('#prek').addEventListener('click', () => pywebview.api.prekidac());
+  petlja();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+name: Bash Miš — Windows .exe
+
+on:
+  push:
+    paths:
+      - "tools/bashmis/**"
+      - ".github/workflows/bashmis-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: tools/bashmis
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Testovi gesta
+        run: python proba.py
+
+      - name: Instaliraj zavisnosti
+        run: pip install -r requirements.txt pyinstaller
+
+      - name: Preuzmi model ruke (MediaPipe, Apache 2.0)
+        run: |
+          curl -fsSL --retry 3 -o hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+          echo "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1 *hand_landmarker.task" | sha256sum -c
+
+      - name: Napravi BashMis.exe
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed --name BashMis --icon icon.ico \
+            --collect-all mediapipe \
+            --add-data "ui;ui" --add-data "hand_landmarker.task;." \
+            app.py
+
+      - name: Provjeri gotov .exe
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/BashMis.exe -ArgumentList '--selftest','selftest.txt' -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw 'Selftest nije zavrsio' }
+          Get-Content selftest.txt
+          if ((Get-Content selftest.txt -Raw).Trim() -ne 'OK') { throw 'Selftest nije prosao' }
+          "Velicina: {0:N1} MB" -f ((Get-Item dist/BashMis.exe).Length / 1MB)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BashMis-windows
+          path: tools/bashmis/dist/BashMis.exe
+
+      - name: Objavi release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(python -c "import re;print(re.search(r'VERSION = \"(.+?)\"', open('app.py',encoding='utf-8').read()).group(1))")
+          gh release delete bashmis-exe --yes --cleanup-tag || true
+          sleep 3
+          gh release create bashmis-exe dist/BashMis.exe \
+            --target "$GITHUB_SHA" \
+            --latest=false \
+            --title "Bash Miš ${VER} (build ${GITHUB_RUN_NUMBER})" \
+            --notes "Miš pokretima ruke za Windows 10/11. Stranica: https://basaofficial.github.io/bashmis/"

@@ -27,6 +27,32 @@ window.PROJECTS = [
   }
 },
 {
+  id: "bashmis", name: "Bash Miš", tags: ["exe"], status: "live", isNew: true,
+  group: "apps", cat: "tools", icon: "hand", c: ["#38bdf8", "#a78bfa"],
+  page: "bashmis/",
+  exe: "https://github.com/Basaofficial/basaofficial.github.io/releases/download/bashmis-exe/BashMis.exe",
+  gh: { repo: "Basaofficial/basaofficial.github.io", path: "tools/bashmis", release: true, tag: "bashmis-exe" },
+  shots: ["bashmis-1"], wide: true,
+  platform: "Windows 10/11 · web kamera",
+  t: {
+    bs: { sub: "Miš pokretima ruke",
+          short: "Upravljaj mišem na PC-u pokretima ruke ispred obične web kamere.",
+          long: "Bash Miš preko kamere prati tvoju ruku i pretvara geste u miš. Kažiprst pomjera kursor, spojeni kažiprst i palac su lijevi klik, L oblik je desni klik, a sklopljena šaka drži lijevi klik.",
+          more: "Otvorena šaka je pauza: premjestiš ruku, a kursor stoji. Šaka umjesto držanja klika može skrolati kao točkić. Brzina, smirivanje i lakoća klika se podešavaju, a Ctrl+Alt+M pali i gasi upravljanje iz bilo kojeg programa. Slika kamere se obrađuje samo na tvom računaru.",
+          feats: ["Kažiprst pomjera miš", "Lijevi, desni i dupli klik", "Šaka drži klik ili skrola", "Pauza otvorenom šakom", "Prečica Ctrl+Alt+M", "Radi bez interneta"] },
+    de: { sub: "Maus per Handgeste",
+          short: "Steuere die Maus am PC mit Handgesten vor einer normalen Webcam.",
+          long: "Bash Miš verfolgt deine Hand über die Kamera und macht aus Gesten Mausaktionen. Der Zeigefinger bewegt den Cursor, Zeigefinger und Daumen zusammen sind der Linksklick, die L-Form ist der Rechtsklick und die Faust hält die linke Maustaste.",
+          more: "Die offene Hand ist die Pause: Du setzt die Hand um, der Cursor bleibt stehen. Statt die Taste zu halten, kann die Faust auch wie ein Mausrad scrollen. Tempo, Glättung und Klickempfindlichkeit sind einstellbar, und Strg+Alt+M schaltet die Steuerung aus jedem Programm ein und aus. Das Kamerabild wird nur auf deinem Computer verarbeitet.",
+          feats: ["Zeigefinger bewegt die Maus", "Links-, Rechts- und Doppelklick", "Faust hält die Taste oder scrollt", "Pause mit offener Hand", "Tastenkürzel Strg+Alt+M", "Funktioniert ohne Internet"] },
+    en: { sub: "Mouse by hand gesture",
+          short: "Control your PC mouse with hand gestures in front of a regular webcam.",
+          long: "Bash Miš tracks your hand through the camera and turns gestures into mouse actions. Your index finger moves the cursor, touching index finger and thumb is a left click, an L shape is a right click, and a closed fist holds the left button.",
+          more: "An open hand is pause: reposition your hand while the cursor stays put. Instead of holding the button, the fist can scroll like a mouse wheel. Speed, smoothing and click sensitivity are adjustable, and Ctrl+Alt+M turns control on and off from any program. The camera image is processed only on your computer.",
+          feats: ["Index finger moves the mouse", "Left, right and double click", "Fist holds the button or scrolls", "Pause with an open hand", "Ctrl+Alt+M hotkey", "Works offline"] }
+  }
+},
+{
   id: "battery", name: "Bash Battery", tags: ["exe"], status: "live", isNew: true,
   group: "apps", cat: "tools", icon: "battery", c: ["#22d3a6", "#7c5cff"],
   page: "battery/",

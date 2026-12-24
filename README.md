@@ -5,6 +5,7 @@ Portfolio od **basaofficial dev** — web aplikacije, igre i Android APK projekt
 https://basaofficial.github.io
 
 - **Bash Frame** — slike iz galerije mobitela na TV-u, preko Wi-Fi-ja ili DeX-a (Android APK): https://basaofficial.github.io/frame/
+- **Bash Miš** — miš na Windows PC-u pokretima ruke ispred kamere (EXE): https://basaofficial.github.io/bashmis/
 - **Bash Battery** — baterija i FPS za Windows laptop: Eco, Normal i Gaming mod s prekidačima i backupom (EXE): https://basaofficial.github.io/battery/
 - **Bash Play** — launcher u stilu SteamOS-a za prave emulatore: PC, Xbox 360, Switch, PSP, Nintendo (Android APK): https://basaofficial.github.io/play/
 - **Bash Rok** — odbrojavanje rokova s alarmom, bilješke, audio i S Pen crtanje (Android APK): https://basaofficial.github.io/rok/
