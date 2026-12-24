@@ -25,4 +25,4 @@ curl -Lo hand_landmarker.task https://storage.googleapis.com/mediapipe-models/ha
 python app.py
 ```
 
-`.exe` pravi `.github/workflows/bashmis-windows.yml`. Svaki push ga napravi i provjeri, a objavi samo s grane `main`.
+`.exe` pravi `.github/workflows/bashmis-windows.yml`. Svaki push ga napravi i provjeri, a objavi samo s grane `main` (s druge grane kao probno izdanje, ako poruka commita sadrži `[proba]`).

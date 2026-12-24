@@ -57,7 +57,8 @@ jobs:
           path: tools/bashmis/dist/BashMis.exe
 
       - name: Objavi release
-        if: github.ref == 'refs/heads/main'
+        # s drugih grana samo kad poruka commita sadrzi [proba], i tada kao probno izdanje
+        if: github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[proba]')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -67,5 +68,6 @@ jobs:
           gh release create bashmis-exe dist/BashMis.exe \
             --target "$GITHUB_SHA" \
             --latest=false \
+            --prerelease=${{ github.ref != 'refs/heads/main' }} \
             --title "Bash Miš ${VER} (build ${GITHUB_RUN_NUMBER})" \
             --notes "Miš pokretima ruke za Windows 10/11. Stranica: https://basaofficial.github.io/bashmis/"
