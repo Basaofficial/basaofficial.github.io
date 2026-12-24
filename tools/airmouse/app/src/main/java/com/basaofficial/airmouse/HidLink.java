@@ -115,7 +115,7 @@ final class HidLink implements MouseEngine.Sender {
             if (type != BluetoothHidDevice.REPORT_TYPE_INPUT)
                 h.reportError(d, BluetoothHidDevice.ERROR_RSP_UNSUPPORTED_REQ);
             else if (id == Hid.ID_MOUSE) h.replyReport(d, type, id, new byte[] { lastMouse[0], 0, 0, 0 });
-            else if (id == Hid.ID_MEDIA) h.replyReport(d, type, id, new byte[1]);
+            else if (id == Hid.ID_MEDIA) h.replyReport(d, type, id, new byte[2]);
             else h.reportError(d, BluetoothHidDevice.ERROR_RSP_INVALID_RPT_ID);
         }
 
@@ -189,14 +189,17 @@ final class HidLink implements MouseEngine.Sender {
         sendMedia(up ? Hid.VOL_UP : Hid.VOL_DOWN);
         media.postDelayed(() -> {
             sendMedia(0);
-            media.postDelayed(this::volumeStep, 15);
-        }, 15);
+            media.postDelayed(this::volumeStep, 20);
+        }, 20);
     }
 
-    private void sendMedia(int bits) {
+    /** Je li Bluetooth prihvatio zadnju tipku za glasnoću. */
+    volatile boolean volumeSent = true;
+
+    private void sendMedia(int key) {
         BluetoothDevice d = connected;
         BluetoothHidDevice h = hid;
-        if (d != null && h != null) h.sendReport(d, Hid.ID_MEDIA, new byte[] { (byte) bits });
+        if (d != null && h != null) volumeSent = h.sendReport(d, Hid.ID_MEDIA, new byte[] { (byte) key, (byte) (key >> 8) });
     }
 
     /** Potpuno gašenje: prekini vezu i odjavi miša iz sistema. */

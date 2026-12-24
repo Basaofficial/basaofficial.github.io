@@ -1,11 +1,12 @@
 Bash AirMouse
 
-Pretvaranje rotacije sata u pomak kursora (MouseEngine.java) i raspored HID opisa miša (Hid.java)
+Proračun rotacije (app/src/main/cpp, SensorFusion.java), pretvaranje rotacije sata u pomak kursora (MouseEngine.java) i raspored HID opisa miša (Hid.java)
 preneseni su i izmijenjeni iz projekta WearMouse:
 
   WearMouse, Copyright 2018 Google LLC
   https://github.com/ginkage/wearmouse
   Licenca: Apache License 2.0, tekst je u fajlu LICENSE-APACHE
 
-Izmjene: brzina kursora, pauza, zamrzavanje kursora pri kliku, najmanje trajanje klika,
+C++ dio (Copyright 2019 Google Inc.) je isti, osim JNI imena i ALooper_pollOnce umjesto
+ukinutog ALooper_pollAll. Ostale izmjene: kalibracija smjera, brzina kursora, pauza, zamrzavanje kursora pri kliku, najmanje trajanje klika,
 tipke za glasnoću umjesto tastature i baterije u HID opisu.

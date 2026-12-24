@@ -1,0 +1,19 @@
+# ninja log v5
+3	434	1798154545443924791	CMakeFiles/sensor_fusion_jni.dir/sensors/lowpass_filter.cc.o	ede396f92900293b
+11	974	1798154545979924810	CMakeFiles/sensor_fusion_jni.dir/sensors/median_filter.cc.o	67615d456ca5c27e
+3	993	1798154545999924811	CMakeFiles/sensor_fusion_jni.dir/sensors/gyroscope_bias_estimator.cc.o	81ccf391ddabcf79
+0	1067	1798154546075924814	CMakeFiles/sensor_fusion_jni.dir/sensor_fusion_jni.cc.o	250408ae3a647ff7
+0	1089	1798154546095924814	CMakeFiles/sensor_fusion_jni.dir/orientation_tracker.cc.o	70a7989749836e87
+3	1160	1798154546159924817	CMakeFiles/sensor_fusion_jni.dir/sensors/mean_filter.cc.o	8b15305f208c34f5
+437	1464	1798154546471924828	CMakeFiles/sensor_fusion_jni.dir/sensors/pose_prediction.cc.o	2198a06c4bbe6781
+1067	1704	1798154546711924836	CMakeFiles/sensor_fusion_jni.dir/util/matrix_3x3.cc.o	68f6ee26c1afaf34
+1465	1844	1798154546855924841	CMakeFiles/sensor_fusion_jni.dir/util/matrix_4x4.cc.o	f553b809a5904ec9
+974	2081	1798154547087924850	CMakeFiles/sensor_fusion_jni.dir/sensors/sensor_fusion_ekf.cc.o	a52116522114f3f7
+1160	2204	1798154547211924854	CMakeFiles/sensor_fusion_jni.dir/sensors/android/sensor_event_producer.cc.o	1a7d01a7a926fdfa
+1704	2206	1798154547218354263	CMakeFiles/sensor_fusion_jni.dir/util/matrixutils.cc.o	e65ae801e12ac98e
+4	468	1798154596439926615	CMakeFiles/sensor_fusion_jni.dir/util/vectorutils.cc.o	25b12858dbeff147
+3	592	1798154596555926619	CMakeFiles/sensor_fusion_jni.dir/sensors/android/device_accelerometer_sensor.cc.o	c403ea3ee0fdaa36
+3	671	1798154596639926622	CMakeFiles/sensor_fusion_jni.dir/util/rotation.cc.o	a4bcfb14d91a2f32
+3	767	1798154596731926625	CMakeFiles/sensor_fusion_jni.dir/sensors/android/device_gyroscope_sensor.cc.o	aafd22ef01e320f1
+3	883	1798154596847926629	CMakeFiles/sensor_fusion_jni.dir/sensors/android/sensor_event_producer.cc.o	1a7d01a7a926fdfa
+883	910	1798154596879926630	/home/user/basaofficial.github.io/tools/airmouse/app/build/intermediates/cxx/RelWithDebInfo/24u4s4o1/obj/armeabi-v7a/libsensor_fusion_jni.so	e50280cf1609a00f

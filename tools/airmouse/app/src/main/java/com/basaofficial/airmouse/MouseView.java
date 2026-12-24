@@ -48,7 +48,7 @@ final class MouseView extends View {
     private long lastRotary;
 
     boolean paused;
-    boolean bezelScrolls;
+    boolean bezelScrolls, bezelFlipped;
     private String flash;
     private int flashColor;
     private long flashAt = -10000, ringAt = -10000;
@@ -234,7 +234,7 @@ final class MouseView extends View {
         String msg = paused ? "Pauza" : drag ? "Prevlačenje" : "Povezano";
         int col = paused ? Ui.DIM : Ui.LIME;
         if (rg > 0) {
-            msg = bezelScrolls ? (ringDir > 0 ? "Skrol dolje" : "Skrol gore") : (ringDir > 0 ? "Glasnije" : "Tiše");
+            msg = bezelScrolls ? (ringDir > 0 ? "Skrol dolje" : "Skrol gore") : (ringDir > 0 != bezelFlipped ? "Glasnije" : "Tiše");
             col = ringDir > 0 ? Ui.LIME : Ui.VIOLET;
         }
         if (fl > 0 && flashAt >= ringAt) { msg = flash; col = flashColor; }

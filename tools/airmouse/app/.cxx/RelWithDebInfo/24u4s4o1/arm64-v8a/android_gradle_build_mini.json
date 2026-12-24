@@ -1,0 +1,27 @@
+{
+  "buildFiles": [
+    "/home/user/basaofficial.github.io/tools/airmouse/app/src/main/cpp/CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "/opt/android-sdk/cmake/3.22.1/bin/ninja",
+      "-C",
+      "/home/user/basaofficial.github.io/tools/airmouse/app/.cxx/RelWithDebInfo/24u4s4o1/arm64-v8a",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "/opt/android-sdk/cmake/3.22.1/bin/ninja",
+    "-C",
+    "/home/user/basaofficial.github.io/tools/airmouse/app/.cxx/RelWithDebInfo/24u4s4o1/arm64-v8a",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "sensor_fusion_jni::@6890427a1f51a3e7e1df": {
+      "artifactName": "sensor_fusion_jni",
+      "abi": "arm64-v8a",
+      "output": "/home/user/basaofficial.github.io/tools/airmouse/app/build/intermediates/cxx/RelWithDebInfo/24u4s4o1/obj/arm64-v8a/libsensor_fusion_jni.so",
+      "runtimeFiles": []
+    }
+  }
+}

@@ -113,6 +113,8 @@ public class ScreenTest {
         assertEquals(MainActivity.Screen.LIST, a.screen);
         tapRow(a, "Moj laptop");
         idle(10);
+        assertEquals(MainActivity.Screen.DIRECTION, a.screen);     // prvi put traži smjer
+        tapRow(a, "Preskoči");
         assertEquals(MainActivity.Screen.MOUSE, a.screen);
         FakeHid.log.clear();
         rotate(a, 0); idle(20); rotate(a, -0.05); idle(20);
@@ -124,8 +126,15 @@ public class ScreenTest {
         FakeHid.log.clear();
         a.bezel(2); a.bezel(-1);                    // promjena smjera poništi red
         idle(500); shadowOf(volumeLooper(a)).idleFor(Duration.ofMillis(500));
-        assertTrue(FakeHid.log.toString(), FakeHid.log.contains("3:[1]") || FakeHid.log.contains("3:[2]"));
-        assertEquals("3:[0]", FakeHid.log.get(FakeHid.log.size() - 1));
+        assertTrue(FakeHid.log.toString(), FakeHid.log.contains("3:[-23, 0]") || FakeHid.log.contains("3:[-22, 0]"));
+        assertEquals("3:[0, 0]", FakeHid.log.get(FakeHid.log.size() - 1));
+
+        // okret bezela kroz aktivnost, kako stiže na satu
+        FakeHid.log.clear();
+        idle(700);
+        a.dispatchGenericMotionEvent(rotary(-1));
+        shadowOf(volumeLooper(a)).idleFor(Duration.ofMillis(200));
+        assertEquals(List.of("3:[-23, 0]", "3:[0, 0]"), FakeHid.log);
 
         // drugi uređaj: nazad pa izaberi TV
         a.back();
@@ -251,6 +260,9 @@ public class ScreenTest {
         shot(root(a), "postavke");
         a.showCalibration(null);
         shot(root(a), "podesavanje");
+        a.startDirection();
+        shot(root(a), "smjer");
+        a.prefs.setDirectionDone();
         a.onConnected(pc);
         assertEquals(MainActivity.Screen.MOUSE, a.screen);
         shot(root(a), "mis");
@@ -285,6 +297,7 @@ public class ScreenTest {
     @Test public void nazadSaMisaVodiNaListu() {
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         idle(2500);
+        a.prefs.setDirectionDone();
         a.onConnected(adapter.getRemoteDevice("00:11:22:33:44:01"));
         a.onBackPressed();
         assertEquals(MainActivity.Screen.LIST, a.screen);

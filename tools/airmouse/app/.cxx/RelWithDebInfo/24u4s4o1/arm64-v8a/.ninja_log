@@ -1,0 +1,19 @@
+# ninja log v5
+0	359	1798154519327923857	CMakeFiles/sensor_fusion_jni.dir/sensors/lowpass_filter.cc.o	72afd9b6a5edc90a
+0	760	1798154519727923871	CMakeFiles/sensor_fusion_jni.dir/sensor_fusion_jni.cc.o	42e0f6d82b3a82cb
+359	1002	1798154519963923880	CMakeFiles/sensor_fusion_jni.dir/sensors/pose_prediction.cc.o	94c9eff980ec75e9
+0	1075	1798154520035923882	CMakeFiles/sensor_fusion_jni.dir/sensors/gyroscope_bias_estimator.cc.o	5a851d4bd9a8a9d5
+0	1294	1798154520251923890	CMakeFiles/sensor_fusion_jni.dir/orientation_tracker.cc.o	8626b34f7985156b
+5	1458	1798154520419923896	CMakeFiles/sensor_fusion_jni.dir/sensors/mean_filter.cc.o	54d3305ccfdf4b6d
+5	1575	1798154520543923900	CMakeFiles/sensor_fusion_jni.dir/sensors/median_filter.cc.o	e9edaf4e60885af
+760	1741	1798154520707923906	CMakeFiles/sensor_fusion_jni.dir/sensors/sensor_fusion_ekf.cc.o	8dada637406f7d44
+1576	1893	1798154520863923912	CMakeFiles/sensor_fusion_jni.dir/util/matrix_4x4.cc.o	cbc7df0eabeb7352
+1075	2064	1798154521031923918	CMakeFiles/sensor_fusion_jni.dir/util/matrix_3x3.cc.o	24742fa0f50cbe70
+1458	2383	1798154521351923929	CMakeFiles/sensor_fusion_jni.dir/sensors/android/sensor_event_producer.cc.o	14c6cce14093d7a6
+2	541	1798154595155926569	CMakeFiles/sensor_fusion_jni.dir/sensors/android/device_gyroscope_sensor.cc.o	ef195a766dc70379
+9	693	1798154595295926574	CMakeFiles/sensor_fusion_jni.dir/util/vectorutils.cc.o	aa16e1e177e9d27e
+5	803	1798154595415926578	CMakeFiles/sensor_fusion_jni.dir/util/matrixutils.cc.o	ef98627284492ef3
+8	814	1798154595427926579	CMakeFiles/sensor_fusion_jni.dir/util/rotation.cc.o	6b9dbcf5810951b0
+2	852	1798154595463926580	CMakeFiles/sensor_fusion_jni.dir/sensors/android/device_accelerometer_sensor.cc.o	a2b2de3dab459c72
+3	1288	1798154595895926595	CMakeFiles/sensor_fusion_jni.dir/sensors/android/sensor_event_producer.cc.o	14c6cce14093d7a6
+1288	1318	1798154595931926597	/home/user/basaofficial.github.io/tools/airmouse/app/build/intermediates/cxx/RelWithDebInfo/24u4s4o1/obj/arm64-v8a/libsensor_fusion_jni.so	7a4ff2d3d33fcc8d

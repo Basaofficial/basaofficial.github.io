@@ -38,7 +38,7 @@ import java.util.Map;
 @SuppressLint("MissingPermission")
 public class MainActivity extends Activity implements HidLink.Listener, MouseView.Actions {
 
-    enum Screen { SPLASH, MESSAGE, LIST, CONNECTING, MOUSE, SETTINGS, CALIBRATE }
+    enum Screen { SPLASH, MESSAGE, LIST, CONNECTING, MOUSE, SETTINGS, CALIBRATE, DIRECTION }
 
     private static final String[] PERMS = {
         Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN,
@@ -95,7 +95,7 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
         stopped = false;
         h.removeCallbacks(sleepExit);
         if (link != null) link.ensureRegistered();
-        if (screen == Screen.MOUSE || screen == Screen.CALIBRATE) motion.start();
+        if (needsSensors(screen)) motion.start();
     }
 
     @Override protected void onStop() {
@@ -140,6 +140,12 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
         if (--alive == 0) MAIN.postDelayed(KILL, 800);   // malo vremena da Bluetooth stigne prekinuti vezu
     }
 
+    /** Bezel uvijek stigne do miša, i kad sistem fokus drži negdje drugo. */
+    @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
+        if (mouse != null && mouse.onGenericMotionEvent(e)) return true;
+        return super.dispatchGenericMotionEvent(e);
+    }
+
     @Override public void onBackPressed() { back(); }
 
     @Override public void back() {
@@ -152,6 +158,9 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
             case SETTINGS:
                 if (settingsFrom == Screen.MOUSE && link != null && link.isConnected()) showMouse();
                 else showList();
+                break;
+            case DIRECTION:
+                leaveDirection();
                 break;
             case CALIBRATE:
                 showSettings();
@@ -311,7 +320,8 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
         prefs.setLast(d.getAddress());
         note = null;
         buzz(40);
-        showMouse();
+        settingsFrom = Screen.MOUSE;
+        if (prefs.directionDone()) showMouse(); else startDirection();
     }
 
     @Override public void onDisconnected(BluetoothDevice d) {
@@ -320,7 +330,7 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
         // sistem sam prekine vezu dok je ekran ugašen: poveži se opet kad se upali
         if (screen == Screen.CONNECTING) failed();
         else if (screen == Screen.MOUSE || settingsFrom == Screen.MOUSE
-            && (screen == Screen.SETTINGS || screen == Screen.CALIBRATE)) {
+            && (screen == Screen.SETTINGS || screen == Screen.CALIBRATE || screen == Screen.DIRECTION)) {
             if (stopped && link != null) connect(d);
             else { note = "Veza je prekinuta"; buzz(120); showList(); }
         }
@@ -351,11 +361,15 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
 
     // ---------- ekrani ----------
 
+    private static boolean needsSensors(Screen s) {
+        return s == Screen.MOUSE || s == Screen.CALIBRATE || s == Screen.DIRECTION;
+    }
+
     private void show(Screen s, View v) {
         screen = s;
         mouse = v instanceof MouseView ? (MouseView) v : null;
-        boolean needSensors = (s == Screen.MOUSE || s == Screen.CALIBRATE) && !stopped;
-        if (needSensors) motion.start(); else motion.stop();
+        if (s != Screen.DIRECTION) motion.tap = null;
+        if (needsSensors(s) && !stopped) motion.start(); else motion.stop();
         root.removeAllViews();
         root.addView(v, new FrameLayout.LayoutParams(-1, -1));
         v.requestFocus();
@@ -431,24 +445,95 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
 
     void showMouse() {
         engine.configure(prefs.hand(), Prefs.SPEEDS[prefs.speed()], prefs.steady() == 1,
-            getWindowManager().getDefaultDisplay().getRotation() == Surface.ROTATION_180);
+            upsideDown());
+        engine.setDirection(prefs.swap(), prefs.flipX() == 1, prefs.flipY() == 1);
         engine.setPaused(false);
         gestures.setThresholds(prefs.pinchThr(), prefs.knockThr());
         gestures.block(0.5f);
         MouseView v = new MouseView(this, deviceName, this);
         v.bezelScrolls = prefs.bezel() == 1;
+        v.bezelFlipped = prefs.bezel() == 2;
         show(Screen.MOUSE, v);
+    }
+
+    /** Kao WearMouse. Poslije kalibracije se ne gleda, jer je položaj sata već uračunat. */
+    private boolean upsideDown() {
+        return !prefs.calibrated() && android.provider.Settings.System.getInt(getContentResolver(),
+            android.provider.Settings.System.USER_ROTATION, Surface.ROTATION_0) == Surface.ROTATION_180;
+    }
+
+    // ---------- kalibracija smjera ----------
+
+    private Direction direction;
+
+    void startDirection() {
+        engine.reset();
+        engine.setPaused(true);
+        Direction d = direction = new Direction();
+        showDirection();
+        motion.tap = (x, y, z, w, now) -> {
+            if (d.onRotation(x, y, z, w, now)) {
+                Direction.Step s = d.step;
+                h.post(() -> { if (screen == Screen.DIRECTION && direction == d) directionStep(s); });
+            }
+        };
+    }
+
+    private void directionStep(Direction.Step s) {
+        buzz(s == Direction.Step.DONE ? 90 : 35);
+        if (s == Direction.Step.DONE) {
+            Direction.Result r = direction.result;
+            prefs.setDirection(r.hand, r.swap, r.flipX, r.flipY);
+            android.widget.Toast.makeText(this, "Smjer je podešen", android.widget.Toast.LENGTH_SHORT).show();
+            leaveDirection();
+        } else {
+            showDirection();
+        }
+    }
+
+    private void leaveDirection() {
+        prefs.setDirectionDone();
+        if (settingsFrom == Screen.MOUSE && link != null && link.isConnected()) showMouse();
+        else showSettings();
+    }
+
+    void showDirection() {
+        Direction.Step s = direction.step;
+        String big, sub;
+        switch (s) {
+            case RIGHT: big = "→"; sub = "Pomjeri ruku DESNO"; break;
+            case UP: big = "↑"; sub = "Pomjeri ruku GORE"; break;
+            case HOLD_UP: big = "•"; sub = "Vrati ruku u sredinu i drži mirno"; break;
+            case FAILED: big = "?"; sub = "Pokreti su bili preslični. Prvo desno, pa gore."; break;
+            default: big = "•"; sub = "Uperi ruku u ekran kao daljinski i drži mirno";
+        }
+        LinearLayout l = list(Screen.DIRECTION, "Smjer", sub);
+        TextView t = Ui.text(this, big, 52, Ui.LIME, true);
+        t.setPadding(0, 0, 0, Ui.dp(this, 8));
+        l.addView(t);
+        if (s == Direction.Step.FAILED) l.addView(Ui.row(this, "Ponovi", null, 0, this::startDirection));
+        l.addView(Ui.row(this, "Preskoči", null, 0, this::leaveDirection));
     }
 
     void showSettings() {
         LinearLayout l = list(Screen.SETTINGS, "Postavke", null);
         String[] click = { "Lijevi klik", "Desni klik", "Isključeno" };
+        l.addView(Ui.row(this, "Kalibriši smjer", "Pomjeriš desno pa gore", Ui.VIOLET, this::startDirection));
+        option(l, "Lijevo i desno", "obrniX", prefs.flipX(), "Normalno", "Obrnuto");
+        option(l, "Gore i dolje", "obrniY", prefs.flipY(), "Normalno", "Obrnuto");
         option(l, "Sat nosim", "ruka", prefs.hand(), "Na lijevoj ruci", "U ruci", "Na desnoj ruci");
         option(l, "Brzina kursora", "brzina", prefs.speed(), "Vrlo spora", "Spora", "Normalna", "Brza", "Vrlo brza");
         option(l, "Pucanje prstima", "pucanje", prefs.pinch(), click);
         option(l, "Kucanje", "kucanje", prefs.knock(), click);
         option(l, "Dodir ekrana", "dodir", prefs.tap(), click);
-        option(l, "Bezel", "bezel", prefs.bezel(), "Glasnoća", "Skrol");
+        option(l, "Bezel", "bezel", prefs.bezel(), "Glasnoća", "Skrol", "Glasnoća, obrnuto");
+        if (link != null && link.isConnected())
+            l.addView(Ui.row(this, "Proba glasnoće", "Pošalje 5 × glasnije", Ui.DIM, () -> {
+                link.volume(5);
+                h.postDelayed(() -> android.widget.Toast.makeText(this, link != null && link.volumeSent
+                    ? "Poslano. Ako se zvuk nije promijenio, ukloni sat iz Bluetootha na računaru i upari ponovo."
+                    : "Bluetooth nije poslao tipku", android.widget.Toast.LENGTH_LONG).show(), 500);
+            }));
         option(l, "Smirivanje kursora", "smirivanje", prefs.steady(), "Isključeno", "Uključeno");
         l.addView(Ui.row(this, "Podesi pucanje", "Sat nauči tvoj pokret", Ui.DIM, () -> {
             samples.clear();
@@ -460,7 +545,10 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
 
     private void option(LinearLayout l, String title, String key, int value, String... names) {
         l.addView(Ui.row(this, title, names[value], Ui.LIME, () -> {
-            prefs.set(key, (value + 1) % names.length);
+            int next = (value + 1) % names.length;
+            // nova ruka: stara kalibracija smjera više ne važi
+            if (key.equals("ruka")) prefs.setHand(next);
+            else prefs.set(key, next);
             showSettings();
         }));
     }
@@ -544,7 +632,7 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
     @Override public void bezel(int steps) {
         gestures.block(0.35f);          // vibracija bezela trese sat
         if (prefs.bezel() == 1) engine.wheel(-steps);
-        else if (link != null) link.volume(steps);
+        else if (link != null) link.volume(prefs.bezel() == 2 ? -steps : steps);
     }
 
     @Override public void pause() {

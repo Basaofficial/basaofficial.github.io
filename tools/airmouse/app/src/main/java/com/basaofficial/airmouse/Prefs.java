@@ -16,7 +16,18 @@ final class Prefs {
     int knock() { return p.getInt("kucanje", RIGHT_CLICK); }
     int tap() { return p.getInt("dodir", RIGHT_CLICK); }
     int steady() { return p.getInt("smirivanje", 0); }
-    int bezel() { return p.getInt("bezel", 0); }       // 0 glasnoća, 1 skrol
+    boolean swap() { return p.getInt("zamjena", 0) == 1; }
+    int flipX() { return p.getInt("obrniX", 0); }
+    int flipY() { return p.getInt("obrniY", 0); }
+    boolean directionDone() { return p.getBoolean("smjer", false); }
+    void setDirectionDone() { p.edit().putBoolean("smjer", true).apply(); }
+    boolean calibrated() { return p.getBoolean("kalibrisan", false); }
+    void setHand(int hand) { setDirection(hand, false, false, false); p.edit().putBoolean("kalibrisan", false).apply(); }
+    void setDirection(int hand, boolean swap, boolean fx, boolean fy) {
+        p.edit().putInt("ruka", hand).putInt("zamjena", swap ? 1 : 0).putInt("obrniX", fx ? 1 : 0)
+            .putInt("obrniY", fy ? 1 : 0).putBoolean("smjer", true).putBoolean("kalibrisan", true).apply();
+    }
+    int bezel() { return p.getInt("bezel", 0); }       // 0 glasnoća, 1 skrol, 2 glasnoća obrnuto
     void set(String k, int v) { p.edit().putInt(k, v).apply(); }
 
     float pinchThr() { return p.getFloat("pragPucanja", GestureDetector.DEFAULT_PINCH); }

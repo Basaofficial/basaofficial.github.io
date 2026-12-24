@@ -26,7 +26,7 @@ final class MouseEngine {
     private int buttons;
 
     private double yaw, pitch, dYaw, dPitch, dWheel;
-    private boolean firstRead = true, stabilize, upsideDown, paused;
+    private boolean firstRead = true, stabilize, upsideDown, paused, swap, flipX, flipY;
     private int hand = HAND_LEFT;
     private double speed = 1;
     private long frozenUntil;
@@ -39,6 +39,32 @@ final class MouseEngine {
         this.stabilize = stabilize;
         this.upsideDown = upsideDown;
         firstRead = true;
+    }
+
+    /** Rezultat kalibracije smjera. */
+    synchronized void setDirection(boolean swap, boolean flipX, boolean flipY) {
+        this.swap = swap;
+        this.flipX = flipX;
+        this.flipY = flipY;
+        firstRead = true;
+    }
+
+    static double[] map(double x, double y, boolean swap, boolean flipX, boolean flipY) {
+        double a = swap ? y : x, b = swap ? x : y;
+        return new double[] { flipX ? -a : a, flipY ? -b : b };
+    }
+
+    /** Skretanje i nagib ose sata koja pokazuje naprijed (WearMouse, MouseSensorListener). */
+    static double[] angles(double q1, double q2, double q3, double q0, int hand, boolean upsideDown) {
+        if (upsideDown) { q1 = -q1; q2 = -q2; }
+        if (hand == HAND_LEFT) {
+            double x = q1; q1 = -q2; q2 = x;
+        } else if (hand == HAND_RIGHT) {
+            double x = q1; q1 = q2; q2 = -x;
+        }
+        return new double[] {
+            Math.atan2(2 * (q0 * q3 - q1 * q2), 1 - 2 * (q1 * q1 + q3 * q3)),
+            Math.asin(Math.max(-1, Math.min(1, 2 * (q0 * q1 + q2 * q3)))) };
     }
 
     synchronized void setPaused(boolean p) { paused = p; firstRead = true; }
@@ -62,14 +88,8 @@ final class MouseEngine {
 
     /** Kvaternion (x, y, z, w) iz Game Rotation Vector senzora. */
     synchronized void onOrientation(double q1, double q2, double q3, double q0, long now) {
-        if (upsideDown) { q1 = -q1; q2 = -q2; }
-        if (hand == HAND_LEFT) {
-            double x = q1; q1 = -q2; q2 = x;
-        } else if (hand == HAND_RIGHT) {
-            double x = q1; q1 = q2; q2 = -x;
-        }
-        double newYaw = Math.atan2(2 * (q0 * q3 - q1 * q2), 1 - 2 * (q1 * q1 + q3 * q3));
-        double newPitch = Math.asin(Math.max(-1, Math.min(1, 2 * (q0 * q1 + q2 * q3))));
+        double[] ang = angles(q1, q2, q3, q0, hand, upsideDown);
+        double newYaw = ang[0], newPitch = ang[1];
         if (!Double.isNaN(newYaw) && !Double.isNaN(newPitch)) {
             if (firstRead || paused || now < frozenUntil) {
                 yaw = newYaw;
@@ -78,8 +98,9 @@ final class MouseEngine {
             } else {
                 newYaw = highpass(yaw, newYaw);
                 newPitch = highpass(pitch, newPitch);
-                dYaw += wrap(yaw - newYaw);
-                dPitch += pitch - newPitch;
+                double[] d = map(wrap(yaw - newYaw), pitch - newPitch, swap, flipX, flipY);
+                dYaw += d[0];
+                dPitch += d[1];
                 yaw = newYaw;
                 pitch = newPitch;
             }
@@ -94,7 +115,7 @@ final class MouseEngine {
         return newVal + alpha * delta;
     }
 
-    private static double wrap(double v) {
+    static double wrap(double v) {
         while (v <= -Math.PI) v += 2 * Math.PI;
         while (v >= Math.PI) v -= 2 * Math.PI;
         return v;

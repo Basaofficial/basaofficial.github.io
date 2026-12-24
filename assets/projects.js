@@ -7,7 +7,7 @@ window.PROJECTS = [
   group: "apps", cat: "tools", icon: "watch", c: ["#7cff01", "#a25cff"],
   apk: "airmouse/BashAirMouse.apk", code: "https://github.com/Basaofficial/basaofficial.github.io/tree/main/tools/airmouse",
   shots: [],
-  platform: "Wear OS 4+ · Galaxy Watch", version: "1.0.0",
+  platform: "Wear OS 4+ · Galaxy Watch", version: "1.1.0",
   t: {
     bs: { sub: "Sat kao miš u zraku",
           short: "Galaxy Watch postaje Bluetooth miš: mašeš rukom, pucneš prstima i klikneš.",

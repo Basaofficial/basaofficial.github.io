@@ -83,6 +83,75 @@ public class LogicTest {
         assertEquals(-13, o.x, 1);
     }
 
+    // ---------- kalibracija smjera ----------
+    static double[] mul(double[] a, double[] b) {   // x y z w
+        return new double[] {
+            a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1], a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0],
+            a[3]*b[2] + a[0]*b[1] - a[1]*b[0] + a[2]*b[3], a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2] };
+    }
+    static double[] rot(double x, double y, double z, double a) {
+        double s = Math.sin(a / 2);
+        return new double[] { x * s, y * s, z * s, Math.cos(a / 2) };
+    }
+
+    /**
+     * Sat proizvoljno okrenut na ruci (spin), rotiran zglob (roll), senzor po želji daje obrnut kvaternion.
+     * Ruka gleda prema +Y svijeta. Poslije kalibracije desno mora biti desno, a gore gore.
+     */
+    static double[] pose(double yawRight, double up, double roll, double spin, double heading, boolean inverted) {
+        double[] q = mul(rot(0, 0, 1, heading - yawRight), mul(rot(1, 0, 0, up), mul(rot(0, 1, 0, roll), rot(0, 0, 1, spin))));
+        return inverted ? new double[] { -q[0], -q[1], -q[2], q[3] } : q;
+    }
+
+    @Test public void kalibracijaIspraviSvakiPolozaj() {
+        for (boolean inv : new boolean[] { false, true })
+            for (int spin = 0; spin < 360; spin += 90)
+                for (double roll : new double[] { -0.3, 0, 0.3 }) {
+                    // obrnut senzor zavisi i od smjera u kojem gledaš, zato ga provjeravamo samo za osnovni
+                    for (double head : inv ? new double[] { 0 } : new double[] { 0, 1, 2.5, -2 }) {
+                        if (inv && roll != 0) continue;
+                        String c = "obrnut=" + inv + " spin=" + spin + " roll=" + roll + " smjer=" + head;
+                        double sp = Math.toRadians(spin);
+                        Direction d = new Direction();
+                        long t = 0;
+                        for (int i = 0; i < 80; i++) feed(d, pose(0, 0, roll, sp, head, inv), t += 11);
+                        assertEquals(c, Direction.Step.RIGHT, d.step);
+                        for (int i = 0; i < 40; i++) feed(d, pose(i * 0.012, i * 0.001, roll, sp, head, inv), t += 11);
+                        assertEquals(c, Direction.Step.HOLD_UP, d.step);
+                        for (int i = 40; i > 0; i--) feed(d, pose(i * 0.012, 0, roll, sp, head, inv), t += 11);
+                        for (int i = 0; i < 80; i++) feed(d, pose(0, 0, roll, sp, head, inv), t += 11);
+                        assertEquals(c, Direction.Step.UP, d.step);
+                        for (int i = 0; i < 40; i++) feed(d, pose(i * 0.001, i * 0.012, roll, sp, head, inv), t += 11);
+                        assertEquals(c, Direction.Step.DONE, d.step);
+
+                        Out o = new Out();
+                        MouseEngine e = new MouseEngine(o);
+                        e.configure(d.result.hand, 1, false, false);
+                        e.setDirection(d.result.swap, d.result.flipX, d.result.flipY);
+                        for (int i = 0; i <= 30; i++) at(e, pose(i * 0.01, 0, roll, sp, head, inv), t += 11);
+                        for (int i = 0; i < 9; i++) at(e, pose(0.3, 0, roll, sp, head, inv), t += 11);
+                        assertTrue(c + " desno: " + o.x, o.x > 250);
+                        assertTrue(c + " desno, y: " + o.y, Math.abs(o.y) < 130);
+                        o = new Out();
+                        e = new MouseEngine(o);
+                        e.configure(d.result.hand, 1, false, false);
+                        e.setDirection(d.result.swap, d.result.flipX, d.result.flipY);
+                        for (int i = 0; i <= 30; i++) at(e, pose(0, i * 0.01, roll, sp, head, inv), t += 11);
+                        for (int i = 0; i < 9; i++) at(e, pose(0, 0.3, roll, sp, head, inv), t += 11);
+                        assertTrue(c + " gore: " + o.y, o.y < -250);
+                        assertTrue(c + " gore, x: " + o.x, Math.abs(o.x) < 130);
+                    }
+                }
+    }
+
+    static void feed(Direction d, double[] q, long t) { d.onRotation(q[0], q[1], q[2], q[3], t); }
+    static void at(MouseEngine e, double[] q, long t) { e.onOrientation(q[0], q[1], q[2], q[3], t); }
+
+    @Test public void dvaIstaPokretaNisuKalibracija() {
+        double[][] r = { { 0.4, 0 }, { 0.4, 0 } };
+        assertNull(Direction.solve(r, r));
+    }
+
     // ---------- pucanje i kucanje ----------
     static class Wrist {
         final List<Integer> got = new ArrayList<>();
@@ -196,6 +265,6 @@ public class LogicTest {
         }
         assertEquals(0, depth);
         assertEquals(32, (int) bits.get((int) Hid.ID_MOUSE));
-        assertEquals(8, (int) bits.get((int) Hid.ID_MEDIA));
+        assertEquals(16, (int) bits.get((int) Hid.ID_MEDIA));
     }
 }
