@@ -36,7 +36,7 @@ a{color:inherit;text-decoration:none}
 
 /* dugme */
 .fab{position:fixed;right:20px;bottom:20px;display:flex;align-items:center;gap:10px;padding:6px 18px 6px 6px;border-radius:999px;
-  transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .3s,opacity .25s}
 .fab:hover{transform:translateY(-2px);box-shadow:0 28px 60px -22px rgba(0,0,0,.85),0 0 0 4px rgba(255,255,255,.04),inset 0 1px 0 rgba(255,255,255,.18)}
 .fab .ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;flex:none;background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -6px 14px rgba(124,255,1,.12),0 8px 22px -8px rgba(124,255,1,.55);}
 .fab .ic svg{width:28px;height:28px;filter:drop-shadow(0 0 6px rgba(124,255,1,.35))}
@@ -137,9 +137,16 @@ a{color:inherit;text-decoration:none}
 
 .toast{position:fixed;right:20px;bottom:84px;max-width:300px;padding:10px 14px;border-radius:14px;font-size:13px;animation:drop .3s ease}
 .toast.bad{border-color:rgba(255,120,120,.5);color:#ffb3b3}
+@media (max-width:1600px){
+  .fab{padding:6px;gap:0}
+  .fab .lbl{display:none}
+}
 @media (max-width:560px){
   .toast{right:12px;left:12px;bottom:72px;max-width:none}
-  .fab{right:12px;bottom:12px}
+  .fab{right:12px;bottom:12px;padding:5px;gap:0}
+  .fab .lbl{display:none}
+  .fab .ic{width:40px;height:40px;border-radius:999px}
+  .fab.away{transform:translateY(24px) scale(.9);opacity:0;pointer-events:none}
   .panel{right:8px;left:8px;width:auto;bottom:72px;height:min(72vh,calc(100vh - 96px))}
   .anns{top:70px}
 }
@@ -460,6 +467,13 @@ a{color:inherit;text-decoration:none}
       }
     }
     fab.addEventListener('click', toggle);
+    // na telefonu: skrolaš prema dolje → dugme se skloni, prema gore → vrati se
+    const lastY = new WeakMap();
+    window.addEventListener('scroll', e => {
+      const n = e.target === document ? document.scrollingElement : e.target; if (!n || !panel.hidden) return;
+      const y = n.scrollTop, d = y - (lastY.get(n) || 0); if (Math.abs(d) < 6) return;
+      lastY.set(n, y); fab.classList.toggle('away', d > 0 && y > 80);
+    }, { passive: true, capture: true });
 
     // podigni dugme iznad donjih traka aplikacije (navigacija, polje za poruku…)
     const ME_TAG = document.querySelector('script[src*="bash-chat.js"]');
@@ -478,7 +492,7 @@ a{color:inherit;text-decoration:none}
               const cs = getComputedStyle(n);
               if (cs.position === 'fixed' || cs.position === 'sticky') {
                 const r = n.getBoundingClientRect();
-                if (r.bottom >= vh - 2 && r.height < vh * 0.4 && r.width > 120) lift = Math.max(lift, vh - r.top);
+                if (r.bottom >= vh - 28 && r.height < vh * 0.4 && r.width > 120) lift = Math.max(lift, vh - r.top);
                 break;
               }
               n = n.parentElement;

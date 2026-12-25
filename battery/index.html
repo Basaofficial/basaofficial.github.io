@@ -81,6 +81,7 @@ footer a{color:var(--t);text-decoration:none}
 @media (max-width:520px){.modes,.feats{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.bg i{animation:none}}
 </style>
+<link rel="stylesheet" href="../assets/demo.css?v=1">
 </head>
 <body>
 <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -107,6 +108,8 @@ footer a{color:var(--t);text-decoration:none}
       <img src="../assets/shots/battery-1.webp" alt="Bash Battery: baterija, Eco, Normal i Gaming mod, zdravlje baterije i grafik" width="1860" height="1230">
     </div>
   </section>
+
+  <div class="vid big"><video muted loop playsinline preload="none" poster="../assets/demo/battery.webp" data-src="../assets/demo/battery.mp4" aria-hidden="true" tabindex="-1"></video><span class="cap">Duže na bateriji, brže na punjaču</span></div>
 
   <h2>Tri moda, jedan klik</h2>
   <div class="modes">
@@ -188,6 +191,7 @@ footer a{color:var(--t);text-decoration:none}
 })();
 </script>
 <script src="/assets/js/dl-toast.js?v=1"></script>
-<script src="/assets/js/bash-chat.js?v=3" defer></script>
+<script src="/assets/js/bash-chat.js?v=4" defer></script>
+<script defer src="../assets/js/demo.js?v=1"></script>
 </body>
 </html>

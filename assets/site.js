@@ -18,8 +18,7 @@ function applyData(d){
     return q;
   });
   P = merged.concat((DATA.apps || []).filter(a => a && a.id && !hid.has(a.id)).map(normApp));
-  if (DATA.featured && P.some(p => p.id === DATA.featured)) P = P.map(p => (p.featured || p.id === DATA.featured) ? Object.assign({}, p, { featured: p.id === DATA.featured }) : p);
-  if (!P.some(p => p.featured) && P[0]) P[0] = Object.assign({}, P[0], { featured: true });
+  P = P.map(p => p.shots ? p : Object.assign({}, p, { shots: [] }));
   window.BL_DATA = DATA;
 }
 window.BL = { get data(){ return DATA; }, get base(){ return BASE; }, apply: d => { applyData(d); rerender(); }, rerender: () => rerender() };
@@ -33,7 +32,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 /* ---------------- jezici ---------------- */
 const UI = {
   bs: { search:'traži', projects:'Projekti', about:'O meni', contact:'Kontakt', all:'sve', web:'web', apk:'apk', game:'igre',
-    lead:'Pravim aplikacije koje stvarno koristim — za telefon, za igru i za posao.', nproj:'aplikacija', napk:'APK-a', updated:'ažurirano',
+    lead:'Moje aplikacije za telefon, računar i posao. Sve su besplatne.', nproj:'aplikacija', napk:'APK-a', updated:'ažurirano',
     featured:'Istaknuto', newL:'Novo',
     apps:'Aplikacije', appsSub:'Alati za posao, zdravlje i komunikaciju.', games:'Igre', gamesSub:'Za ekipu, za raid i za zabavu.', soonH:'Uskoro', soonSub:'U izradi u labu.',
     open:'Otvori', play:'Igraj', get:'Preuzmi', details:'Detalji', code:'Kod', soon:'uskoro', live:'live', back:'Sve aplikacije', apkSoon:'APK uskoro', tellMe:'Javi mi',
@@ -44,7 +43,7 @@ const UI = {
     fH:'Prijedlozi i greške', fP:'Imaš ideju šta da dodam, našao si grešku ili imaš pitanje o nekoj od mojih aplikacija? Napiši mi.',
     fName:'Ime', fContact:'Mail ili Instagram', fContactPh:'tvoj@mail.com ili @instagram', fType:'O čemu se radi?',
     fTypes:['Prijedlog','Greška','Pitanje','Nešto drugo'], fAbout:'Odnosi se na', fNew:'Nova ideja',
-    fMsg:'Poruka', fMsgPh:'Npr. u aplikaciji … bi bilo super da … / Greška se desi kad …', fSend:'Pošalji', fSending:'Šaljem…', fPriv:'Poruka se šalje na moj email preko servisa FormSubmit..',
+    fMsg:'Poruka', fMsgPh:'Npr. u aplikaciji … bi bilo super da … / Greška se desi kad …', fSend:'Pošalji', fSending:'Šaljem…', fPriv:'Poruka se šalje na moj email preko servisa FormSubmit.',
     fOk:'✓ Poslano! Hvala.', fErr:'Nije uspjelo slanje. Pošalji mi direktno na mail:', fReq:'Upiši kontakt i poruku.', fAsk:'Prijedlog / greška',
     contactH:'Javi <span>se</span>', contactP:'Prijedlog, greška ili pitanje o nekoj aplikaciji? Piši mi na Instagram ili mail.',
     mailCopied:'✓ Mail kopiran: ', palhint:'↑↓ biraj · Enter otvori · Esc zatvori', palPh:'upiši projekat ili komandu…',
@@ -53,7 +52,7 @@ const UI = {
     activeP:'aktivnih projekata', firstLine:'prva linija koda', coffee:'kafa', inLab:'u labu', unknown:'nije poznato',
     typed:['ls ./projekti → armory  igre  metar  zvucnik  tonal  electro  bashtalk  fit  deutsch  auto','./build --apk --web','echo "dobrodošli u bashlab"'] },
   de: { search:'suchen', projects:'Projekte', about:'Über mich', contact:'Kontakt', all:'alle', web:'web', apk:'apk', game:'spiele',
-    lead:'Ich baue Apps, die ich selbst benutze — fürs Handy, fürs Gaming und für die Arbeit.', nproj:'Apps', napk:'APKs', updated:'aktualisiert',
+    lead:'Meine Apps für Handy, Computer und Arbeit. Alle kostenlos.', nproj:'Apps', napk:'APKs', updated:'aktualisiert',
     featured:'Empfohlen', newL:'Neu',
     apps:'Apps', appsSub:'Tools für Arbeit, Gesundheit und Kommunikation.', games:'Spiele', gamesSub:'Für Freunde, für den Raid und zum Spaß.', soonH:'Demnächst', soonSub:'Gerade im Lab in Arbeit.',
     open:'Öffnen', play:'Spielen', get:'Laden', details:'Details', code:'Code', soon:'bald', live:'live', back:'Alle Apps', apkSoon:'APK bald', tellMe:'Bescheid geben',
@@ -64,7 +63,7 @@ const UI = {
     fH:'Vorschläge und Fehler', fP:'Du hast eine Idee, was ich hinzufügen soll, einen Fehler gefunden oder eine Frage zu einer meiner Apps? Schreib mir.',
     fName:'Name', fContact:'Mail oder Instagram', fContactPh:'deine@mail.de oder @instagram', fType:'Worum geht es?',
     fTypes:['Vorschlag','Fehler','Frage','Etwas anderes'], fAbout:'Bezieht sich auf', fNew:'Neue Idee',
-    fMsg:'Nachricht', fMsgPh:'Z. B. in der App … wäre es super, wenn … / Der Fehler passiert, wenn …', fSend:'Senden', fSending:'Sende…', fPriv:'Die Nachricht wird über den Dienst FormSubmit per E-Mail an mich gesendet..',
+    fMsg:'Nachricht', fMsgPh:'Z. B. in der App … wäre es super, wenn … / Der Fehler passiert, wenn …', fSend:'Senden', fSending:'Sende…', fPriv:'Die Nachricht wird über den Dienst FormSubmit per E-Mail an mich gesendet.',
     fOk:'✓ Gesendet! Danke.', fErr:'Senden fehlgeschlagen. Schreib mir direkt per Mail:', fReq:'Bitte Kontakt und Nachricht angeben.', fAsk:'Vorschlag / Fehler',
     contactH:'Schreib <span>mir</span>', contactP:'Vorschlag, Fehler oder Frage zu einer App? Schreib mir auf Instagram oder per Mail.',
     mailCopied:'✓ Mail kopiert: ', palhint:'↑↓ wählen · Enter öffnen · Esc schließen', palPh:'Projekt oder Befehl eingeben…',
@@ -73,7 +72,7 @@ const UI = {
     activeP:'aktive Projekte', firstLine:'erste Codezeile', coffee:'Kaffee', inLab:'im Lab', unknown:'unbekannt',
     typed:['ls ./projekte → armory  igre  metar  zvucnik  tonal  electro  bashtalk  fit  deutsch  auto','./build --apk --web','echo "willkommen im bashlab"'] },
   en: { search:'search', projects:'Projects', about:'About', contact:'Contact', all:'all', web:'web', apk:'apk', game:'games',
-    lead:'I build apps I actually use — for my phone, for gaming and for work.', nproj:'apps', napk:'APKs', updated:'updated',
+    lead:'My apps for phone, computer and work. All of them free.', nproj:'apps', napk:'APKs', updated:'updated',
     featured:'Featured', newL:'New',
     apps:'Apps', appsSub:'Tools for work, health and staying in touch.', games:'Games', gamesSub:'For friends, for the raid and for fun.', soonH:'Coming soon', soonSub:'Being built in the lab.',
     open:'Open', play:'Play', get:'Get', details:'Details', code:'Code', soon:'soon', live:'live', back:'All apps', apkSoon:'APK soon', tellMe:'Tell me',
@@ -84,7 +83,7 @@ const UI = {
     fH:'Suggestions and bugs', fP:'Got an idea for something I should add, found a bug or have a question about one of my apps? Let me know.',
     fName:'Name', fContact:'Email or Instagram', fContactPh:'you@mail.com or @instagram', fType:'What is it about?',
     fTypes:['Suggestion','Bug','Question','Something else'], fAbout:'About', fNew:'New idea',
-    fMsg:'Message', fMsgPh:'E.g. in the app … it would be great if … / The bug happens when …', fSend:'Send', fSending:'Sending…', fPriv:'Your message is sent to my email via FormSubmit..',
+    fMsg:'Message', fMsgPh:'E.g. in the app … it would be great if … / The bug happens when …', fSend:'Send', fSending:'Sending…', fPriv:'Your message is sent to my email via FormSubmit.',
     fOk:'✓ Sent! Thanks.', fErr:'Sending failed. Email me directly:', fReq:'Please add your contact and a message.', fAsk:'Suggestion / bug',
     contactH:'Get in <span>touch</span>', contactP:'Suggestion, bug or question about an app? Message me on Instagram or by mail.',
     mailCopied:'✓ Mail copied: ', palhint:'↑↓ choose · Enter open · Esc close', palPh:'type a project or command…',
@@ -94,7 +93,7 @@ const UI = {
     typed:['ls ./projects → armory  igre  metar  zvucnik  tonal  electro  bashtalk  fit  deutsch  auto','./build --apk --web','echo "welcome to bashlab"'] }
 };
 Object.assign(UI.bs, { newsEy:'Novosti', newsH:'Iz laba', pinned:'Istaknuto', editedL:'izmijenjeno', allPosts:'Sve objave', liveL:'Uživo', liveFrom:'Poruka od basaofficial', updatedC:'Sadržaj je ažuriran', navBiz:'Za biznis', heroEy:'Web · Android · Igre', seeProj:'Pogledaj projekte', bizBtn:'Aplikacija za tvoju radnju',
-  projSub:'Sve što sam napravio, složeno po vrsti. Otvori u pregledniku ili instaliraj na telefon.', fAllT:'Sve',
+  projSub:'Sve što sam napravio, složeno po vrsti. Nešto radi u pregledniku, nešto se instalira na telefon, sat ili Windows.', fAllT:'Sve',
   bizEy:'Za biznis', bizH:'Aplikacije za radnje i restorane', bizP:'Pravim aplikacije po mjeri za auto servise, restorane i male radnje — od zakazivanja termina do narudžbi za stolom. Rade i bez interneta.',
   bizItems:[['Auto servis','Termini, narudžba dijelova i tablet za radionicu.'],['Restoran','QR i NFC meni, naručivanje za stolom i ekran za kuhinju.'],['Kiosk','Samoposluga na tabletu za brže narudžbe.'],['Offline','Radi i kad nestane interneta, sve se sinhronizuje.']],
   bizCta:'Pogledaj ponudu', bizAsk:'Pošalji upit',
@@ -118,12 +117,12 @@ Object.assign(UI.en, { newsEy:'News', newsH:'From the lab', pinned:'Pinned', edi
   chIg:'Fastest reply', chMail:'Click to copy', chGh:'Source code of the projects',
   footTag:'Free web apps, online games and Android tools. Built in Germany, with love from Bosnia.', footLinks:'Links', footLegal:'Legal', menu:'Menu' });
 /* Apple tema: novi tekstovi */
-Object.assign(UI.bs, { aSub:'Aplikacije koje jednostavno rade.', aEy:'basaofficial dev', aboutH2:'Anel. Poznat kao Basa.', langsL:'jezika',
-  manif:'Svaka aplikacija počinje stvarnim problemom. Učenje njemačkog. Planiranje instalacije. Igra sa društvom. Rezultat je alat koji otvoriš jednim klikom i koji radi na svakom telefonu.' });
-Object.assign(UI.de, { aSub:'Apps, die einfach funktionieren.', aEy:'basaofficial dev', aboutH2:'Anel. Bekannt als Basa.', langsL:'Sprachen',
-  manif:'Jede App beginnt mit einem echten Problem. Deutsch lernen. Eine Installation planen. Ein Spieleabend. Das Ergebnis ist ein Werkzeug, das du mit einem Klick öffnest und das auf jedem Handy läuft.' });
-Object.assign(UI.en, { aSub:'Apps that just work.', aEy:'basaofficial dev', aboutH2:'Anel. Known as Basa.', langsL:'languages',
-  manif:'Every app starts with a real problem. Learning German. Planning an installation. A game night with friends. The result is a tool you open in one click that runs on any phone.' });
+Object.assign(UI.bs, { aSub:'Napravljeno za svaki dan.', aEy:'basaofficial dev', aboutH2:'Anel. Poznat kao Basa.', langsL:'jezika',
+  manif:'Svaku aplikaciju sam napravio jer mi je trebala. Za njemački, za instalaciju na poslu, za igru s društvom. Ako pomogne i tebi, još bolje.' });
+Object.assign(UI.de, { aSub:'Gemacht für jeden Tag.', aEy:'basaofficial dev', aboutH2:'Anel. Bekannt als Basa.', langsL:'Sprachen',
+  manif:'Jede dieser Apps habe ich gebaut, weil ich sie selbst gebraucht habe. Zum Deutschlernen, für die Elektroinstallation, für den Spieleabend. Wenn sie dir auch hilft, umso besser.' });
+Object.assign(UI.en, { aSub:'Made for every day.', aEy:'basaofficial dev', aboutH2:'Anel. Known as Basa.', langsL:'languages',
+  manif:'I built every one of these apps because I needed it. For learning German, for wiring at work, for playing with friends. If it helps you too, even better.' });
 const qLang = new URLSearchParams(location.search).get('lang');
 let L = (qLang && UI[qLang] && qLang) || localStorage.getItem('bl_lang') || ((navigator.language || '').toLowerCase().startsWith('de') ? 'de' : 'bs');
 if (!UI[L]) L = 'bs';
@@ -295,11 +294,17 @@ function actions(p, small){
   }
   return a.join('');
 }
+/* kratki video aplikacije (assets/demo/<id>.mp4 + .webp); tekst je u HTML-u da prati jezik */
+const DEMO = ['airmouse','frame','battery','play','rok','fpv','auto','deutsch','armory','igre','metar','zvucnik','aktivnost','penmouse','spoj','electro','bashtalk','fit'];
+function vidHtml(p, big){
+  if (!DEMO.includes(p.id) || isLocked(p)) return '';
+  return `<div class="vid${big ? ' big rv' : ''}${p.id === 'metar' ? ' lt' : ''}"><video muted loop playsinline preload="none" poster="assets/demo/${p.id}.webp" data-src="assets/demo/${p.id}.mp4" aria-hidden="true" tabindex="-1"></video><span class="cap">${esc(pt(p).sub)}</span></div>`;
+}
 function tileHtml(p, i){
   const x = pt(p), soon = p.status === 'soon';
   return `<div class="tile rv" data-id="${p.id}" tabindex="0" role="link" aria-label="${esc(p.name)}" style="--i:${i % 8};--c1:${p.c[0]};--c2:${p.c[1]}">
-    <div class="tile-top">${appIc(p)}<div class="tt"><h3${p.featured ? '' : ` style="view-transition-name:title-${p.id}"`}>${esc(p.name)}</h3><div class="tsub">${esc(x.sub)}</div></div>${soon ? `<span class="badge soon">beta</span>` : p.isNew ? `<span class="badge new">${t('newL')}</span>` : ''}</div>
-    <p>${esc(x.short)}</p>
+    <div class="tile-top">${appIc(p)}<div class="tt"><h3 style="view-transition-name:title-${p.id}">${esc(p.name)}</h3><div class="tsub">${esc(x.sub)}</div></div>${soon ? `<span class="badge soon">beta</span>` : p.isNew ? `<span class="badge new">${t('newL')}</span>` : ''}</div>
+    ${vidHtml(p)}<p>${esc(x.short)}</p>
     <div class="tile-bot"><span class="tcat">${esc(catName(p))}${p.apk ? ' · APK' : p.exe ? ' · Windows' : ''}</span>${mainAct(p)}</div>
   </div>`;
 }
@@ -310,7 +315,6 @@ function groupHtml(key, list, sub){
     <div class="tiles">${list.map(tileHtml).join('')}</div></div>`;
 }
 function homeHtml(){
-  const f = P.find(p => p.featured), fx = pt(f);
   const napk = P.filter(p => p.apk).length, live = P.filter(p => p.status === 'live');
   const games = live.filter(p => p.group === 'games'), apps = live.filter(p => p.group === 'apps'), soon = P.filter(p => p.status === 'soon');
   const tabs = [['all', t('fAllT'), live.length + soon.length], ['games', t('games'), games.length], ['apps', t('apps'), apps.length], ['soonH', t('soonH'), soon.length]].filter(x => x[2]);
@@ -349,17 +353,6 @@ function homeHtml(){
   <section class="sec" id="projekti"><div class="container">
     <div class="sh rv"><div><span class="eyebrow">${t('heroEy')}</span><h2><span class="mk"><span>${t('projects')}</span></span></h2><p>${esc(t('projSub'))}</p></div>
       <div class="tabs" role="tablist" aria-label="${t('projects')}"><i class="ind" aria-hidden="true"></i>${tabs.map((x, i) => `<button type="button" role="tab" data-f="${x[0]}" aria-selected="${i === 0}" class="${i === 0 ? 'on' : ''}">${esc(x[1])}<span>${x[2]}</span></button>`).join('')}</div></div>
-    <div class="feat rv" data-id="${f.id}" data-grp-f="${f.group}" tabindex="0" role="link" aria-label="${esc(f.name)}" style="--c1:${f.c[0]};--c2:${f.c[1]}">
-      <div class="feat-txt">
-        <span class="eyebrow">${f.isNew ? '✨ ' + t('newL') : t('featured')} · <span data-ver="${f.id}">live</span></span>
-        <h3 style="view-transition-name:title-${f.id}">${esc(f.name)}</h3>
-        <div class="fsub">${esc(fx.sub)}</div>
-        <p>${esc(fx.long)}</p>
-        <div class="feat-app">${appIc(f)}<div><b>${esc(f.name)}</b><small>${esc(catName(f))} · ${esc(f.platform)}</small></div></div>
-        <div class="cta">${actions(f, true)}</div>
-      </div>
-      <div class="feat-shots" data-loop>${f.shots.slice(0, 2).map((s, i) => `<img src="${esc(shotSrc(s))}" alt="${esc(f.name)}" width="600" height="1298" ${i === 0 ? `style="view-transition-name:shot-${f.id}"` : ''} loading="lazy">`).join('')}</div>
-    </div>
     ${groupHtml('games', games, t('gamesSub'))}
     ${groupHtml('apps', apps, t('appsSub'))}
     ${groupHtml('soonH', soon, t('soonSub'))}
@@ -432,7 +425,7 @@ function footHtml(){
   const live = P.filter(p => p.status === 'live');
   return `<div class="container">
     <div class="foot">
-      <div class="about-f"><a href="#/" class="logo" aria-label="bashlab"><svg class="lg" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="15"/><path d="M29 20v9L19.5 46.5Q17.6 52 23 52H41Q46.4 52 44.5 46.5L35 29v-9M26.5 20H37.5"/><path class="g" d="M25.5 39.5l4 3-4 3M31 45.3h7"/></svg><span>bashlab</span></a><p>${esc(t('footTag'))}</p>
+      <div class="about-f"><a href="#/" class="logo" aria-label="bashlab"><svg class="lg" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="15"/><g class="fl"><path d="M29 20v9L19.5 46.5Q17.6 52 23 52H41Q46.4 52 44.5 46.5L35 29v-9M26.5 20H37.5"/><path class="g" d="M25.5 39.5l4 3-4 3M31 45.3h7"/></g></svg><span>bashlab</span></a><p>${esc(t('footTag'))}</p>
         <button class="btn install${deferredInstall ? ' on' : ''}" id="inst" type="button">${t('installApp')}</button></div>
       <div><h2>${t('projects')}</h2><ul>${live.map(p => `<li><a href="${esc(pHref(p))}">${esc(p.name)}</a></li>`).join('')}</ul></div>
       <div><h2>${t('footLinks')}</h2><ul>
@@ -517,14 +510,15 @@ function projectHtml(p){
         <div class="acts2">${actions(p, false)}</div></div></div>
     <div class="istrip">
       ${cell(t('cat'), `<span class="mini">${svg(p.icon, 2)}</span>`, esc(catName(p)))}
-      ${p.gh ? cell(t('version'), '…', p.status === 'soon' ? 'beta' : 'live', `data-ver="${p.id}"`) : p.version ? cell(t('version'), esc(p.version), t('live')) : cell(t('version'), '—', t('soon'))}
+      ${p.gh ? cell(t('version'), '…', p.status === 'soon' ? 'beta' : 'live', `data-ver="${p.id}"`) : p.version ? cell(t('version'), esc(p.version), t('live')) : p.status === 'soon' ? cell(t('version'), '—', t('soon')) : ''}
       ${p.gh && p.gh.release ? cell(t('size'), '…', p.exe && !p.apk ? '.exe' : 'APK', `data-size="${p.id}"`) : ''}
       ${cell(t('platform'), esc(p.platform.split(' · ')[0]), (esc(p.platform.split(' · ').slice(1).join(' · ')) || '&nbsp;'))}
       ${cell(t('price'), t('free'), p.code ? 'open source' : 'bashlab')}
       ${p.gh ? cell(t('updated'), '…', 'bashlab', `data-upd2="${p.id}"`) : ''}
     </div>
-    <h2 class="h2 rv">${t('shots')}</h2>
-    ${gal}
+    ${vidHtml(p, true)}
+    ${p.shots.length || !DEMO.includes(p.id) ? `<h2 class="h2 rv">${t('shots')}</h2>
+    ${gal}` : ''}
     <div class="pgrid">
       <div class="col">
         <div class="box rv"><h2>${t('desc')}</h2><p>${esc(x.long)}</p>${x.more ? `<p>${esc(x.more)}</p>` : ''}</div>
@@ -573,7 +567,6 @@ function navSpy(){
 function filterTo(f){
   $$('.tabs button').forEach(b => { const on = b.dataset.f === f; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   $$('#projekti .grp').forEach(g => g.hidden = f !== 'all' && g.dataset.grp !== f);
-  const ft = $('#projekti .feat'); if (ft) ft.hidden = !(f === 'all' || (f === 'games' && ft.dataset.grpF === 'games') || (f === 'apps' && ft.dataset.grpF === 'apps'));
   $$('#projekti .rv').forEach(n => n.classList.add('in'));
   if (!reduce) $$('#projekti .grp:not([hidden]) .tile').forEach(n => { n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); });
   tabInd();
@@ -590,6 +583,7 @@ let firstPaint = true, lastHomeScroll = 0;
 const route = () => { const m = location.hash.match(/^#\/p\/([\w-]+)/); return m ? { v: 'p', id: m[1] } : { v: 'home', anchor: (location.hash.match(/^#\/?(projekti|biznis|o-meni|kontakt)$/) || [])[1] }; };
 function render(animate = true){
   const r = route();
+  let toY = null;
   const go = () => {
     const app = $('#app');
     if (r.v === 'p') {
@@ -598,7 +592,7 @@ function render(animate = true){
       app.innerHTML = projectHtml(p);
       document.title = `${p.name} — bashlab · basaofficial`;
       setMeta(pt(p).short);
-      scrollTo(0, 0);
+      toY = 0;
       fillProject(p);
       count('/p/' + p.id, p.name);
     } else {
@@ -607,7 +601,7 @@ function render(animate = true){
       setMeta(t('lead'));
       fillHome();
       if (r.anchor) setTimeout(() => { const n = document.getElementById(r.anchor); n && n.scrollIntoView(); }, 0);
-      else if (!firstPaint) scrollTo(0, lastHomeScroll);
+      else if (!firstPaint) toY = lastHomeScroll;
       count('/', 'bashlab');
     }
     $('#foot').innerHTML = footHtml();
@@ -615,6 +609,8 @@ function render(animate = true){
     navSpy();
     firstPaint = false;
     document.dispatchEvent(new CustomEvent('bl:render', { detail: r }));
+    // odmah na mjesto, i još jednom kad ScrollTrigger završi preračunavanje (inače vrati stari skrol)
+    if (toY !== null) { const y = toY, jump = () => scrollTo({ top: y, behavior: 'instant' }); jump(); requestAnimationFrame(() => requestAnimationFrame(jump)); }
   };
   if (animate && document.startViewTransition && !reduce) { const vt = document.startViewTransition(go); [vt.ready, vt.finished, vt.updateCallbackDone].forEach(x => x && x.catch(() => {})); }
   else go();

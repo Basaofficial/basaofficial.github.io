@@ -69,7 +69,7 @@ Pravila:
 
 <script src="<slug>.js?v=1"></script>
 <script src="/assets/js/dl-toast.js?v=1"></script>        <!-- obavijest "Preuzimanje je počelo" (stranice s dugmetom Preuzmi) -->
-<script src="/assets/js/bash-chat.js?v=3" defer></script>   <!-- chat widget, na svakoj stranici -->
+<script src="/assets/js/bash-chat.js?v=4" defer></script>   <!-- chat widget, na svakoj stranici -->
 </body>
 </html>
 ```
@@ -80,6 +80,7 @@ Pravila:
 - Prvo mobilni prikaz: velika dugmad, `viewport-fit=cover`, bez horizontalnog skrolanja.
 - Bez `alert()`, `confirm()` ni `prompt()`. Za poruke se koristi toast.
 - Tekst na bosanskom. Ako aplikacija ima puno teksta, dodaje se izbor jezika BS / DE / EN.
+- Ijekavica (lijevo, naprijed, vjetar). Bez crtica i nabrajanja s dvotačkom u kratkom opisu.
 - Bez amaterskih opisa i "hacker" stila: tekst je kratak, jasan i stvaran, kao u App Storeu.
 
 ---
@@ -135,6 +136,7 @@ Pravila:
 - Format `.webp`, putanja `assets/shots/<id>-1.webp`, `<id>-2.webp` … (bez ekstenzije u `shots:`).
 - Za telefon uspravno oko 1080×2340. Za PC se koristi `wide: true`.
 - Jedna slika neka bude ispod ~150 KB.
+- Kratki video za karticu: `assets/demo/<id>.mp4` (1280×720, 5–6 s, bez zvuka, do ~500 KB) i prva slika `assets/demo/<id>.webp`. Lijeva trećina ostaje prazna, jer tu ide podnaslov (`sub`). `id` se doda u listu `DEMO` u `assets/site.js`. Na stranici aplikacije: `assets/demo.css` i `assets/js/demo.js`.
 
 ---
 

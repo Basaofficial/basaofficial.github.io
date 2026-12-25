@@ -185,3 +185,20 @@ header{background:rgba(0,0,0,.72)!important;-webkit-backdrop-filter:var(--blur);
 #toast{background:#1c1c1e;border:0}
 #top-btn circle{stroke:#3ec7ff}
 .ticker{display:none}
+
+/* ---------- video kartice, tabovi, futer ---------- */
+.tile:has(.vid) .tsub{display:none}
+.tile p{-webkit-line-clamp:3}
+.foot ul:has(li:nth-child(8)){grid-template-columns:1fr 1fr;column-gap:1.5rem}
+@media (max-width:520px){
+  .tabs{flex-wrap:nowrap;justify-content:space-between;border-radius:99px}
+  .tabs button{padding-inline:.45rem;gap:.3rem;font-size:.74rem}
+}
+@media (max-width:700px){.foot{grid-template-columns:1fr}.foot ul{grid-template-columns:1fr 1fr}}
+/* logo: flaska se okrene pa miruje */
+.logo .fl{transform-box:view-box;transform-origin:32px 36px;animation:flspin 5s cubic-bezier(.6,0,.2,1) infinite}
+@keyframes flspin{0%,72%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.logo .fl{animation:none}}
+/* dugme „na vrh”: na telefonu smeta karticama, na računaru stoji iznad chata */
+@media (max-width:640px){#top-btn{display:none!important}}
+@media (min-width:641px){#top-btn{bottom:5.75rem}}

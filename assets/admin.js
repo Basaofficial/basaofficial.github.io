@@ -480,7 +480,6 @@ function appForm(a){
     <div><span class="lbl">Screenshotovi (uspravni, kao s telefona)</span><div class="am-shots" id="shs" style="margin-top:.5rem"></div>
       <input type="file" name="shots" accept="image/*" multiple style="margin-top:.5rem"></div>
     <label class="am-ck"><input type="checkbox" name="isNew" ${p.isNew ? 'checked' : ''}> Oznaka „Novo“</label>
-    <label class="am-ck"><input type="checkbox" name="featured" ${p.id && (BL.data.featured === p.id || (!BL.data.featured && p.featured)) ? 'checked' : ''}> Istaknuta na vrhu (velika kartica)</label>
     <div class="am-acts"><button class="am-btn" type="button" data-back>Nazad</button><button class="btn pri" type="submit">${isNew ? 'Dodaj aplikaciju' : 'Sačuvaj izmjene'}</button></div></form>`;
   const f = $('#af');
   f.group.value = p.group || 'apps'; f.cat.value = p.cat || 'tools'; f.status.value = p.status || 'live';
@@ -513,7 +512,7 @@ function appForm(a){
     const fields = { name, platform: f.platform.value.trim() || 'Web', group: f.group.value, cat: f.cat.value, status: f.status.value, icon: iconSel, c: [f.c1.value, f.c2.value],
       web: f.web.value.trim() || undefined, apk: apk || undefined, shots: shots.concat(up), isNew: f.isNew.checked, tags: [f.group.value === 'games' ? 'game' : 'web'].concat(apk ? ['apk'] : []) };
     Object.keys(fields).forEach(k => fields[k] === undefined && delete fields[k]);
-    const feat = f.featured.checked;
+    const feat = false;
     await saveData(d => {
       if (builtin) { d.edits = d.edits || {}; d.edits[id] = { f: fields, t: text }; }
       else { d.apps = (d.apps || []).filter(x => x.id !== id); d.apps.push(Object.assign({ id }, fields, { t: text, added: p.added || new Date().toISOString() })); }

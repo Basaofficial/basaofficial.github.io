@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
 <link rel="stylesheet" href="../assets/landing.css?v=1">
 <style>:root{--a:#00e676;--b:#0b3d2a}</style>
+<link rel="stylesheet" href="../assets/demo.css?v=1">
 </head>
 <body>
 <div class="bg" aria-hidden="true"><i></i><i></i></div>
@@ -35,6 +36,8 @@
     <div class="cta"><a class="btn pri" id="dl" href="https://github.com/Basaofficial/bashauto/releases/latest/download/BashAuto.apk" data-dl="BashAuto.apk" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Preuzmi APK</a><a class="btn" href="#kako">Kako instalirati</a></div>
     <div class="meta" id="meta">Besplatno · Android 8+ · Android Auto</div>
   </section>
+
+  <div class="vid big"><video muted loop playsinline preload="none" poster="../assets/demo/auto.webp" data-src="../assets/demo/auto.mp4" aria-hidden="true" tabindex="-1"></video><span class="cap">Muzika i navigacija u autu</span></div>
   <div class="gal"><img src="../assets/shots/auto-1.webp" alt="Bash Auto – slika 1" loading="lazy"><img src="../assets/shots/auto-2.webp" alt="Bash Auto – slika 2" loading="lazy"></div>
   <h2>Šta sve radi</h2>
   <div class="glass more">Pušta MP3 s telefona i ex-YU radio stanice iz BiH, Srbije, Hrvatske i Crne Gore, a upravlja i pjesmama iz YMusica. Dugme CILJ pokreće rutu u Google Mapsu i pamti nedavne ciljeve. Fiksni radari iz OpenStreetMapa vide se na kompasu i javljaju se zvukom (u Njemačkoj ih u vožnji isključi). Aplikacija se sama ažurira.</div>
@@ -50,6 +53,7 @@ fetch('https://api.github.com/repos/Basaofficial/bashauto/releases/latest',{head
  .catch(function(){});
 </script>
 <script src="/assets/js/dl-toast.js?v=1"></script>
-<script src="/assets/js/bash-chat.js?v=3" defer></script>
+<script src="/assets/js/bash-chat.js?v=4" defer></script>
+<script defer src="../assets/js/demo.js?v=1"></script>
 </body>
 </html>
