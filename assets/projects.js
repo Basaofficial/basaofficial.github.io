@@ -138,19 +138,19 @@ window.PROJECTS = [
   t: {
     bs: { sub: "Vježbaj prije pravog leta",
           short: "Simulator drona u pregledniku. Letiš tastaturom, gamepadom, DJI kontrolerom ili prstima.",
-          long: "Ljetna dolina s jezerom, šumom i selom, viđena kroz kameru drona od 249 g. Cine, Normal i Sport za stabilan GPS let i kadrove, ili ručni FPV let kroz kapije na vrijeme.",
+          long: "Planinska dolina sa šumom, jezerom, selom i napuštenim objektom, ljeti, u jesen i zimi. Biraš između pet dronova, od trkačkog 5\" do kamera drona od 249 g, i letiš stabilno uz GPS ili ručno kroz kapije.",
           more: "Radi s DJI RC-N1/RC-N1C kontrolerom preko skripte koja ga pretvara u gamepad, s bilo kojim gamepadom, tastaturom ili s dvije palice na ekranu telefona. Kalibracija i detekcija kanala, rate i expo, nagib kamere i FOV, rang lista krugova.",
-          feats: ["Dolina s jezerom, šumom i selom", "Cine, Normal, Sport i FPV ručno", "Gimbal, 4K foto i snimanje", "Automatsko poletanje i povratak kući", "Trka kroz kapije s rekordom", "Vjetar, baterija i mini mapa", "DJI kontroler, gamepad, tastatura", "Klasik verzija sa stazama Livada i Šuma"] },
+          feats: ["Pet dronova različitog ponašanja", "Ljeto, jesen i zima sa snijegom", "Cine, Normal, Sport i FPV ručno", "Gimbal, 4K foto i snimanje", "Automatsko poletanje i povratak kući", "Trka kroz kapije s rekordom", "Vjetar, baterija i mini mapa", "DJI kontroler, gamepad, tastatura", "Klasik verzija sa stazama Livada i Šuma"] },
     de: { sub: "Üben vor dem echten Flug",
           short: "Drohnensimulator im Browser. Du fliegst mit Tastatur, Gamepad, DJI-Fernsteuerung oder per Touch.",
-          long: "Ein Sommertal mit See, Wald und Dorf, gesehen durch die Kamera einer 249-g-Drohne. Cine, Normal und Sport für ruhigen GPS-Flug und Aufnahmen oder manueller FPV-Flug durch Gates auf Zeit.",
+          long: "Ein Bergtal mit Wald, See, Dorf und Rohbau, im Sommer, Herbst und Winter. Du wählst aus fünf Drohnen, vom 5\"-Racer bis zur 249-g-Kameradrohne, und fliegst ruhig mit GPS oder manuell durch Gates.",
           more: "Funktioniert mit der DJI RC-N1/RC-N1C über ein Skript, das sie zum Gamepad macht, mit jedem Gamepad, der Tastatur oder zwei Sticks auf dem Handydisplay. Kalibrierung und Kanalerkennung, Rates und Expo, Kamerawinkel und FOV, Rundenbestenliste.",
-          feats: ["Tal mit See, Wald und Dorf", "Cine, Normal, Sport und FPV manuell", "Gimbal, 4K-Foto und Aufnahme", "Automatischer Start und Rückkehr", "Rennen durch Gates mit Bestzeit", "Wind, Akku und Minikarte", "DJI-Fernsteuerung, Gamepad, Tastatur", "Klassische Version mit den Strecken Wiese und Wald"] },
+          feats: ["Fünf Drohnen mit eigenem Flugverhalten", "Sommer, Herbst und Winter mit Schnee", "Cine, Normal, Sport und FPV manuell", "Gimbal, 4K-Foto und Aufnahme", "Automatischer Start und Rückkehr", "Rennen durch Gates mit Bestzeit", "Wind, Akku und Minikarte", "DJI-Fernsteuerung, Gamepad, Tastatur", "Klassische Version mit den Strecken Wiese und Wald"] },
     en: { sub: "Practice before you fly",
           short: "A drone simulator in the browser. Fly with a keyboard, gamepad, DJI remote or touch.",
-          long: "A summer valley with a lake, forest and village, seen through the camera of a 249 g drone. Cine, Normal and Sport for steady GPS flight and shots, or manual FPV flight through gates against the clock.",
+          long: "A mountain valley with a forest, lake, village and unfinished building, in summer, autumn and winter. Pick from five drones, from a 5\" racer to a 249 g camera drone, and fly steady with GPS or manually through gates.",
           more: "Works with the DJI RC-N1/RC-N1C through a script that turns it into a gamepad, with any gamepad, the keyboard or two on-screen sticks on a phone. Calibration and channel detection, rates and expo, camera tilt and FOV, lap leaderboard.",
-          feats: ["Valley with a lake, forest and village", "Cine, Normal, Sport and manual FPV", "Gimbal, 4K photo and recording", "Automatic take-off and return home", "Gate race with a best time", "Wind, battery and mini map", "DJI remote, gamepad, keyboard", "Classic version with Meadow and Forest tracks"] }
+          feats: ["Five drones that fly differently", "Summer, autumn and snowy winter", "Cine, Normal, Sport and manual FPV", "Gimbal, 4K photo and recording", "Automatic take-off and return home", "Gate race with a best time", "Wind, battery and mini map", "DJI remote, gamepad, keyboard", "Classic version with Meadow and Forest tracks"] }
   }
 },
 {
