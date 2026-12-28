@@ -41,7 +41,7 @@ window.SHELF = ['auto', 'zvucnik', 'penmouse', 'aktivnost', 'armory', 'bashtalk'
 /* Redoslijed u spisku. Aplikacija koje ovdje nema ide na početak. Sekcija „Novo iz laba“ prikazuje sve što nije ni u sceni ni na polici. */
 window.RED = ['airmouse', 'battery', 'play', 'frame', 'rok', 'deutsch', 'fpv', 'igre', 'auto', 'metar', 'spoj', 'electro', 'zvucnik', 'penmouse', 'aktivnost', 'armory', 'bashtalk', 'fit', 'bashmouse', 'tonal'];
 /* Slike s okruglog sata (assets/shots). */
-window.OKRUGLE = { airmouse: ['airmouse-1', 'airmouse-2', 'airmouse-3', 'airmouse-4', 'airmouse-5'] };
+window.OKRUGLE = { airmouse: ['airmouse-1', 'airmouse-6', 'airmouse-7', 'airmouse-2', 'airmouse-3', 'airmouse-4', 'airmouse-5'] };
 /* Kratki snimci: assets/demo/<id>.mp4 i prva slika assets/demo/<id>.webp. Boja je podloga snimka. */
 window.VIDEO = { airmouse: '#1e2b12', battery: '#3a192f', play: '#0d2c4b', frame: '#2a2a4a', rok: '#2c1b4c', deutsch: '#0f2f49', fpv: '', igre: '#1c2e0f', auto: '#0c2a1d', metar: '#d8e0e8', spoj: '#101116', electro: '#25340f', zvucnik: '#142b37', penmouse: '#16302a', aktivnost: '#14244e', armory: '#2c1c46', bashtalk: '#152a18', fit: '#262f0f' };
 

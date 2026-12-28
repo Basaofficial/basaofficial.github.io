@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bash AirMouse — Galaxy Watch kao miš u zraku | bashlab</title>
-<meta name="description" content="Galaxy Watch postaje Bluetooth miš: mašeš rukom po zraku, pucneš prstima za klik, a okretanjem bezela mijenjaš glasnoću na računaru, telefonu ili TV-u.">
+<title>Bash AirMouse — Galaxy Watch kao miš i daljinski za TV | bashlab</title>
+<meta name="description" content="Galaxy Watch postaje Bluetooth miš i daljinski za Android TV: mašeš rukom, pucneš prstima za klik ili sljedeći kanal, a okretanjem bezela mijenjaš glasnoću.">
 <link rel="canonical" href="https://basaofficial.github.io/airmouse/">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Bash AirMouse · bashlab">
-<meta property="og:description" content="Galaxy Watch kao Bluetooth miš: mašeš rukom, pucneš prstima i klikneš.">
+<meta property="og:description" content="Galaxy Watch kao Bluetooth miš i daljinski: mašeš rukom, pucneš prstima i klikneš ili prebaciš kanal.">
 <meta property="og:url" content="https://basaofficial.github.io/airmouse/">
 <meta property="og:image" content="https://basaofficial.github.io/assets/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Crect%20width='24'%20height='24'%20rx='6'%20fill='%235fae1f'/%3E%3Cg%20fill='none'%20stroke='white'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%20transform='translate%282%202%29%20scale%28.83%29'%3E%3Crect%20x='6.5'%20y='6'%20width='11'%20height='12'%20rx='3.5'/%3E%3Cpath%20d='M9%206l.6-3.5h4.8L15%206M9%2018l.6%203.5h4.8L15%2018'/%3E%3Cpath%20d='M10.4%209.6l4%201.6-1.7.8-.8%201.7z'/%3E%3C/g%3E%3C/svg%3E">
@@ -44,23 +44,25 @@ h3{font-size:1.35rem;font-weight:700;letter-spacing:-.02em;margin:2rem 0 .8rem}
     <div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6.5" y="6" width="11" height="12" rx="3.5"/><path d="M9 6l.6-3.5h4.8L15 6M9 18l.6 3.5h4.8L15 18"/><path d="M10.4 9.6l4 1.6-1.7.8-.8 1.7z"/></svg></div>
     <div class="ey">Wear OS · Galaxy Watch</div>
     <h1>Bash AirMouse</h1>
-    <div class="sub">Sat kao miš u zraku</div>
-    <p class="lead">Pomjeraš ruku po zraku i kursor ide za njom. Pucneš prstima za lijevi klik, kucneš za desni, a krugom po rubu sata pojačavaš ili stišavaš zvuk na uređaju. Na računar ne instaliraš ništa.</p>
+    <div class="sub">Sat kao miš i daljinski za TV</div>
+    <p class="lead">Pomjeraš ruku po zraku i kursor ide za njom. Pucneš prstima za lijevi klik, kucneš za desni, a krugom po rubu sata pojačavaš ili stišavaš zvuk. Na Android TV-u isti sat prebacuje kanale. Na računar i TV ne instaliraš ništa.</p>
     <div class="cta"><a class="btn pri" href="BashAirMouse.apk" download data-dl="BashAirMouse.apk" type="application/vnd.android.package-archive"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Preuzmi APK</a><a class="btn" href="#kako">Kako instalirati</a></div>
-    <div class="meta">Besplatno · verzija 1.1.0 · Wear OS 4 ili noviji (Galaxy Watch4 do Ultra)</div>
+    <div class="meta">Besplatno · verzija 1.2.0 · Wear OS 4 ili noviji (Galaxy Watch4 do Ultra)</div>
   </section>
 
-  <div class="vid big"><video muted loop playsinline preload="none" poster="../assets/demo/airmouse.webp" data-src="../assets/demo/airmouse.mp4" aria-hidden="true" tabindex="-1"></video><span class="cap">Miš na ručnom zglobu</span></div>
+  <div class="vid big"><video muted loop playsinline preload="none" poster="../assets/demo/airmouse.webp" data-src="../assets/demo/airmouse.mp4" aria-hidden="true" tabindex="-1"></video><span class="cap">Miš i daljinski na ruci</span></div>
 
   <div class="gal">
     <figure><img src="../assets/shots/airmouse-1.webp" alt="Ekran miša s nazivom računara" width="480" height="480"><figcaption>Miš</figcaption></figure>
+    <figure><img src="../assets/shots/airmouse-6.webp" alt="Daljinski za TV: kanal gore i dolje, strelice, OK, nazad i zvuk" width="480" height="480"><figcaption>Daljinski za TV</figcaption></figure>
+    <figure><img src="../assets/shots/airmouse-7.webp" alt="Prebacivanje na sljedeći kanal" width="480" height="480"><figcaption>Sljedeći kanal</figcaption></figure>
     <figure><img src="../assets/shots/airmouse-2.webp" alt="Lista uređaja za izbor" width="480" height="480"><figcaption>Izbor uređaja</figcaption></figure>
     <figure><img src="../assets/shots/airmouse-3.webp" alt="Potvrda lijevog klika" width="480" height="480"><figcaption>Klik pucanjem prstiju</figcaption></figure>
     <figure><img src="../assets/shots/airmouse-4.webp" alt="Pojačavanje zvuka na rubu ekrana" width="480" height="480"><figcaption>Glasnoća na bezelu</figcaption></figure>
     <figure><img src="../assets/shots/airmouse-5.webp" alt="Podešavanje pucanja prstima" width="480" height="480"><figcaption>Podešavanje pokreta</figcaption></figure>
   </div>
 
-  <h2>Pokreti</h2>
+  <h2>Pokreti na računaru</h2>
   <div class="glass map">
     <div><span>Pomjeraš ruku</span><b>Kursor</b></div>
     <div><span>Pucneš palcem i kažiprstom</span><b>Lijevi klik</b></div>
@@ -71,7 +73,21 @@ h3{font-size:1.35rem;font-weight:700;letter-spacing:-.02em;margin:2rem 0 .8rem}
     <div><span>Povučeš gore ili dolje</span><b>Skrol</b></div>
     <div><span>Kružiš po rubu ekrana</span><b>Glasnoća</b></div>
     <div><span>Povučeš udesno</span><b>Nazad na uređaje, pa izlaz</b></div>
+    <div><span>Povučeš ulijevo</span><b>Daljinski za TV</b></div>
   </div>
+
+  <h2>Pokreti na TV-u</h2>
+  <div class="glass map">
+    <div><span>Pucneš palcem i kažiprstom</span><b>Sljedeći kanal</b></div>
+    <div><span>Kucneš po satu ili o sto</span><b>Prethodni kanal</b></div>
+    <div><span>Kružiš po rubu ekrana</span><b>Glasnoća</b></div>
+    <div><span>Povučeš prstom preko ekrana</span><b>Strelice</b></div>
+    <div><span>Dugmad na ekranu</span><b>Kanali, strelice, OK, nazad, početna, zvuk</b></div>
+    <div><span>Držiš strelicu, OK ili nazad</span><b>Tipka ostaje pritisnuta</b></div>
+    <div><span>Povučeš s desnog ruba ulijevo</span><b>Miš</b></div>
+  </div>
+  <div class="glass more" style="margin-top:1rem">Radi s Android TV-om, Google TV-om i kutijama na Androidu, preko Bluetootha. Kad se spojiš na TV, daljinski se otvori sam. Poslije 12 sekundi ekran sata potamni, a pokreti ruke miruju, da slučajan trzaj ne promijeni kanal. Dodirni ekran ili okreni bezel i opet rade.</div>
+  <div class="glass more" style="margin-top:1rem">U postavkama biraš da pokreti rade uvijek, da pucanje bude OK umjesto sljedećeg kanala, ili da bezel mijenja kanale umjesto glasnoće. Kanale prebacuje aplikacija koja je otvorena na TV-u, pa to ne radi npr. u YouTubeu.</div>
   <div class="glass more" style="margin-top:1rem">U postavkama biraš na kojoj ruci nosiš sat, brzinu kursora i šta radi svaki pokret. Pri svakom otvaranju biraš uređaj, a kad izađeš iz aplikacije, veza se prekida i aplikacija se potpuno gasi.</div>
 
   <h2 id="kako">Kako instalirati</h2>
@@ -101,6 +117,7 @@ adb install -r BashAirMouse.apk</code></p></div>
   <div class="steps">
     <div class="glass step"><p><strong>Isključi Samsungovo duplo pucanje</strong> da ne smeta: Postavke → Tipke i pokreti → Duplo pucanje prstima (Double pinch).</p></div>
     <div class="glass step"><p><strong>Spoji uređaj:</strong> otvori Bash AirMouse i izaberi ga s liste. Ako je nov, dodirni „Traži nove uređaje”, ili „Učini sat vidljivim” pa ga dodaj u Bluetooth postavkama računara.</p></div>
+    <div class="glass step"><p><strong>Spoji TV:</strong> na TV-u otvori Postavke → Daljinski i dodaci (Remotes &amp; accessories) → Upari, pa na satu dodirni „Traži nove uređaje”. Ako se TV ne pojavi na satu, dodirni „Učini sat vidljivim” i izaberi sat na TV-u.</p></div>
     <div class="glass step"><p><strong>Kalibriši smjer:</strong> pri prvom spajanju uperi ruku u ekran i drži mirno, pa je pomjeri desno, vrati, i pomjeri gore. Isto možeš ponoviti u postavkama, a smjer i ručno obrnuti.</p></div>
     <div class="glass step"><p><strong>Podesi pucanje:</strong> Postavke u aplikaciji → Podesi pucanje. Pucneš šest puta i kucneš četiri puta, i sat zapamti jačinu tvog pokreta.</p></div>
   </div>
