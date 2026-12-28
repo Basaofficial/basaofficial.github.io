@@ -153,7 +153,7 @@ public class ScreenTest {
         shadowOf(a.getSystemService(android.os.PowerManager.class)).turnScreenOn(true);
         ac.restart().start().resume();
         idle(100);
-        assertEquals(MainActivity.Screen.MOUSE, a.screen);
+        assertEquals(MainActivity.Screen.TV, a.screen);
         assertEquals("TV dnevna soba", FakeHid.on.getName());
 
         // izlaz: veza prekinuta i miš odjavljen
@@ -274,6 +274,167 @@ public class ScreenTest {
         idle(2000);
         mv.onGenericMotionEvent(rotary(-1));
         shot(mv, "mis-glasnoca");
+
+        a.onConnected(dev("00:11:22:33:44:02", "TV dnevna soba", 12));
+        assertEquals(MainActivity.Screen.TV, a.screen);
+        idle(2000);
+        shot(root(a), "daljinski");
+        TvView tv = (TvView) ((android.view.ViewGroup) root(a)).getChildAt(0);
+        tv.pressed(Hid.CH_UP);
+        idle(60);
+        shot(tv, "daljinski-kanal");
+        idle(2000);
+        tv.pressed(Hid.CH_DOWN);
+        idle(60);
+        shot(tv, "daljinski-prethodni");
+        idle(2000);
+        tv.onGenericMotionEvent(rotary(-1));
+        shot(tv, "daljinski-glasnoca");
+        a.settings();
+        shot(root(a), "daljinski-postavke");
+    }
+
+    // ---------- daljinski za TV ----------
+    static class TvRec implements TvView.Actions {
+        final List<String> log = new ArrayList<>();
+        int bezel;
+        public void key(int u) { log.add(Integer.toHexString(u)); }
+        public void hold(int u) { log.add("drži " + Integer.toHexString(u)); }
+        public void mouse() { log.add("miš"); }
+        public void bezel(int s) { bezel += s; }
+        public void touching(boolean d) { }
+        public void settings() { log.add("postavke"); }
+        public void back() { log.add("nazad"); }
+        void expect(String... s) { assertEquals(List.of(s), log); log.clear(); }
+    }
+
+    private static void press(View v, float x, float y) { touch(v, 0, x, y); touch(v, 1, x, y); }
+
+    @Test public void daljinskiDodiri() {
+        idle(5000);
+        TvRec r = new TvRec();
+        TvView v = new TvView(RuntimeEnvironment.getApplication(), "TV", r);
+        v.layout(0, 0, 480, 480);
+        float u = 480 / 225f, m = 240;
+
+        press(v, m, m - 58 * u); press(v, m, m + 58 * u);
+        r.expect("9c", "9d");                                   // kanal gore, kanal dolje
+        press(v, m, m - 28 * u); press(v, m, m + 28 * u); press(v, m - 28 * u, m); press(v, m + 28 * u, m); press(v, m, m);
+        r.expect("42", "43", "44", "45", "41");                 // strelice i OK
+        press(v, m - 77 * u, m); press(v, m + 77 * u, m); press(v, m - 22 * u, m + 88 * u); press(v, m + 22 * u, m + 88 * u);
+        r.expect("224", "e2", "223", "postavke");               // nazad, zvuk, početna
+
+        touch(v, 0, m, m + 28 * u); idle(400); touch(v, 1, m, m + 28 * u);
+        r.expect("drži 43", "drži 0");                          // strelica se drži dok ne digneš prst
+        touch(v, 0, m, m - 58 * u); idle(900); touch(v, 1, m, m - 58 * u);
+        r.expect("9c");                                         // kanal se ne ponavlja
+
+        line(v, 200, 240, 290, 240);
+        r.expect("45");                                         // kratko klizanje: jedna strelica
+        line(v, 240, 380, 240, 150);
+        r.expect("42", "42", "42");                             // dugo klizanje: više njih
+        line(v, 10, 240, 300, 245);
+        r.expect("nazad");                                      // s lijevog ruba: lista uređaja
+        line(v, 470, 240, 180, 244);
+        r.expect("miš");                                        // s desnog ruba: miš
+        press(v, 60, 90);
+        r.expect();                                             // prazno mjesto ne šalje ništa
+
+        touch(v, 0, 240, 20);
+        for (int d = 3; d <= 90; d += 3) touch(v, 2, 240 + 220 * (float) Math.sin(Math.toRadians(d)), 240 - 220 * (float) Math.cos(Math.toRadians(d)));
+        touch(v, 1, 460, 240);
+        assertEquals(7, r.bezel);                               // krug po rubu je glasnoća
+        r.expect();
+    }
+
+    /** Šta je poslano TV-u otkad je dnevnik zadnji put ispražnjen. */
+    private static void sent(MainActivity a, String... s) throws Exception {
+        shadowOf(volumeLooper(a)).idleFor(Duration.ofMillis(600));
+        assertEquals(List.of(s), FakeHid.log);
+        FakeHid.log.clear();
+    }
+
+    @Test public void tvOtvaraDaljinski() throws Exception {
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        idle(2500);
+        tapRow(a, "TV dnevna soba");
+        idle(10);
+        assertEquals(MainActivity.Screen.TV, a.screen);         // odmah daljinski, bez traženja smjera
+        FakeHid.log.clear();
+
+        String up = "3:[-100, 0]", down = "3:[-99, 0]", off = "3:[0, 0]";
+        a.gesture(GestureDetector.PINCH, 2);
+        sent(a, up, off);
+        a.gesture(GestureDetector.KNOCK, 20);
+        sent(a, down, off);
+        a.key(Hid.BACK);
+        sent(a, "3:[36, 2]", off);                              // 0x224 ide u dva bajta
+        a.key(Hid.CH_UP); a.key(Hid.CH_UP); a.key(Hid.CH_DOWN);
+        sent(a, up, off, up, off, down, off);                   // brzi pritisci se ne pregaze
+        a.hold(Hid.DOWN);
+        sent(a, "3:[67, 0]");
+        a.hold(0);
+        sent(a, off);
+
+        a.bezel(1);
+        sent(a, "3:[-23, 0]", off);                             // bezel je glasnoća
+        a.prefs.set("bezelTv", 1);
+        a.bezel(2);
+        sent(a);
+        a.bezel(1);
+        sent(a, up, off);                                       // ili kanal, na svaka tri koraka
+        a.bezel(-3);
+        sent(a, down, off);
+
+        a.settings();
+        assertEquals(MainActivity.Screen.SETTINGS, a.screen);
+        tapRow(a, "Pucanje prstima");                           // sljedeći kanal → OK
+        a.back();
+        assertEquals(MainActivity.Screen.TV, a.screen);
+        a.gesture(GestureDetector.PINCH, 2);
+        sent(a, "3:[65, 0]", off);
+    }
+
+    @Test public void prebacivanjeSePamtiZaUredjaj() {
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        idle(2500);
+        tapRow(a, "TV dnevna soba");
+        idle(10);
+        a.mouse();
+        assertEquals(MainActivity.Screen.DIRECTION, a.screen);  // miš prvi put traži smjer
+        tapRow(a, "Preskoči");
+        assertEquals(MainActivity.Screen.MOUSE, a.screen);
+        a.back();
+        idle(10);
+        tapRow(a, "TV dnevna soba");
+        idle(10);
+        assertEquals(MainActivity.Screen.MOUSE, a.screen);
+        a.tv();
+        a.back();
+        idle(10);
+        tapRow(a, "Moj laptop");
+        idle(10);
+        assertEquals(MainActivity.Screen.MOUSE, a.screen);      // laptop nije TV
+        a.back();
+        idle(10);
+        tapRow(a, "TV dnevna soba");
+        idle(10);
+        assertEquals(MainActivity.Screen.TV, a.screen);
+    }
+
+    @Test public void daljinskiPotamniEkran() {
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        idle(2500);
+        tapRow(a, "TV dnevna soba");
+        idle(5000);
+        assertEquals(-1f, a.getWindow().getAttributes().screenBrightness, 0);
+        idle(8000);
+        assertEquals(0.01f, a.getWindow().getAttributes().screenBrightness, 0);
+        a.touching(true);
+        assertEquals(-1f, a.getWindow().getAttributes().screenBrightness, 0);
+        idle(13_000);
+        a.settings();                                           // na drugim ekranima je opet svijetao
+        assertEquals(-1f, a.getWindow().getAttributes().screenBrightness, 0);
     }
 
     @Test public void izlazGasiAplikaciju() {
@@ -318,6 +479,7 @@ public class ScreenTest {
         public void pause() { log.add("pauza"); }
         public void settings() { log.add("postavke"); }
         public void back() { log.add("nazad"); }
+        public void tv() { log.add("tv"); }
     }
 
     private static MotionEvent rotary(float v) {
@@ -360,6 +522,10 @@ public class ScreenTest {
         line(v, 0.36f * 480, 384, 0.36f * 480, 384);
         line(v, 0.64f * 480, 384, 0.64f * 480, 384);
         assertEquals(List.of("pauza", "postavke"), r.log); r.log.clear();
+        line(v, 330, 240, 80, 240);
+        line(v, 470, 240, 200, 244);
+        line(v, 240, 0.84f * 480, 240, 0.84f * 480);
+        assertEquals(List.of("tv", "tv", "tv"), r.log); r.log.clear();
 
         // krug po rubu od vrha udesno 90° = glasnije, nazad = tiše
         touch(v, 0, 240, 20);

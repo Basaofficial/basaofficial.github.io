@@ -1,9 +1,11 @@
 # Bash AirMouse
 
-Wear OS aplikacija: sat kao Bluetooth miš u zraku. Stranica i uputstvo: https://basaofficial.github.io/airmouse/
+Wear OS aplikacija: sat kao Bluetooth miš u zraku i daljinski za Android TV. Stranica i uputstvo: https://basaofficial.github.io/airmouse/
 
 ## Kako radi
-- `HidLink`: sat se prijavi kao Bluetooth HID miš s tipkama za glasnoću. Na računaru ne treba ništa.
+- `HidLink`: sat se prijavi kao Bluetooth HID miš s tipkama daljinskog (Consumer Control). Na računaru i TV-u ne treba ništa.
+- `TvView`: daljinski. Kanal gore/dolje, strelice, OK, nazad, početna i zvuk. Android sam prevodi ove kodove u svoje tipke (`Generic.kl`), pa opis miša nije mijenjan i ne treba ponovo uparivati.
+- `Pad`: zajedničko za `MouseView` i `TvView` (prsten po rubu, bezel, potvrda na ekranu).
 - `SensorFusion` + `cpp/`: izvorni C++ proračun rotacije iz WearMousea (žiroskop + akcelerometar).
 - `MouseEngine`: rotacija → pomak kursora, ista matematika kao WearMouse (vidi `NOTICE`).
 - `Direction`: kalibracija smjera iz dva pokreta, desno pa gore.
@@ -17,6 +19,8 @@ Treba JDK 17+, Android SDK 35, NDK 28.2.13676358, CMake 3.22.1 i Gradle 8.14.
 
     gradle testDebugUnitTest assembleRelease
     cp app/build/outputs/apk/release/app-release.apk ../../airmouse/BashAirMouse.apk
+
+Isto radi i GitHub (`.github/workflows/airmouse-android.yml`) kad se promijeni ovaj folder.
 
 Prije nove verzije povećaj `versionCode` i `versionName` u `app/build.gradle`.
 Testovi u `app/build/shots/` ostave slike ekrana.

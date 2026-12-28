@@ -14,6 +14,8 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
 
+import java.util.ArrayDeque;
+
 /** Bluetooth veza: sat se predstavi kao miš i šalje izvještaje izabranom uređaju. */
 @SuppressLint("MissingPermission")   // MainActivity ga pravi tek kad su dozvole date
 final class HidLink implements MouseEngine.Sender {
@@ -35,8 +37,9 @@ final class HidLink implements MouseEngine.Sender {
     private boolean registered, registering, closed;
     private BluetoothDevice wanted;
     private volatile BluetoothDevice connected;
+    private final ArrayDeque<Integer> keys = new ArrayDeque<>();
     private int volQueue;
-    private boolean volRunning;
+    private boolean sending;
     private final byte[] lastMouse = new byte[4];
 
     HidLink(Context c, Listener l) {
@@ -178,22 +181,45 @@ final class HidLink implements MouseEngine.Sender {
         media.post(() -> {
             if (volQueue != 0 && (volQueue > 0) != (steps > 0)) volQueue = 0;   // promijenjen smjer
             volQueue = Math.max(-12, Math.min(12, volQueue + steps));
-            if (!volRunning && volQueue != 0) { volRunning = true; volumeStep(); }
+            pump();
         });
     }
 
-    private void volumeStep() {
-        if (volQueue == 0 || connected == null) { volQueue = 0; volRunning = false; return; }
-        boolean up = volQueue > 0;
-        volQueue += up ? -1 : 1;
-        sendMedia(up ? Hid.VOL_UP : Hid.VOL_DOWN);
+    /** Jedan pritisak tipke daljinskog. Tipke idu u red, da se brzi pritisci ne pregaze. */
+    void key(int usage) {
+        media.post(() -> {
+            if (keys.size() < 8) keys.add(usage);
+            pump();
+        });
+    }
+
+    /** Tipka ostaje pritisnuta dok se ne pozove s 0; ponavlja je sam TV. */
+    void hold(int usage) { media.post(() -> sendMedia(usage)); }
+
+    private void pump() { if (!sending) { sending = true; step(); } }
+
+    /** Prvo tipke, pa glasnoća: svaka se pritisne i pusti. */
+    private void step() {
+        if (connected == null) { keys.clear(); volQueue = 0; }
+        int key;
+        if (!keys.isEmpty()) {
+            key = keys.remove();
+        } else if (volQueue != 0) {
+            boolean up = volQueue > 0;
+            volQueue += up ? -1 : 1;
+            key = up ? Hid.VOL_UP : Hid.VOL_DOWN;
+        } else {
+            sending = false;
+            return;
+        }
+        sendMedia(key);
         media.postDelayed(() -> {
             sendMedia(0);
-            media.postDelayed(this::volumeStep, 20);
+            media.postDelayed(this::step, 20);
         }, 20);
     }
 
-    /** Je li Bluetooth prihvatio zadnju tipku za glasnoću. */
+    /** Je li Bluetooth prihvatio zadnju tipku. */
     volatile boolean volumeSent = true;
 
     private void sendMedia(int key) {

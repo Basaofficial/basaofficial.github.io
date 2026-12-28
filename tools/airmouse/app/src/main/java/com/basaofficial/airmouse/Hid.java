@@ -1,10 +1,12 @@
 /* Opis miša prati raspored iz projekta WearMouse, Copyright 2018 Google LLC, Apache 2.0. */
 package com.basaofficial.airmouse;
 
-/** HID opis uređaja: miš + tipke za glasnoću. Bez tastature, da telefon ne sakrije svoju. */
+/** HID opis uređaja: miš + tipke daljinskog. Bez tastature, da telefon ne sakrije svoju. */
 final class Hid {
     static final byte ID_MOUSE = 2, ID_MEDIA = 3;
-    static final int VOL_UP = 0xE9, VOL_DOWN = 0xEA;   // Consumer Page
+    /** Consumer Page: iste tipke šalje i običan daljinski, Android TV ih prepozna bez podešavanja. */
+    static final int VOL_UP = 0xE9, VOL_DOWN = 0xEA, MUTE = 0xE2, CH_UP = 0x9C, CH_DOWN = 0x9D,
+        OK = 0x41, UP = 0x42, DOWN = 0x43, LEFT = 0x44, RIGHT = 0x45, BACK = 0x224, HOME = 0x223, POWER = 0x30;
 
     static final byte[] DESCRIPTOR = bytes(
         // Miš
@@ -14,7 +16,7 @@ final class Hid {
         0x05, 0x01, 0x09, 0x30, 0x09, 0x31, 0x09, 0x38,                 // X, Y, točkić
         0x15, 0x81, 0x25, 0x7F, 0x75, 0x08, 0x95, 0x03, 0x81, 0x06,
         0xC0, 0xC0,
-        // Glasnoća (Consumer Control)
+        // Glasnoća i tipke daljinskog (Consumer Control)
         0x05, 0x0C, 0x09, 0x01, 0xA1, 0x01, 0x85, ID_MEDIA,
         0x15, 0x00, 0x26, 0xFF, 0x03, 0x19, 0x00, 0x2A, 0xFF, 0x03,     // jedna tipka, kod 0–0x3FF
         0x75, 0x10, 0x95, 0x01, 0x81, 0x00,

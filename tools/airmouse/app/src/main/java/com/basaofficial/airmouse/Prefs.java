@@ -30,6 +30,15 @@ final class Prefs {
     int bezel() { return p.getInt("bezel", 0); }       // 0 glasnoća, 1 skrol, 2 glasnoća obrnuto
     void set(String k, int v) { p.edit().putInt(k, v).apply(); }
 
+    // Daljinski: šta pošalje pokret, istim redom kao natpisi u postavkama (0 = ništa).
+    static final int[] TV_PINCH = { Hid.CH_UP, Hid.OK, 0 }, TV_KNOCK = { Hid.CH_DOWN, Hid.BACK, 0 };
+    int pinchTv() { return p.getInt("pucanjeTv", 0); }
+    int knockTv() { return p.getInt("kucanjeTv", 0); }
+    int bezelTv() { return p.getInt("bezelTv", 0); }   // 0 glasnoća, 1 kanali, 2 glasnoća obrnuto
+    /** Pamti se za svaki uređaj: hoće li se otvoriti daljinski ili miš. */
+    boolean tv(String addr, boolean def) { return p.getBoolean("tv " + addr, def); }
+    void setTv(String addr, boolean on) { p.edit().putBoolean("tv " + addr, on).apply(); }
+
     float pinchThr() { return p.getFloat("pragPucanja", GestureDetector.DEFAULT_PINCH); }
     float knockThr() { return p.getFloat("pragKucanja", GestureDetector.DEFAULT_KNOCK); }
     void setThresholds(float a, float b) {
