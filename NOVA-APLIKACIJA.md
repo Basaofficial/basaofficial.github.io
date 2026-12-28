@@ -4,6 +4,8 @@ Ovaj fajl opisuje kako se pravi i dodaje nova aplikacija na **basaofficial.githu
 
 Kratko: napraviš folder `/<slug>/`, upišeš projekat u `assets/projects.js`, dodaš ga u SEO listu, sitemap, service worker i README, provjeriš i objaviš.
 
+**Početna (App Store izgled)** je u `index.html` i folderu `store/`. Aplikacije čita iz `assets/projects.js`, pa se nova sama pojavi u sekciji „Novo iz laba“, u spisku, u pretrazi i na satu. Za puni izgled dodaš još ikonu, boje i snimak (tačka 5a).
+
 ---
 
 ## 1. Ime i slug
@@ -118,7 +120,7 @@ Svaka aplikacija je jedan objekat u nizu `window.PROJECTS`. Redoslijed u nizu je
 | `status` | `live` ili `soon` (`soon` prikazuje "uskoro") |
 | `group` | `apps` ili `games` |
 | `cat` | `tools`, `prod`, `edu`, `health`, `social`, `games` |
-| `icon` | `bolt`, `ruler`, `book`, `car`, `speaker`, `drone`, `music`, `radio`, `apple`, `battery`, `hand`, `shield`, `dice` (nova ikona se dodaje u `IC` u `assets/site.js`) |
+| `icon` | `bolt`, `ruler`, `book`, `car`, `speaker`, `drone`, `music`, `radio`, `apple`, `battery`, `hand`, `shield`, `dice`, `pad`, `watch`, `frame`, `clock`, `wrench`, `food`, `tablet`, `pen`, `cloud` (crteži su u `IC` u `store/sajt.js`). Koristi se dok aplikacija nema svoju ikonu iz tačke 5a. |
 | `c` | dvije hex boje za ikonu |
 | `lock` | sha256 šifre malim slovima, ako je aplikacija zaključana šifrom |
 | `wide` | `true` ako su slike ekrana široke (PC) |
@@ -136,7 +138,16 @@ Pravila:
 - Format `.webp`, putanja `assets/shots/<id>-1.webp`, `<id>-2.webp` … (bez ekstenzije u `shots:`).
 - Za telefon uspravno oko 1080×2340. Za PC se koristi `wide: true`.
 - Jedna slika neka bude ispod ~150 KB.
-- Kratki video za karticu: `assets/demo/<id>.mp4` (1280×720, 5–6 s, bez zvuka, do ~500 KB) i prva slika `assets/demo/<id>.webp`. Lijeva trećina ostaje prazna, jer tu ide podnaslov (`sub`). `id` se doda u listu `DEMO` u `assets/site.js`. Na stranici aplikacije: `assets/demo.css` i `assets/js/demo.js`.
+- Kratki video za karticu: `assets/demo/<id>.mp4` (1280×720, 5–6 s, bez zvuka, do ~500 KB) i prva slika `assets/demo/<id>.webp`. Lijeva trećina ostaje prazna, jer tu ide podnaslov (`sub`). `id` se doda u `window.VIDEO` u `store/data.js`, zajedno s bojom podloge snimka (npr. `rok: '#2c1b4c'`). Na stranici aplikacije: `assets/demo.css` i `assets/js/demo.js`.
+
+### 5a. Izgled na početnoj (store/)
+
+Neobavezno, ali bez toga aplikacija dobije jednostavnu ikonu iz polja `icon` i `c`:
+- **Ikona**: `store/icons/<id>.svg`, 128×128, puna boja do ruba i jedan jasan predmet, u stilu ostalih.
+- **Boje**: red u `window.LOOK` u `store/data.js`: `c` je pozadina od gore prema dole, `ink` tekst na njoj, `dark: 1` ako je pozadina tamna. Tek s tim redom se koristi SVG ikona.
+- **Redoslijed**: `window.RED` (spisak), `window.HIVE` i `window.HIVE_D` (ikone na vrhu, telefon i računar), `window.SHELF` (polica „Još iz laba“). Aplikacija koja nije ni na polici ni u sceni stoji u „Novo iz laba“.
+- **Sat**: raspored ikona je `RED` u `store/watch.js`.
+- Kad se mijenja nešto u `store/`, poveća se `?v=` u `index.html` (u skripti na dnu i u linkovima u `<head>`) i u `CORE` listi u `sw.js`.
 
 ---
 
@@ -150,7 +161,7 @@ Postoje dvije mogućnosti:
 
 ## 7. Ostali fajlovi koje treba ažurirati
 
-1. **`index.html`, sekcija `<section class="seo">`**: dodaje se jedan red u listu projekata (za Google):
+1. **`index.html`, lista `<ul class="list" id="list">`**: dodaje se jedan red (za Google i preglednike bez JavaScripta):
    ```html
    <li><a href="<slug>/"><strong>Bash Ime</strong></a> — jedna rečenica opisa.</li>
    ```
@@ -159,7 +170,7 @@ Postoje dvije mogućnosti:
    <url><loc>https://basaofficial.github.io/<slug>/</loc><lastmod>GGGG-MM-DD</lastmod><priority>0.8</priority></url>
    ```
 3. **`sw.js`**: slug se dodaje u listu podaplikacija koje uvijek idu na mrežu:
-   `/^\/(igre|fit|...|<slug>)\//`. Ako je mijenjan neki fajl s početne (`site.js`, `site.css`…), povećava se `V = 'bashlab-vNN'` i `?v=` u `CORE` listi i u `index.html`.
+   `/^\/(igre|fit|...|<slug>)\//`. Ako je mijenjan neki fajl s početne (`store/…`, `assets/projects.js`), povećava se `V = 'bashlab-vNN'` i `?v=` u `CORE` listi i u `index.html`.
 4. **`README.md`**: jedan red s imenom, opisom i linkom.
 
 ---

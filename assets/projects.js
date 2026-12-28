@@ -55,7 +55,7 @@ window.PROJECTS = [
   id: "battery", name: "Bash Battery", tags: ["exe"], status: "live", isNew: true,
   group: "apps", cat: "tools", icon: "battery", c: ["#22d3a6", "#7c5cff"],
   page: "battery/",
-  exe: "https://github.com/Basaofficial/basaofficial.github.io/releases/download/bashbattery-exe/BashBattery.exe",
+  exe: "https://github.com/Basaofficial/basaofficial.github.io/releases/download/bashbattery-exe/BashBattery.exe", wide: true,
   gh: { repo: "Basaofficial/basaofficial.github.io", path: "tools/battery-win", release: true, tag: "bashbattery-exe" },
   shots: ["battery-1", "battery-7", "battery-8", "battery-2", "battery-3", "battery-5", "battery-6", "battery-4"],
   platform: "Windows 10/11 · laptop",

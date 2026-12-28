@@ -1,0 +1,135 @@
+/* bashlab na satu: bez GSAP-a, crna podloga, skrol krunicom.
+   Ikone i kartice se smanjuju prema rubu preko scroll-driven animacija (view()), pa ih crta GPU, a ne skripta. */
+@font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:400 800;font-display:swap}
+html.sat{color-scheme:dark;background:#000;color:#fff;font:500 15px/1.3 Inter,-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;--s:calc(100vw/3.12);--g:#30d985;scrollbar-width:none}
+.sat::-webkit-scrollbar{display:none}
+.sat body{margin:0;overflow-x:clip}
+.sat body>:not(#sat){display:none!important}
+.sat *{box-sizing:border-box}
+.sat p,.sat h1,.sat h2{margin:0}
+.sat img,.sat svg{display:block}
+.sat a{color:inherit;text-decoration:none}
+.sat button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;touch-action:manipulation}
+.sat :focus-visible{outline:3px solid var(--g);outline-offset:2px}
+
+/* početna: logo i košnica */
+.w-h{display:flex;align-items:center;justify-content:center;gap:6px;height:34px;font-size:16px;font-weight:720;letter-spacing:-.045em}
+.w-h svg{width:20px;height:21px;fill:none;stroke:#fff;stroke-width:4.6;stroke-linecap:round;stroke-linejoin:round}
+.hv{position:relative;height:calc(var(--s)*(var(--r,6)*.892 + .118));margin-bottom:26px}
+.hi{position:absolute;left:calc(50% + var(--x)*var(--s)*1.015);top:calc(var(--y)*var(--s)*.892);width:var(--s);height:var(--s);margin-left:calc(var(--s)/-2);padding:calc(var(--s)*.035);transform-origin:50% 50%}
+.hi img{width:100%;height:100%;transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
+.hi:active img{transform:scale(.88);transition-duration:.12s}
+
+/* sočivo: prema gornjem i donjem rubu ikone se smanjuju i skupljaju ka sredini */
+@keyframes socivo{
+  0%{transform:translate3d(calc(var(--x)*-46%),-62%,0) scale(.2);opacity:0}
+  12%{transform:translate3d(calc(var(--x)*-30%),-30%,0) scale(.5);opacity:1}
+  27%{transform:translate3d(calc(var(--x)*-9%),-8%,0) scale(.82)}
+  40%,60%{transform:none}
+  73%{transform:translate3d(calc(var(--x)*-9%),8%,0) scale(.82)}
+  88%{transform:translate3d(calc(var(--x)*-30%),30%,0) scale(.5);opacity:1}
+  100%{transform:translate3d(calc(var(--x)*-46%),62%,0) scale(.2);opacity:0}
+}
+@keyframes bubanj{
+  0%{transform:translate3d(0,-34%,0) scale(.74);opacity:0}
+  20%{transform:none;opacity:1}
+  84%{transform:none;opacity:1}
+  100%{transform:translate3d(0,26%,0) scale(.78);opacity:0}
+}
+/* okrugli ekran je uži prema vrhu i dnu, pa se ikone ranije skupljaju da ih krug ne odsiječe */
+@keyframes socivo-o{
+  0%{transform:translate3d(calc(var(--x)*-50%),-72%,0) scale(.2);opacity:0}
+  12%{transform:translate3d(calc(var(--x)*-36%),-46%,0) scale(.38);opacity:1}
+  22%{transform:translate3d(calc(var(--x)*-20%),-18%,0) scale(.6)}
+  32%{transform:translate3d(calc(var(--x)*-9%),-4%,0) scale(.86)}
+  40%,60%{transform:none}
+  68%{transform:translate3d(calc(var(--x)*-9%),4%,0) scale(.86)}
+  78%{transform:translate3d(calc(var(--x)*-20%),18%,0) scale(.6)}
+  88%{transform:translate3d(calc(var(--x)*-36%),46%,0) scale(.38);opacity:1}
+  100%{transform:translate3d(calc(var(--x)*-50%),72%,0) scale(.2);opacity:0}
+}
+@supports (animation-timeline:view()){
+  .sat:not(.mir) .hi{animation:socivo linear both;animation-timeline:view()}
+  .okr:not(.mir) .hi{animation-name:socivo-o}
+  .sat:not(.mir) .cd{animation:bubanj linear both;animation-timeline:view()}
+}
+
+/* sve aplikacije */
+.w-t{font-size:20px;font-weight:760;letter-spacing:-.045em;padding:0 12px 9px}
+.sat .cd{color:var(--ci)}
+.cd{display:flex;align-items:center;gap:9px;min-height:56px;margin:0 3px 5px;padding:7px 8px;border-radius:21px;background:linear-gradient(180deg,var(--c1),var(--c2));font-size:16.5px;line-height:1.1;font-weight:700;letter-spacing:-.035em}
+.cd img{width:42px;height:42px;flex:none}
+.cd small{display:block;font-size:13px;font-weight:560;letter-spacing:-.01em;opacity:.85;margin-top:2px}
+.w-f{padding:16px 6px 26px}
+.lg{display:flex;gap:4px;margin-bottom:8px}
+.lg button{flex:1;height:44px;border-radius:15px;background:#1b1e1c;font-weight:700;font-size:15px}
+.lg button[aria-pressed=true]{background:#fff;color:#000}
+.wb{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:8px 14px;border-radius:99px;font-size:16px!important;line-height:1.12!important;font-weight:700!important;letter-spacing:-.03em;text-align:center}
+.wb:active{opacity:.75}
+.w-f .wb{background:var(--g);color:#04281a}
+
+/* stranica aplikacije */
+.ap{position:relative;min-height:100vh;min-height:100svh;padding:7px 0 22px;text-align:center;color:var(--ci);background:linear-gradient(180deg,var(--c1) 0,var(--c2) 100vh)}
+.ap.mj{position:fixed;inset:0;visibility:hidden;overflow:hidden}
+.bk{position:absolute;left:3px;top:3px;width:44px;height:44px;display:grid;place-items:center}
+.bk svg{width:32px;height:32px;padding:7px;border-radius:50%;background:rgba(0,0,0,.24);fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ai{width:38vw;height:38vw;margin:0 auto}
+.ap h1{font-size:clamp(20px,12.2vw,29px);line-height:1.02;font-weight:780;letter-spacing:-.05em;padding:5px 8px 3px}
+.ap .su{font-size:14.5px;line-height:1.22;letter-spacing:-.015em;padding:0 14px;opacity:.86;text-wrap:balance}
+.bx{padding:13px 6px 0}
+.qk{background:#fff;color:#0b0f0c;border-radius:26px;padding:12px 10px 13px}
+.qk svg{width:100%;max-width:190px;margin:0 auto 9px;shape-rendering:crispEdges}
+.qk p{font-size:15px;line-height:1.15;font-weight:680;letter-spacing:-.03em}
+.ap .wb{background:var(--ci);color:var(--c2)}
+.ap .wb.b2{background:rgba(255,255,255,.3);color:var(--ci);margin-top:6px}
+.dk .wb{color:var(--c2)}.dk .wb.b2{background:rgba(255,255,255,.16)}
+
+/* mali kviz iz Bash Deutsch */
+.kv{background:#fff;color:#0c2b00;border-radius:26px;padding:12px 8px 9px}
+.kv .q{font-size:13.5px;font-weight:560;opacity:.75}
+.kv .r{font-size:clamp(21px,13.4vw,31px);line-height:1.08;font-weight:780;letter-spacing:-.05em;margin-top:2px;white-space:nowrap}
+.kv .r i{font-style:normal}
+.kv .m{font-size:14px;min-height:1.3em;opacity:.8}
+.kv .o{display:flex;gap:5px;margin-top:8px}
+.kv .o button{flex:1;height:46px;border-radius:15px;color:#fff;font-size:17px;font-weight:740;letter-spacing:-.03em;box-shadow:inset 0 -4px 0 rgba(0,0,0,.2)}
+.kv .o button:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.2)}
+.kv [data-a=der]{background:#1677e8}.kv [data-a=die]{background:#e32d40}.kv [data-a=das]{background:#14853a}
+
+/* kocka iz Bash igara */
+.dz{display:block!important;width:100%;height:46vw;perspective:420px;margin-top:4px!important}
+.db{display:block;width:26vw;height:26vw;margin:0 auto;transform-style:preserve-3d;transform:rotateX(-24deg) rotateY(-30deg)}
+.dc{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d}
+.dc span{position:absolute;inset:0;border-radius:18%;background:#fff;display:grid;grid:repeat(3,1fr)/repeat(3,1fr);padding:13%;place-items:center;box-shadow:inset 0 0 0 1px rgba(200,20,90,.14)}
+.dc span i{width:74%;height:74%;border-radius:50%;background:#c60f55}
+.dr{height:26px;display:grid;place-items:center;font-size:15px;font-weight:640;letter-spacing:-.02em;padding:0 10px}
+.dr.n{font-size:26px;font-weight:800}
+
+/* let: krunica vodi dron */
+.fl{height:380vh;height:380svh;margin:12px 0 0}
+.fs{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#a6cdf0}
+.fs canvas{position:absolute;inset:0;width:100%;height:100%}
+.fs::after{content:"";position:absolute;inset:0 0 34%;background:linear-gradient(180deg,rgba(196,226,255,.94) 12%,rgba(196,226,255,.7) 52%,rgba(196,226,255,0))}
+.fs p{z-index:1;position:absolute;left:0;right:0;color:#04204a}
+.fc{top:11px;font-size:19px;line-height:1.05;font-weight:770;letter-spacing:-.045em;padding:0 12px;text-wrap:balance}
+.fs .fk{left:50%;right:auto;bottom:9px;transform:translateX(-50%);display:flex;gap:6px;align-items:baseline;background:rgba(255,255,255,.86);border-radius:99px;padding:5px 13px;font-size:13.5px;font-weight:600;white-space:nowrap}
+.fk b{font-size:16px;font-weight:780;letter-spacing:-.03em}
+
+/* otvaranje: ikona naraste u stranicu */
+.fx{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:9}
+.fx i{position:absolute;left:0;top:0;border-radius:27%;transform-origin:0 0;background:linear-gradient(180deg,var(--c1),var(--c2))}
+.fx img{position:absolute;left:0;top:0;transform-origin:0 0}
+
+/* okrugli satovi: sadržaj dalje od ruba, nazad u sredini */
+html.okr{--s:calc(100vw/3.42)}
+.okr .w-h{height:15vw;padding-top:4vw}
+.okr .w-t{text-align:center}
+.okr .cd{margin:0 9vw 5px}
+.okr .w-f{padding:14px 13vw 22vw}
+.okr .wb{padding:8px 10px;font-size:14.5px!important}
+.okr .bk{left:4vw;top:19vw}
+.okr .ap{padding:11vw 0 21vw}
+.okr .ai{width:33vw;height:33vw}
+.okr .bx{padding:12px 9vw 0}
+.okr .qk{width:100vw;height:100vw;margin:0 -9vw;border-radius:50%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.okr .qk svg{width:58vw;margin:3vw 0 7px}
+.okr .fl{margin-top:16px}.okr .fc{top:13vw;padding:0 17vw;font-size:17px}.okr .fs .fk{bottom:8vw}
