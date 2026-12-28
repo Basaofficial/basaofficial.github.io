@@ -19,6 +19,7 @@ final class Motion implements SensorEventListener {
     private final GestureDetector gestures;
     private HandlerThread thread;
     private SensorFusion fusion;
+    private boolean cursor;
 
     interface Rotation { void onRotation(double x, double y, double z, double w, long now); }
     /** Dodatni slušalac dok traje kalibracija smjera. */
@@ -30,14 +31,19 @@ final class Motion implements SensorEventListener {
         gestures = g;
     }
 
-    void start() {
-        if (thread != null) return;
+    /** Daljinskom treba samo prepoznavanje pokreta: bez računanja kursora sat troši manje. */
+    void start(boolean cursor) {
+        if (thread != null) {
+            if (this.cursor == cursor) return;
+            stop();
+        }
+        this.cursor = cursor;
         thread = new HandlerThread("senzori", android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY);
         thread.start();
         Handler h = new Handler(thread.getLooper());
         // Samsungov gotovi senzor rotacije je samo rezerva, isto kao što ga WearMouse ne koristi
-        if (SensorFusion.AVAILABLE) fusion = new SensorFusion(ROTATION_US, this::rotation);
-        else listen(Sensor.TYPE_GAME_ROTATION_VECTOR, ROTATION_US, h);
+        if (cursor && SensorFusion.AVAILABLE) fusion = new SensorFusion(ROTATION_US, this::rotation);
+        else if (cursor) listen(Sensor.TYPE_GAME_ROTATION_VECTOR, ROTATION_US, h);
         listen(Sensor.TYPE_ACCELEROMETER, ACCEL_US, h);
         listen(Sensor.TYPE_GYROSCOPE, ROTATION_US, h);
     }
@@ -46,6 +52,8 @@ final class Motion implements SensorEventListener {
         Sensor s = sm.getDefaultSensor(type);
         if (s != null) sm.registerListener(this, s, us, 0, h);
     }
+
+    boolean running() { return thread != null; }
 
     void stop() {
         if (thread == null) return;

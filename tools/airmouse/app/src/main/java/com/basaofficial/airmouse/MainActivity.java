@@ -36,14 +36,16 @@ import java.util.Map;
 
 /** Jedan ekran, bez servisa u pozadini: kad izađeš, veza se prekida i proces se gasi. */
 @SuppressLint("MissingPermission")
-public class MainActivity extends Activity implements HidLink.Listener, MouseView.Actions {
+public class MainActivity extends Activity implements HidLink.Listener, MouseView.Actions, TvView.Actions {
 
-    enum Screen { SPLASH, MESSAGE, LIST, CONNECTING, MOUSE, SETTINGS, CALIBRATE, DIRECTION }
+    enum Screen { SPLASH, MESSAGE, LIST, CONNECTING, MOUSE, TV, SETTINGS, CALIBRATE, DIRECTION }
 
     private static final String[] PERMS = {
         Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN,
         Manifest.permission.BLUETOOTH_ADVERTISE };
-    private static final long CONNECT_TIMEOUT = 20_000;
+    private static final long CONNECT_TIMEOUT = 20_000, DIM_AFTER = 12_000;
+    private static final java.util.regex.Pattern TV_NAME = java.util.regex.Pattern.compile(
+        "\\btv\\b|bravia|shield|chromecast|mi ?box|mi ?tv|androidtv|googletv", java.util.regex.Pattern.CASE_INSENSITIVE);
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Runnable KILL = () -> android.os.Process.killProcess(android.os.Process.myPid());
@@ -52,8 +54,8 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
     Prefs prefs;
     private Root root;
     Screen screen = Screen.SPLASH;
-    private Screen settingsFrom = Screen.LIST;
-    private MouseView mouse;
+    private Screen settingsFrom = Screen.LIST;     // odakle su otvorene postavke: LIST, MOUSE ili TV
+    private Pad pad;                                // miš ili daljinski, ako je na ekranu
     private ScrollView scroll;
 
     private BluetoothAdapter adapter;
@@ -95,7 +97,8 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
         stopped = false;
         h.removeCallbacks(sleepExit);
         if (link != null) link.ensureRegistered();
-        if (needsSensors(screen)) motion.start();
+        if (screen == Screen.TV) awake();
+        else if (needsSensors(screen)) motion.start(true);
     }
 
     @Override protected void onStop() {
@@ -142,7 +145,7 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
 
     /** Bezel uvijek stigne do miša, i kad sistem fokus drži negdje drugo. */
     @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
-        if (mouse != null && mouse.onGenericMotionEvent(e)) return true;
+        if (pad != null && pad.onGenericMotionEvent(e)) return true;
         return super.dispatchGenericMotionEvent(e);
     }
 
@@ -152,11 +155,12 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
         switch (screen) {
             case CONNECTING:
             case MOUSE:
+            case TV:
                 if (link != null) { engine.reset(); link.disconnect(); }
                 showList();
                 break;
             case SETTINGS:
-                if (settingsFrom == Screen.MOUSE && link != null && link.isConnected()) showMouse();
+                if (fromPad() && link != null && link.isConnected()) showPad();
                 else showList();
                 break;
             case DIRECTION:
@@ -182,7 +186,7 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
         if (adapter == null) {
             message("Nema Bluetootha", "Ovaj uređaj ne podržava Bluetooth.", null, null);
         } else if (!allowed()) {
-            message("Dozvola", "Za spajanje na računar treba dozvola za uređaje u blizini.", "Dozvoli", () -> {
+            message("Dozvola", "Za spajanje na računar ili TV treba dozvola za uređaje u blizini.", "Dozvoli", () -> {
                 systemDialog = true;
                 requestPermissions(PERMS, 1);
             });
@@ -320,8 +324,8 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
         prefs.setLast(d.getAddress());
         note = null;
         buzz(40);
-        settingsFrom = Screen.MOUSE;
-        if (prefs.directionDone()) showMouse(); else startDirection();
+        settingsFrom = prefs.tv(d.getAddress(), looksLikeTv(d)) ? Screen.TV : Screen.MOUSE;
+        showPad();
     }
 
     @Override public void onDisconnected(BluetoothDevice d) {
@@ -329,7 +333,7 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
         engine.reset();
         // sistem sam prekine vezu dok je ekran ugašen: poveži se opet kad se upali
         if (screen == Screen.CONNECTING) failed();
-        else if (screen == Screen.MOUSE || settingsFrom == Screen.MOUSE
+        else if (screen == Screen.MOUSE || screen == Screen.TV || fromPad()
             && (screen == Screen.SETTINGS || screen == Screen.CALIBRATE || screen == Screen.DIRECTION)) {
             if (stopped && link != null) connect(d);
             else { note = "Veza je prekinuta"; buzz(120); showList(); }
@@ -349,7 +353,11 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
         return n == null ? d.getAddress() : n;
     }
 
+    /** Prvo spajanje: TV otvara daljinski, sve ostalo miša. Poslije se pamti šta si zadnje koristio. */
+    static boolean looksLikeTv(BluetoothDevice d) { return kind(d).equals("TV"); }
+
     private static String kind(BluetoothDevice d) {
+        if (TV_NAME.matcher(name(d)).find()) return "TV";
         BluetoothClass c = d.getBluetoothClass();
         switch (c == null ? -1 : c.getMajorDeviceClass()) {
             case BluetoothClass.Device.Major.COMPUTER: return "Računar";
@@ -361,15 +369,27 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
 
     // ---------- ekrani ----------
 
-    private static boolean needsSensors(Screen s) {
+    private boolean needsSensors(Screen s) {
+        if (s == Screen.TV) return Prefs.TV_PINCH[prefs.pinchTv()] != 0 || Prefs.TV_KNOCK[prefs.knockTv()] != 0;
         return s == Screen.MOUSE || s == Screen.CALIBRATE || s == Screen.DIRECTION;
+    }
+
+    private boolean fromPad() { return settingsFrom == Screen.MOUSE || settingsFrom == Screen.TV; }
+
+    /** Ekran za spojeni uređaj: daljinski, ili miš (koji prvi put traži smjer). */
+    private void showPad() {
+        if (settingsFrom == Screen.TV) showTv();
+        else if (prefs.directionDone()) showMouse();
+        else startDirection();
     }
 
     private void show(Screen s, View v) {
         screen = s;
-        mouse = v instanceof MouseView ? (MouseView) v : null;
+        pad = v instanceof Pad ? (Pad) v : null;
+        h.removeCallbacks(dim);
+        brightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE);
         if (s != Screen.DIRECTION) motion.tap = null;
-        if (needsSensors(s) && !stopped) motion.start(); else motion.stop();
+        if (needsSensors(s) && !stopped) motion.start(s != Screen.TV); else motion.stop();
         root.removeAllViews();
         root.addView(v, new FrameLayout.LayoutParams(-1, -1));
         v.requestFocus();
@@ -462,6 +482,71 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
             android.provider.Settings.System.USER_ROTATION, Surface.ROTATION_0) == Surface.ROTATION_180;
     }
 
+    // ---------- daljinski za TV ----------
+
+    void showTv() {
+        engine.reset();
+        engine.setPaused(true);
+        gestures.setThresholds(prefs.pinchThr(), prefs.knockThr());
+        gestures.block(0.5f);
+        TvView v = new TvView(this, deviceName, this);
+        v.bezelChannels = prefs.bezelTv() == 1;
+        v.bezelFlipped = prefs.bezelTv() == 2;
+        bezelLeft = 0;
+        show(Screen.TV, v);
+        awake();
+    }
+
+    private int bezelLeft;
+    private final Runnable dim = this::dimmed;
+
+    /** Dok gledaš TV, ekran sata potamni i senzori miruju: štedi bateriju i ne mijenja kanal slučajno. */
+    private void dimmed() {
+        brightness(0.01f);
+        if (prefs.gesturesTv() == 0) motion.stop();
+    }
+
+    /** Dodir, bezel ili pokret vrate svjetlinu i ponovo uključe pokrete. */
+    private void awake() {
+        if (screen != Screen.TV) return;
+        brightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE);
+        if (needsSensors(screen) && !stopped) motion.start(false);
+        h.removeCallbacks(dim);
+        h.postDelayed(dim, DIM_AFTER);
+    }
+
+    private void brightness(float b) {
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        if (p.screenBrightness == b) return;
+        p.screenBrightness = b;
+        getWindow().setAttributes(p);
+    }
+
+    @Override public void key(int usage) { if (link != null) link.key(usage); }
+    @Override public void hold(int usage) { if (link != null) link.hold(usage); }
+    @Override public void tv() { switchPad(Screen.TV); }
+    @Override public void mouse() { switchPad(Screen.MOUSE); }
+
+    private void switchPad(Screen s) {
+        engine.reset();
+        settingsFrom = s;
+        if (device != null) prefs.setTv(device.getAddress(), s == Screen.TV);
+        buzz(25);
+        showPad();
+    }
+
+    private void showTvSettings() {
+        LinearLayout l = list(Screen.SETTINGS, "Daljinski", null);
+        option(l, "Pucanje prstima", "pucanjeTv", prefs.pinchTv(), "Sljedeći kanal", "OK", "Isključeno");
+        option(l, "Kucanje", "kucanjeTv", prefs.knockTv(), "Prethodni kanal", "Nazad", "Isključeno");
+        option(l, "Bezel", "bezelTv", prefs.bezelTv(), "Glasnoća", "Kanali", "Glasnoća, obrnuto");
+        option(l, "Pokreti ruke", "pokretiTv", prefs.gesturesTv(), "Dok ekran svijetli", "Uvijek");
+        l.addView(Ui.row(this, "Ugasi ili upali TV", "Pali ga samo dok je veza živa", Ui.DIM, () -> key(Hid.POWER)));
+        pinchRow(l);
+        l.addView(Ui.row(this, "Otvori miša", "Ili povuci s desnog ruba ulijevo", Ui.VIOLET, this::mouse));
+        l.addView(Ui.row(this, "Nazad", null, 0, this::back));
+    }
+
     // ---------- kalibracija smjera ----------
 
     private Direction direction;
@@ -493,7 +578,7 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
 
     private void leaveDirection() {
         prefs.setDirectionDone();
-        if (settingsFrom == Screen.MOUSE && link != null && link.isConnected()) showMouse();
+        if (fromPad() && link != null && link.isConnected()) showPad();
         else showSettings();
     }
 
@@ -516,6 +601,7 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
     }
 
     void showSettings() {
+        if (settingsFrom == Screen.TV) { showTvSettings(); return; }
         LinearLayout l = list(Screen.SETTINGS, "Postavke", null);
         String[] click = { "Lijevi klik", "Desni klik", "Isključeno" };
         l.addView(Ui.row(this, "Kalibriši smjer", "Pomjeriš desno pa gore", Ui.VIOLET, this::startDirection));
@@ -535,12 +621,18 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
                     : "Bluetooth nije poslao tipku", android.widget.Toast.LENGTH_LONG).show(), 500);
             }));
         option(l, "Smirivanje kursora", "smirivanje", prefs.steady(), "Isključeno", "Uključeno");
+        pinchRow(l);
+        if (settingsFrom == Screen.MOUSE)
+            l.addView(Ui.row(this, "Daljinski za TV", "Ili povuci ulijevo na ekranu miša", Ui.VIOLET, this::tv));
+        l.addView(Ui.row(this, "Nazad", null, 0, this::back));
+    }
+
+    private void pinchRow(LinearLayout l) {
         l.addView(Ui.row(this, "Podesi pucanje", "Sat nauči tvoj pokret", Ui.DIM, () -> {
             samples.clear();
             pinchPeaks = null;
             showCalibration(null);
         }));
-        l.addView(Ui.row(this, "Nazad", null, 0, this::back));
     }
 
     private void option(LinearLayout l, String title, String key, int value, String... names) {
@@ -600,12 +692,19 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
         calibrated("Podešeno");
     }
 
-    // ---------- akcije miša ----------
+    // ---------- akcije miša i daljinskog ----------
 
     /** Dolazi s niti senzora. */
-    private void gesture(int type, float peak) {
+    void gesture(int type, float peak) {
         if (screen == Screen.CALIBRATE) {
             h.post(() -> { if (screen == Screen.CALIBRATE) sample(peak); });
+            return;
+        }
+        if (screen == Screen.TV) {
+            int k = type == GestureDetector.KNOCK ? Prefs.TV_KNOCK[prefs.knockTv()] : Prefs.TV_PINCH[prefs.pinchTv()];
+            if (k == 0) return;
+            key(k);
+            h.post(() -> { awake(); if (pad instanceof TvView) ((TvView) pad).pressed(k); });
             return;
         }
         if (screen != Screen.MOUSE || engine.isPaused()) return;
@@ -619,30 +718,41 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
     }
 
     private void flash(int action) {
-        if (mouse != null && action != Prefs.OFF)
-            mouse.flash(action == Prefs.LEFT_CLICK ? "Lijevi klik" : "Desni klik",
+        if (pad != null && action != Prefs.OFF)
+            pad.flash(action == Prefs.LEFT_CLICK ? "Lijevi klik" : "Desni klik",
                 action == Prefs.LEFT_CLICK ? Ui.LIME : Ui.VIOLET);
     }
 
     @Override public void tap() { click(prefs.tap()); flash(prefs.tap()); }
     @Override public void drag(boolean down) { engine.button(MouseEngine.LEFT, down); }
     @Override public void scroll(float steps) { engine.wheel(steps); }
-    @Override public void touching(boolean down) { gestures.block(down ? 3600 : 0.35f); }
+    @Override public void touching(boolean down) { gestures.block(down ? 3600 : 0.35f); awake(); }
 
     @Override public void bezel(int steps) {
         gestures.block(0.35f);          // vibracija bezela trese sat
+        if (screen == Screen.TV) { tvBezel(steps); return; }
         if (prefs.bezel() == 1) engine.wheel(-steps);
         else if (link != null) link.volume(prefs.bezel() == 2 ? -steps : steps);
     }
 
+    private void tvBezel(int steps) {
+        awake();
+        if (link == null) return;
+        if (prefs.bezelTv() != 1) { link.volume(prefs.bezelTv() == 2 ? -steps : steps); return; }
+        // tri koraka za jedan kanal, da jedan okret ne preleti pola liste
+        if (bezelLeft * steps < 0) bezelLeft = 0;
+        bezelLeft += steps;
+        for (; Math.abs(bezelLeft) >= 3; bezelLeft -= 3 * Integer.signum(bezelLeft)) key(bezelLeft > 0 ? Hid.CH_UP : Hid.CH_DOWN);
+    }
+
     @Override public void pause() {
         engine.setPaused(!engine.isPaused());
-        if (mouse != null) { mouse.paused = engine.isPaused(); mouse.invalidate(); }
+        if (pad instanceof MouseView) { ((MouseView) pad).paused = engine.isPaused(); pad.invalidate(); }
     }
 
     @Override public void settings() {
         engine.reset();
-        settingsFrom = Screen.MOUSE;
+        settingsFrom = screen;          // MOUSE ili TV
         showSettings();
     }
 
@@ -653,7 +763,7 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
         if (v != null) v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
     }
 
-    // ---------- povlačenje udesno = nazad (na ekranu miša to rješava MouseView) ----------
+    // ---------- povlačenje udesno = nazad (miš i daljinski to rješavaju sami) ----------
 
     private final class Root extends FrameLayout {
         private float x0, y0;
@@ -662,7 +772,7 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
         Root(Context c) { super(c); setBackgroundColor(0xFF000000); }
 
         @Override public boolean onInterceptTouchEvent(MotionEvent e) {
-            if (screen == Screen.MOUSE) return false;
+            if (pad != null) return false;
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getX(); y0 = e.getY(); swiping = false; }
             if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
                 float dx = e.getX() - x0;
