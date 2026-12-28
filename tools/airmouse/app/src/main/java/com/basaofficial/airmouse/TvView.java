@@ -27,8 +27,8 @@ final class TvView extends Pad {
     private static final long HOLD_MS = 350, PRESS_MS = 260;
 
     // Mjere su od sredine ekrana, u 1/225 širine.
-    private static final float PILL_Y = 58, PILL_W = 47, PILL_H = 15, PAD_R = 38, OK_R = 15,
-        SIDE_X = 77, SIDE_R = 17, LOW_X = 22, LOW_Y = 88, LOW_R = 13;
+    private static final float PILL_Y = 56.5f, PILL_W = 47, PILL_H = 14.5f, PAD_R = 37, OK_R = 15,
+        SIDE_X = 77, SIDE_R = 17, LOW_X = 20, LOW_Y = 87, LOW_R = 12.5f;
 
     private final Actions act;
     private final String device;
@@ -181,7 +181,7 @@ final class TvView extends Pad {
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(2.6f * u);
             p.setColor(lit(key) ? Ui.LIME : Ui.TEXT);
-            chevron(c, m, m - 26.5f * u, 5 * u, -3.4f * u);
+            chevron(c, m, m - 25.5f * u, 5 * u, -3.4f * u);
             c.restore();
         }
         boolean ok = lit(Hid.OK);

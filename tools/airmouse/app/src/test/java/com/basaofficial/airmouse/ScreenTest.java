@@ -422,17 +422,29 @@ public class ScreenTest {
         assertEquals(MainActivity.Screen.TV, a.screen);
     }
 
-    @Test public void daljinskiPotamniEkran() {
+    private static boolean listening(MainActivity a) throws Exception {
+        java.lang.reflect.Field f = MainActivity.class.getDeclaredField("motion");
+        f.setAccessible(true);
+        return ((Motion) f.get(a)).running();
+    }
+
+    @Test public void daljinskiPotamniEkran() throws Exception {
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         idle(2500);
         tapRow(a, "TV dnevna soba");
         idle(5000);
         assertEquals(-1f, a.getWindow().getAttributes().screenBrightness, 0);
+        assertTrue(listening(a));
         idle(8000);
         assertEquals(0.01f, a.getWindow().getAttributes().screenBrightness, 0);
+        assertFalse(listening(a));                              // slučajan trzaj ne mijenja kanal
         a.touching(true);
         assertEquals(-1f, a.getWindow().getAttributes().screenBrightness, 0);
+        assertTrue(listening(a));
+        a.prefs.set("pokretiTv", 1);
         idle(13_000);
+        assertEquals(0.01f, a.getWindow().getAttributes().screenBrightness, 0);
+        assertTrue(listening(a));                               // osim ako je izabrano "Uvijek"
         a.settings();                                           // na drugim ekranima je opet svijetao
         assertEquals(-1f, a.getWindow().getAttributes().screenBrightness, 0);
     }

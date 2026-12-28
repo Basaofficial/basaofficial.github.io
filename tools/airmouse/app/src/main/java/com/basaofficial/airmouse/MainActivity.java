@@ -45,7 +45,7 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
         Manifest.permission.BLUETOOTH_ADVERTISE };
     private static final long CONNECT_TIMEOUT = 20_000, DIM_AFTER = 12_000;
     private static final java.util.regex.Pattern TV_NAME = java.util.regex.Pattern.compile(
-        "\\btv\\b|bravia|shield|chromecast|mi ?box|androidtv|googletv", java.util.regex.Pattern.CASE_INSENSITIVE);
+        "\\btv\\b|bravia|shield|chromecast|mi ?box|mi ?tv|androidtv|googletv", java.util.regex.Pattern.CASE_INSENSITIVE);
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Runnable KILL = () -> android.os.Process.killProcess(android.os.Process.myPid());
@@ -97,7 +97,8 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
         stopped = false;
         h.removeCallbacks(sleepExit);
         if (link != null) link.ensureRegistered();
-        if (needsSensors(screen)) motion.start(screen != Screen.TV);
+        if (screen == Screen.TV) awake();
+        else if (needsSensors(screen)) motion.start(true);
     }
 
     @Override protected void onStop() {
@@ -353,11 +354,10 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
     }
 
     /** Prvo spajanje: TV otvara daljinski, sve ostalo miša. Poslije se pamti šta si zadnje koristio. */
-    static boolean looksLikeTv(BluetoothDevice d) {
-        return kind(d).equals("TV") || TV_NAME.matcher(name(d)).find();
-    }
+    static boolean looksLikeTv(BluetoothDevice d) { return kind(d).equals("TV"); }
 
     private static String kind(BluetoothDevice d) {
+        if (TV_NAME.matcher(name(d)).find()) return "TV";
         BluetoothClass c = d.getBluetoothClass();
         switch (c == null ? -1 : c.getMajorDeviceClass()) {
             case BluetoothClass.Device.Major.COMPUTER: return "Računar";
@@ -498,12 +498,19 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
     }
 
     private int bezelLeft;
-    private final Runnable dim = () -> brightness(0.01f);
+    private final Runnable dim = this::dimmed;
 
-    /** Dok gledaš TV, ekran sata potamni. Dodir, bezel ili pokret ga vrate. */
+    /** Dok gledaš TV, ekran sata potamni i senzori miruju: štedi bateriju i ne mijenja kanal slučajno. */
+    private void dimmed() {
+        brightness(0.01f);
+        if (prefs.gesturesTv() == 0) motion.stop();
+    }
+
+    /** Dodir, bezel ili pokret vrate svjetlinu i ponovo uključe pokrete. */
     private void awake() {
         if (screen != Screen.TV) return;
         brightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE);
+        if (needsSensors(screen) && !stopped) motion.start(false);
         h.removeCallbacks(dim);
         h.postDelayed(dim, DIM_AFTER);
     }
@@ -533,6 +540,7 @@ public class MainActivity extends Activity implements HidLink.Listener, MouseVie
         option(l, "Pucanje prstima", "pucanjeTv", prefs.pinchTv(), "Sljedeći kanal", "OK", "Isključeno");
         option(l, "Kucanje", "kucanjeTv", prefs.knockTv(), "Prethodni kanal", "Nazad", "Isključeno");
         option(l, "Bezel", "bezelTv", prefs.bezelTv(), "Glasnoća", "Kanali", "Glasnoća, obrnuto");
+        option(l, "Pokreti ruke", "pokretiTv", prefs.gesturesTv(), "Dok ekran svijetli", "Uvijek");
         l.addView(Ui.row(this, "Ugasi ili upali TV", "Pali ga samo dok je veza živa", Ui.DIM, () -> key(Hid.POWER)));
         pinchRow(l);
         l.addView(Ui.row(this, "Otvori miša", "Ili povuci s desnog ruba ulijevo", Ui.VIOLET, this::mouse));

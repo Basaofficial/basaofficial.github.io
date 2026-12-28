@@ -4,7 +4,7 @@ Wear OS aplikacija: sat kao Bluetooth miš u zraku i daljinski za Android TV. St
 
 ## Kako radi
 - `HidLink`: sat se prijavi kao Bluetooth HID miš s tipkama daljinskog (Consumer Control). Na računaru i TV-u ne treba ništa.
-- `TvView`: daljinski. Kanal gore/dolje, strelice, OK, nazad, početna i zvuk. Android sam prevodi ove kodove u svoje tipke (`Generic.kl`), pa opis miša nije mijenjan i ne treba ponovo uparivati.
+- `TvView`: daljinski. Kanal gore/dolje, strelice, OK, nazad, početna i zvuk. Android sam prevodi ove kodove u svoje tipke (`Generic.kl`), pa opis miša nije mijenjan i ne treba ponovo uparivati. Poslije 12 s mirovanja ekran potamni i senzori stanu, dok ga dodir ili bezel ne probude.
 - `Pad`: zajedničko za `MouseView` i `TvView` (prsten po rubu, bezel, potvrda na ekranu).
 - `SensorFusion` + `cpp/`: izvorni C++ proračun rotacije iz WearMousea (žiroskop + akcelerometar).
 - `MouseEngine`: rotacija → pomak kursora, ista matematika kao WearMouse (vidi `NOTICE`).

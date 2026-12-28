@@ -53,6 +53,8 @@ final class Motion implements SensorEventListener {
         if (s != null) sm.registerListener(this, s, us, 0, h);
     }
 
+    boolean running() { return thread != null; }
+
     void stop() {
         if (thread == null) return;
         if (fusion != null) { fusion.destroy(); fusion = null; }
