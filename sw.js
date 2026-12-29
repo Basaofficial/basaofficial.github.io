@@ -1,5 +1,5 @@
 /* bashlab service worker – sajt radi i offline. Samo za glavnu stranicu (ne dira igre/fit/armory). */
-const V = 'bashlab-v74';
+const V = 'bashlab-v75';
 const CORE = ['./', 'index.html', 'store/app.css?v=1', 'store/app.js?v=2', 'store/data.js?v=2', 'store/sajt.js?v=2', 'store/let.js?v=2', 'assets/vendor/gsap/gsap.min.js?v=3151', 'assets/vendor/gsap/ScrollTrigger.min.js?v=3151', 'assets/vendor/gsap/SplitText.min.js?v=3151', 'assets/projects.js?v=42', 'store/fonts/inter.woff2', 'manifest.webmanifest', 'assets/icons/icon-192.png', 'assets/icons/logo.svg',
   'store/icons/airmouse.svg', 'store/icons/aktivnost.svg', 'store/icons/armory.svg', 'store/icons/auto.svg', 'store/icons/bashmouse.svg', 'store/icons/bashtalk.svg', 'store/icons/battery.svg', 'store/icons/deutsch.svg', 'store/icons/electro.svg', 'store/icons/fit.svg', 'store/icons/fpv.svg', 'store/icons/frame.svg', 'store/icons/igre.svg', 'store/icons/metar.svg', 'store/icons/penmouse.svg', 'store/icons/play.svg', 'store/icons/rok.svg', 'store/icons/spoj.svg', 'store/icons/tonal.svg', 'store/icons/zvucnik.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });

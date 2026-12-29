@@ -1,7 +1,8 @@
 // Modeli dronova u stvarnoj veličini (metri), naprijed je -z
 import * as T from 'three';
-import {DEG,lerp,clamp} from './env.js';
-import {canvasTex} from './objects.js';
+import {DEG,lerp,clamp} from './env.js?v=3';
+import {canvasTex} from './objects.js?v=3';
+import {mergeStatic} from './geo.js?v=3';
 const V=(x,y,z)=>new T.Vector3(x,y,z),mm=.001;
 export const DRONES={
  x5:{n:'Bash X5',s:'Freestyle 5"',d:'Karbonski okvir 225 mm i 6S baterija. Za trikove i brze prolaze.',w:'690 g',v:'160 km/h',rate:640,yawR:420,kUp:3.1,drag:[.10,.0062],spin:1,min:9,pitch:1,mode:'F',col:0xff6a1a},
@@ -27,11 +28,11 @@ const wire=(pts,r,m)=>me(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V(
 function motor(r,h,m,acc){const g=new T.Group(),bell=new T.Group();g.add(me(cy(r*.92,2.2*mm,28),m.gun,0,1.1*mm));for(let i=0;i<4;i++){const a=i*Math.PI/2+.78;g.add(me(cy(1.4*mm,1*mm,8),m.steel,Math.cos(a)*r*.62,2.5*mm,Math.sin(a)*r*.62))}
  g.add(me(cy(r*.80,h*.5,12),m.chip,0,h*.42));for(let i=0;i<12;i++){const a=i*Math.PI/6,w=me(rounded(r*.30,h*.52,r*.26,r*.08,2),m.cop,Math.cos(a)*r*.70,h*.42,Math.sin(a)*r*.70);w.rotation.y=-a;g.add(w)}
  bell.add(me(new T.LatheGeometry([[r*.90,h*.34],[r,h*.34],[r*1.0,h*.80],[r*.97,h*.90],[r*.90,h*.92],[r*.90,h*.34]].map(p=>new T.Vector2(...p)),36),m.gun));bell.add(me(new T.LatheGeometry([[r*1.003,h*.74],[r*1.012,h*.75],[r*1.012,h*.80],[r*.99,h*.83]].map(p=>new T.Vector2(...p)),36),acc));
- for(let i=0;i<7;i++){const a=i*Math.PI*2/7,s=me(bx(r*.68,h*.10,r*.17),m.gun,Math.cos(a)*r*.60,h*.90,Math.sin(a)*r*.60);s.rotation.y=-a;bell.add(s)}bell.add(me(cy(r*.34,h*.18,20),acc,0,h*.93));bell.add(me(cy(2.5*mm,h*.55,12),m.steel,0,h*1.15));for(const o of bell.children)o.castShadow=true;g.add(bell);g.userData.bell=bell;return g}
+ for(let i=0;i<7;i++){const a=i*Math.PI*2/7,s=me(bx(r*.68,h*.10,r*.17),m.gun,Math.cos(a)*r*.60,h*.90,Math.sin(a)*r*.60);s.rotation.y=-a;bell.add(s)}bell.add(me(cy(r*.34,h*.18,20),acc,0,h*.93));bell.add(me(cy(2.5*mm,h*.55,12),m.steel,0,h*1.15));g.add(bell);g.userData.bell=bell;return g}
 export function prop(R,n,col,m,op=.9){const p=[],ix=[],NS=14,NC=4;for(let b=0;b<n;b++){const A=b*Math.PI*2/n,o=p.length/3;for(let i=0;i<=NS;i++){const s=i/NS,r=R*(.085+.915*s),ch=R*(.13+.235*Math.pow(Math.sin(Math.PI*Math.min(1,.16+s*.70)),1.2))*(s>.9?Math.sqrt(Math.max(.04,1-((s-.9)/.1)**2*.85)):1),tw=Math.atan(R*.62/(r*3.6+R*.25))*.9,sw=R*.05*Math.sin(s*2.6);
    for(let j=0;j<=NC;j++){const c=(j/NC-.42)*ch,h=ch*.10*(1-(2*j/NC-1)**2),x=c*Math.cos(tw)+sw,y=-c*Math.sin(tw)+h+s*s*R*.018;p.push(r*Math.cos(A)-x*Math.sin(A),y,-(r*Math.sin(A)+x*Math.cos(A)))}}
   for(let i=0;i<NS;i++)for(let j=0;j<NC;j++){const a=o+i*(NC+1)+j,b2=a+1,c=a+NC+1,d=c+1;ix.push(a,b2,c,c,b2,d)}}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();const mt=new T.MeshPhysicalMaterial({color:col,roughness:.22,clearcoat:.4,side:T.DoubleSide,transparent:op<1,opacity:op});const G=new T.Group(),bl=me(g,mt);bl.castShadow=true;G.add(bl,me(cy(R*.095,R*.095,20),mt));
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();const mt=new T.MeshPhysicalMaterial({color:col,roughness:.22,clearcoat:.4,side:T.DoubleSide,transparent:op<1,opacity:op});const G=new T.Group(),bl=me(g,mt);G.add(bl,me(cy(R*.095,R*.095,20),mt));
  const d=me(new T.CircleGeometry(R,48).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:m.disc,color:new T.Color(col).lerp(new T.Color(0x888888),.45),transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,fog:false}),0,R*.03);d.renderOrder=3;G.add(d);return{G,bl,d}}
 function battery(w,h,l,t1,t2,m,acc){const g=new T.Group(),tx=canvasTex(512,256,c=>{const q=c.createLinearGradient(0,0,512,0);q.addColorStop(0,'#14161a');q.addColorStop(1,'#25282e');c.fillStyle=q;c.fillRect(0,0,512,256);c.fillStyle='#'+acc.toString(16).padStart(6,'0');c.beginPath();c.moveTo(60,256);c.lineTo(130,0);c.lineTo(150,0);c.lineTo(80,256);c.fill();c.fillStyle='#fff';c.font='italic 900 70px Inter,Arial';c.fillText('BASH',150,92);c.font='800 46px Inter,Arial';c.fillText(t1,150,156);c.font='600 20px Inter,Arial';c.fillStyle='#b8bec6';c.fillText(t2,150,204)});
  const b=me(rounded(w,h,l,4*mm,4),m.blk2);g.add(b);const lb=new T.MeshStandardMaterial({map:tx,roughness:.35});for(const e of[-1,1])g.add(me(new T.PlaneGeometry(l*.88,h*.82),lb,e*(w/2+.15*mm),0,0,0,e*Math.PI/2));g.add(me(new T.PlaneGeometry(l*.88,w*.84).rotateX(-Math.PI/2),lb,0,h/2+.15*mm,0,0,Math.PI/2));for(const z of[-l*.35,l*.35]){g.add(me(bx(w+2*mm,1.2*mm,16*mm),m.rub,0,h/2+.7*mm,z));for(const e of[-1,1])g.add(me(bx(1.2*mm,h+2*mm,16*mm),m.rub,e*(w/2+.7*mm),0,z))}
@@ -43,7 +44,7 @@ function quad(c,m){const D=new T.Group(),props=[],acc=new T.MeshStandardMaterial
  c.m.forEach(([x,z],i)=>{const l=Math.hypot(x,z),w=c.armW/2,r=c.mr*1.12,e0=l*.10,s=new T.Shape();s.moveTo(-w*1.3,e0);s.lineTo(w*1.3,e0);s.lineTo(w,l*.34);s.lineTo(w*.86,l-r*1.5);s.quadraticCurveTo(w*.9,l-r*1.05,r*.86,l-r*.5);s.absarc(0,l,r,-.55,Math.PI+.55,false);s.quadraticCurveTo(-w*.9,l-r*1.05,-w*.86,l-r*1.5);s.lineTo(-w,l*.34);s.closePath();
    const h1=new T.Path();h1.absarc(0,l,r*.24,0,6.283,true);s.holes.push(h1);if(c.slot){const p=new T.Path();p.moveTo(-w*.35,l*.42);p.lineTo(-w*.28,l*.66);p.lineTo(w*.28,l*.66);p.lineTo(w*.35,l*.42);p.closePath();s.holes.push(p)}
    const a=cf(s,t,m);a.rotation.y=Math.atan2(-x,-z);a.position.y=(i%2)*.0;add(a);
-   const mo=motor(c.mr,c.mh,m,acc);mo.position.set(x,t,z);mo.traverse(o=>o.castShadow=true);add(mo);const pr=prop(c.pr,c.bl3,c.pc,m,c.po);const dir=i%2?1:-1;pr.bl.scale.z=dir;pr.G.position.set(x,t+c.mh*1.12,z);add(pr.G);add(me(cy(4*mm,3.4*mm,6),acc,x,t+c.mh*1.12+c.pr*.085,z));props.push({g:pr.G,dir,disc:pr.d,bl:pr.bl,bell:mo.userData.bell});
+   const mo=motor(c.mr,c.mh,m,acc);mo.position.set(x,t,z);add(mo);const pr=prop(c.pr,c.bl3,c.pc,m,c.po);const dir=i%2?1:-1;pr.bl.scale.z=dir;pr.G.position.set(x,t+c.mh*1.12,z);add(pr.G);add(me(cy(4*mm,3.4*mm,6),acc,x,t+c.mh*1.12+c.pr*.085,z));props.push({g:pr.G,dir,disc:pr.d,bl:pr.bl,bell:mo.userData.bell});
    add(me(rounded(r*1.5,4*mm,r*1.5,2*mm,2),tpu,x,-2*mm,z));const u=x/l,v=z/l;for(let k=-1;k<=1;k++)add(wire([[x-u*r*.8-v*k*2*mm,t+1.5*mm,z-v*r*.8+u*k*2*mm],[x*.6-v*k*1.7*mm,t+1.2*mm,z*.6+u*k*1.7*mm],[x*.25,t+3*mm,z*.25]],.85*mm,m.blk));add(me(bx(c.armW*1.06,.8*mm,9*mm),m.rub,x*.62,t+2.2*mm,z*.62,0,Math.atan2(-x,-z)));
    if(i>1){const lb=new T.MeshStandardMaterial({color:0x101010,emissive:c.led||c.col,emissiveIntensity:5});add(me(bx(4*mm,2*mm,18*mm),lb,x*.80,-.8*mm,z*.80,0,Math.atan2(-x,-z)))}});
  // ploče
@@ -63,10 +64,10 @@ function quad(c,m){const D=new T.Group(),props=[],acc=new T.MeshStandardMaterial
   if(c.gps){const gy=c.gps===2?Y1+44*mm:Y1+8*mm,gz=Lh+(c.gps===2?-6*mm:5*mm);if(c.gps===2)add(me(cy(2.6*mm,42*mm,12),m.cf,0,Y1+22*mm,gz));add(me(rounded(23*mm,8*mm,23*mm,2*mm,2),tpu,0,gy,gz));add(me(bx(18*mm,2.4*mm,18*mm),m.wht,0,gy+4.6*mm,gz));add(me(cy(1*mm,.5*mm,8),m.steel,0,gy+6*mm,gz))}
   for(const a of[-1,1])add(wire([[a*W*.8,t+so*.4,-Lh*.45],[a*(W+16*mm),t+so*.8,-Lh*.5],[a*(W+36*mm),t+so*1.3,-Lh*.55]],.7*mm,m.wht))}
  // baterija
- {const[w,h,l]=c.bat,b=battery(w,h,l,c.b1,c.b2,m,c.col);b.position.set(0,Y1+2.4*mm+2*mm+h/2,c.bz||4*mm);b.traverse(o=>o.castShadow=true);add(b);add(me(bx(w*.95,2*mm,l*.95),m.rub,0,Y1+3.4*mm,c.bz||4*mm))}
+ {const[w,h,l]=c.bat,b=battery(w,h,l,c.b1,c.b2,m,c.col);b.position.set(0,Y1+2.4*mm+2*mm+h/2,c.bz||4*mm);add(b);add(me(bx(w*.95,2*mm,l*.95),m.rub,0,Y1+3.4*mm,c.bz||4*mm))}
  if(c.act){const a=actionCam(m,c.act);a.position.set(0,Y1+c.acy,-Lh*.72+(c.acz||0));a.rotation.x=c.tilt*.8*DEG;add(a);add(me(rounded(42*mm,c.acy-16*mm,24*mm,3*mm,2),tpu,0,Y1+(c.acy-16*mm)/2+1*mm,-Lh*.72+(c.acz||0)+4*mm))}
- if(c.duct){const R=c.pr+2.5*mm,h=30*mm,pf=[[R,0],[R-.4*mm,h*.4],[R+.2*mm,h*.8],[R+3*mm,h],[R+6*mm,h*.93],[R+7*mm,h*.75],[R+4*mm,h*.35],[R+2*mm,0],[R,0]].map(p=>new T.Vector2(...p));const dm=new T.MeshStandardMaterial({color:0x17191c,roughness:.5,side:T.DoubleSide});for(const[x,z]of c.m){const d=me(new T.LatheGeometry(pf,64),dm,x,t-3*mm,z);d.castShadow=true;add(d);add(me(new T.TorusGeometry(R+4.6*mm,1.1*mm,8,64).rotateX(Math.PI/2),acc,x,t-3*mm+h*.97,z));for(let k=0;k<3;k++){const a=k*2.094+Math.atan2(-z,-x),s=me(bx(R,3*mm,5*mm),dm,x+Math.cos(a)*R/2,t+1*mm,z+Math.sin(a)*R/2);s.rotation.y=-a;add(s)}}}
- D.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.castShadow=true});D.userData={props,gh:c.gh||6*mm,size:c.size,cam:V(0,t+so*.7,-Lh-.03),tilt:c.tilt,hh:Y1};return D}
+ if(c.duct){const R=c.pr+2.5*mm,h=30*mm,pf=[[R,0],[R-.4*mm,h*.4],[R+.2*mm,h*.8],[R+3*mm,h],[R+6*mm,h*.93],[R+7*mm,h*.75],[R+4*mm,h*.35],[R+2*mm,0],[R,0]].map(p=>new T.Vector2(...p));const dm=new T.MeshStandardMaterial({color:0x17191c,roughness:.5,side:T.DoubleSide});for(const[x,z]of c.m){const d=me(new T.LatheGeometry(pf,64),dm,x,t-3*mm,z);add(d);add(me(new T.TorusGeometry(R+4.6*mm,1.1*mm,8,64).rotateX(Math.PI/2),acc,x,t-3*mm+h*.97,z));for(let k=0;k<3;k++){const a=k*2.094+Math.atan2(-z,-x),s=me(bx(R,3*mm,5*mm),dm,x+Math.cos(a)*R/2,t+1*mm,z+Math.sin(a)*R/2);s.rotation.y=-a;add(s)}}}
+ D.userData={props,gh:c.gh||6*mm,size:c.size,cam:V(0,t+so*.7,-Lh-.03),tilt:c.tilt,hh:Y1};return D}
 
 function mini(m){const D=new T.Group(),props=[],add=o=>(D.add(o),o);const g=m.grey,g2=m.grey2;
  add(me(rounded(76*mm,46*mm,142*mm,21*mm,7),g,0,4*mm,4*mm));add(me(rounded(62*mm,16*mm,122*mm,8*mm,5),g2,0,22*mm,8*mm));add(me(rounded(70*mm,22*mm,44*mm,10*mm,5),m.blk2,0,2*mm,-52*mm));for(let i=0;i<7;i++)add(me(bx(26*mm,.8*mm,1.4*mm),m.blk,0,30.2*mm,(-14+i*5)*mm));for(let i=0;i<4;i++)add(me(cy(1.6*mm,.6*mm,10),new T.MeshStandardMaterial({color:0x111111,emissive:0x6dff9a,emissiveIntensity:i<3?3:0}),(-9+i*6)*mm,30.4*mm,48*mm));
@@ -75,10 +76,13 @@ function mini(m){const D=new T.Group(),props=[],add=o=>(D.add(o),o);const g=m.gr
   if(f)add(me(rounded(8*mm,30*mm,10*mm,4*mm,4),g,x,y-22*mm,z));add(me(rounded(7*mm,3*mm,7*mm,1.5*mm,2),new T.MeshStandardMaterial({color:0x111111,emissive:f?0xff2a1a:0x2aff60,emissiveIntensity:5}),x,y-(f?36:12)*mm,z+(f?-1:5)*mm));
   const pr=prop(60*mm,2,0x2c2f34,m,1),dir=i%2?1:-1;pr.bl.scale.z=dir;pr.G.position.set(x,y+15*mm,z);add(pr.G);const tip=new T.MeshStandardMaterial({color:0xff7a1a,roughness:.5});for(const e of[-1,1])pr.bl.add(me(bx(7*mm,1.2*mm,9*mm),tip,e*56*mm,1*mm,0));props.push({g:pr.G,dir,disc:pr.d,bl:pr.bl,bell:mo.userData.bell})});
  const q=new T.Group();q.position.set(0,-14*mm,-58*mm);q.add(me(rounded(8*mm,26*mm,8*mm,3*mm,3),g2,-20*mm,4*mm,4*mm));q.add(me(rounded(34*mm,7*mm,8*mm,3*mm,3),g2,-3*mm,15*mm,6*mm));const h=new T.Group();h.add(me(rounded(29*mm,24*mm,24*mm,8*mm,5),m.blk2));h.add(me(cy(9.4*mm,6*mm,28),m.gun,0,0,-13*mm,Math.PI/2));h.add(me(cy(8*mm,1*mm,28),m.lens,0,0,-16.3*mm,Math.PI/2));q.add(h);add(q);
- D.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.castShadow=true});D.userData={props,gh:27*mm,size:.24,cam:V(0,-.02,-.10),tilt:22,gimbal:h,hh:.03};return D}
+ D.userData={props,gh:27*mm,size:.24,cam:V(0,-.02,-.10),tilt:22,gimbal:h,hh:.03};return D}
 
 const S=(a,b=a,c=a,d=b)=>[[-a,-b],[a,-b],[c,d],[-c,d]].map(p=>p.map(k=>k*mm));
-export function makeDrone(id,tex){const m=mats(tex),col=DRONES[id].col;
+// gotov model: statični dijelovi spojeni, elise, zvona motora i gimbal ostaju pokretni
+export function makeDrone(id,tex){const D=model(id,tex),u=D.userData,keep=new Set();for(const p of u.props){keep.add(p.g);keep.add(p.bell)}u.gimbal&&keep.add(u.gimbal);const E=[];D.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material)){m.defines={...m.defines,DRONE:1}}});mergeStatic(D,keep);for(const p of u.props)mergeStatic(p.bell,E.k||(E.k=new Set()));u.gimbal&&mergeStatic(u.gimbal,new Set());
+ u.cast=[];D.traverse(o=>{if(o.isMesh&&!o.material.isMeshBasicMaterial)u.cast.push(o)});return D}
+function model(id,tex){const m=mats(tex),col=DRONES[id].col;
  if(id==='m2')return mini(m);
  if(id==='x5')return quad({m:S(83,76,83,76),armW:14*mm,armT:5.5*mm,bw:42*mm,bl:158*mm,so:25*mm,mr:14.2*mm,mh:18*mm,pr:64.8*mm,bl3:3,pc:0x262a30,po:.93,col,tilt:28,bat:[38*mm,43*mm,76*mm],b1:'6S 1300',b2:'22.2 V · 120C · LiPo',bz:10*mm,gps:1,size:.24,slot:1,act:.72,acy:27*mm,acz:-8*mm},m);
  if(id==='r5')return quad({m:S(74,84,74,84),armW:11*mm,armT:6*mm,bw:34*mm,bl:118*mm,so:19*mm,mr:13.6*mm,mh:17*mm,pr:64.8*mm,bl3:3,pc:col,po:.72,col,tilt:42,bat:[36*mm,36*mm,74*mm],b1:'6S 1100',b2:'22.2 V · 150C · LiPo',size:.23,ant:34*mm},m);

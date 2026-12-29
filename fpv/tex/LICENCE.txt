@@ -1,5 +1,7 @@
 l_*  : grane s lišćem iz projekta EZ-Tree, (c) Daniel Greenheck, MIT licenca
        Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files; the notice above and this permission notice shall be included in all copies. Provided "as is", without warranty of any kind.
-b_*, g_grass, g_dirt : teksture uz EZ-Tree (texturecan.com, polyhaven.com)
-g_moss, g_rock       : ambientCG Ground037 i Rock023, CC0
-ostalo               : napravljeno za Bash FPV
+b_*          : teksture uz EZ-Tree (texturecan.com, polyhaven.com)
+tlo, tlo_n   : osam materijala tla jedan ispod drugog. Mahovina i stijena su ambientCG Ground037 i Rock023 (CC0), zemlja je iz EZ-Tree, listovi u šumskoj prostirci su iz grana l_*. Trava, šljunak, snijeg i sipar su napravljeni za Bash FPV.
+h_in, h_out  : visine doline i planina iz vlastite simulacije erozije
+pl, sky_*    : nagibi planina i oblaci, izračunati za Bash FPV
+ostalo       : napravljeno za Bash FPV

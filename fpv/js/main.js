@@ -1,10 +1,12 @@
 // Bash FPV: let, HUD, kontrole i spajanje svijeta
 import * as THREE from 'three';
-import {U,SEASONS,QUAL,Post,makeSky,sunDir,rng,clamp,lerp,DEG} from './env.js';
-import {L,ground,makeTerrain,makeWater,makeGrass,Mirror,paintSplat,FLATS,ROADS} from './terrain.js';
-import {Forest,VAR} from './trees.js';
-import {makeObjects,makeMats,makeGates,boxes,near,GH2} from './objects.js';
-import {makeDrone,DRONES} from './drones.js';
+import {U,G,SEASONS,QUAL,setupLighting,makeSky,applyAtmosphere,sunDir,rng,clamp,lerp,DEG} from './env.js?v=3';
+import {L,ground,loadTerrain,groundTex,makeTerrain,makeWater,makeGrass,Mirror,paintSplat,ROADS} from './terrain.js?v=3';
+import {Shadows,SkyVis,solidDepth} from './shadow.js?v=3';
+import {Post} from './post.js?v=3';
+import {Forest,VAR} from './trees.js?v=3';
+import {makeObjects,makeMats,makeGates,boxes,near,GH2,solid,packSolid} from './objects.js?v=3';
+import {makeDrone,DRONES} from './drones.js?v=3';
 const $=s=>document.querySelector(s),V3=THREE.Vector3;
 const approach=(c,t,d)=>c<t?Math.min(t,c+d):Math.max(t,c-d);
 const angDiff=(a,b)=>{let d=(b-a)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return d};
@@ -22,44 +24,65 @@ const cv=$('#c');let R;
 try{R=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});if(!R.capabilities.isWebGL2)throw 0}catch(e){$('#lt').textContent='Ovaj uređaj ili preglednik nema WebGL 2, pa se 3D prikaz ne može pokrenuti.';throw e}
 if(!QUAL[CFG.q]){let g='';try{const x=R.getContext(),e=x.getExtension('WEBGL_debug_renderer_info');g=e?x.getParameter(e.UNMASKED_RENDERER_WEBGL):''}catch(e){}
  CFG.q=TOUCH?(/Adreno.*(7[3-9]\d|8\d\d)|Apple|Immortalis|Xclipse/i.test(g)?'srednja':'niska'):/RTX|RX [6-9]\d{3}|Apple M|Arc/i.test(g)?'visoka':/SwiftShader|llvmpipe|HD Graphics/i.test(g)?'niska':'srednja'}
-const Q=QUAL[CFG.q];R.toneMapping=THREE.NoToneMapping;R.outputColorSpace=THREE.LinearSRGBColorSpace;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.info.autoReset=true;
-const S=new THREE.Scene();S.fog=new THREE.FogExp2(0xc4dcee,.0004);const cam=new THREE.PerspectiveCamera(82,1,.05,7000),post=new Post(R);
-let rs=1;function resize(){const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio,Q.pr)*rs;R.setPixelRatio(pr);R.setSize(w,h,false);post.size(w*pr,h*pr,Q);cam.aspect=w/h;menuView();cam.updateProjectionMatrix()}
+const TEST=location.hash==='#test',Q=QUAL[CFG.q];R.toneMapping=THREE.NoToneMapping;R.outputColorSpace=THREE.LinearSRGBColorSpace;R.info.autoReset=true;setupLighting(Q);
+// ako grafička kartica odbije neki shader, spusti kvalitet umjesto crnog ekrana
+const lower=()=>{const l=Object.keys(QUAL),k=l.indexOf(CFG.q);if(!TEST&&k>0){CFG.q=l[k-1];saveCfg();location.reload()}};
+R.debug.onShaderError=(gl,p,v,f)=>{const m=[p,v,f].map((x,i)=>i?gl.getShaderInfoLog(x):gl.getProgramInfoLog(x)).join('\n');console.error('shader',m.slice(0,1800));lower()};cv.addEventListener('webglcontextlost',lower);
+const S=new THREE.Scene();S.fog=new THREE.FogExp2(0xffffff,.0004);const cam=new THREE.PerspectiveCamera(82,1,.05,7600),post=new Post(R,Q);
+let rs=1;function resize(){const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio,Q.pr);R.setPixelRatio(pr);R.setSize(w,h,false);post.size(w*pr*rs,h*pr*rs);cam.aspect=w/h;menuView();cam.updateProjectionMatrix()}
 function menuView(){if(started){cam.clearViewOffset();return}const w=innerWidth,h=innerHeight,p=$('#start .panel').getBoundingClientRect();if(w>820)cam.setViewOffset(w,h,-p.right/2,0,w,h);else cam.setViewOffset(w,h,0,(h-p.top)/2,w,h)}
 
 /* ---------- teksture ---------- */
 let started=false;
-const NAMES='b_birch b_oak b_pine brick brick_n carbon carbon_n concrete concrete_n g_dirt g_grass g_moss g_moss_n g_rock g_rock_n gravel ice l_ash l_birch l_oak l_pine noise plaster plaster_n roof roof_n sky snow_n water_n wood wood_n'.split(' '),tex={};
-{const TL=new THREE.TextureLoader();let n=0;await Promise.all(NAMES.map(k=>TL.loadAsync('tex/'+k+'.webp').then(t=>{t.wrapS=t.wrapT=k[0]==='l'&&k[1]==='_'?THREE.ClampToEdgeWrapping:THREE.RepeatWrapping;t.anisotropy=Q.aniso;t.colorSpace=/_n$|noise|sky/.test(k)?THREE.NoColorSpace:THREE.SRGBColorSpace;if(k==='sky')t.wrapT=THREE.ClampToEdgeWrapping;tex[k]=t;load(.05+.5*++n/NAMES.length,'Učitavam teksture')}))).catch(()=>{$('#lt').textContent='Teksture se nisu učitale. Provjeri internet i osvježi stranicu.';throw new Error('tex')})}
+const NAMES='b_birch b_oak b_pine brick brick_n carbon carbon_n concrete concrete_n ice l_ash l_birch l_oak l_pine noise plaster plaster_n roof roof_n water_n wood wood_n'.split(' '),tex={},SM=Q.ga<1024?'_s':'';
+const TL=new THREE.TextureLoader(),raw=(f,srgb)=>TL.loadAsync('tex/'+f).then(t=>{t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.flipY=false;t.anisotropy=Q.aniso;return t});
+{let n=0;const N=NAMES.length+4,up=t=>(load(.05+.5*++n/N,'Učitavam teksture'),t);let ga,gn;
+ await Promise.all([...NAMES.map(k=>TL.loadAsync('tex/'+k+'.webp').then(t=>{t.wrapS=t.wrapT=k[0]==='l'&&k[1]==='_'?THREE.ClampToEdgeWrapping:THREE.RepeatWrapping;t.anisotropy=Q.aniso;t.colorSpace=/_n$|noise/.test(k)?THREE.NoColorSpace:THREE.SRGBColorSpace;tex[k]=up(t)})),
+  raw('tlo'+SM+'.webp',1).then(t=>{t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;ga=up(t)}),raw('tlo_n'+SM+'.avif').then(t=>{t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;gn=up(t)}),raw('pl'+SM+'.avif').then(t=>{tex.mtn=up(t)}),loadTerrain().then(up)])
+  .catch(e=>{console.error(e);$('#lt').textContent=window.DecompressionStream?'Slike za igru se nisu učitale. Provjeri internet, a ako ne pomogne, ažuriraj preglednik.':'Preglednik je prestar za ovu igru. Ažuriraj ga pa probaj ponovo.';throw new Error('tex')});
+ [tex.ga,tex.gn]=groundTex(R,ga,gn,Q.ga);G.tNz.value=tex.noise}
+const skyT={};async function loadSky(k){if(!skyT[k]){const t=await raw(k+'.avif');t.wrapS=THREE.RepeatWrapping;t.anisotropy=1;skyT[k]=t}return skyT[k]}
 
 /* ---------- svijet ---------- */
 load(.6,'Pravim teren');await breathe();
-const sky=makeSky(tex.sky);S.add(sky);
-const sun=new THREE.DirectionalLight(0xffffff,1);sun.castShadow=true;sun.shadow.mapSize.set(Q.shadow,Q.shadow);Object.assign(sun.shadow.camera,{left:-Q.shR,right:Q.shR,top:Q.shR,bottom:-Q.shR,near:1,far:700});sun.shadow.bias=-.0004;sun.shadow.normalBias=.06;S.add(sun,sun.target);U.uShR.value=Q.shR;
-makeTerrain(S,tex,Q);const water=makeWater(S,tex,Q),grass=makeGrass(S,tex,Q),mirror=Q.refl?new Mirror(R,1024,576):null;
+const sky=makeSky();sky.renderOrder=4;S.add(sky);const sun=new THREE.DirectionalLight(0xffffff,1);S.add(sun,sun.target);
+const land=makeTerrain(S,tex,Q),water=makeWater(S,tex,Q),grass=makeGrass(S,tex,Q),mirror=Q.refl?new Mirror(R,1024,576):null;
 load(.7,'Gradim selo i objekte');await breathe();
-const mats=makeMats(tex),world=makeObjects(S,tex,mats),gates=makeGates(S,mats);
+const mats=makeMats(tex),world=makeObjects(S,tex,mats),gates=makeGates(S,mats);packSolid();
 load(.8,'Sadim šumu');await breathe();
 const woods=new Forest(S,tex,Q,R,[...world.put.map(p=>({x:p.x,z:p.z,r:p.r*.95+3})),...gates.map(g=>({x:g.m.position.x,z:g.m.position.z,r:9}))]);
 const tgrid=new Map(),tkey=(i,j)=>i*10007+j;for(const t of woods.list){const k=tkey(Math.floor(t.x/20),Math.floor(t.z/20));if(!tgrid.has(k))tgrid.set(k,[]);tgrid.get(k).push(t)}
-const home=new V3(0,ground(0,0)+.02,0);let GH=.03;
+const home=new V3(0,ground(0,0)+.02,0);let GH=.03;paintSplat(woods.list);
+// šta sve baca sjenu
+const terr=new THREE.Scene(),dyn=new THREE.Scene(),rocks=new THREE.Scene();for(const x of[solid,terr,dyn])x.overrideMaterial=solidDepth;dyn.matrixWorldAutoUpdate=false;for(const g of land.geos){const m=new THREE.Mesh(g);m.matrixAutoUpdate=false;terr.add(m)}
+const casters={solid,rocks,terr,dyn,far:woods.far,farDir:woods.farDir,trees:(...a)=>woods.casters(...a)},shadows=new Shadows(R,Q,casters),skyvis=new SkyVis(R,Q,casters);
 
-// pahulje oko kamere
+// čestice oko kamere: ljeti prašina na suncu, u jesen lišće, zimi snijeg
 const flakes=(()=>{const n={niska:900,srednja:2200,visoka:5000,ultra:9000}[CFG.q],p=new Float32Array(n*3),r=rng(3);for(let i=0;i<n*3;i++)p[i]=r();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
- const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uT:U.uT,uWind:U.uWind,uP:{value:innerHeight}},vertexShader:`uniform float uT,uP;uniform vec2 uWind;varying float a;void main(){vec3 S=vec3(34.,22.,34.),q=position*S;q+=vec3(uWind.x*uT*.55+sin(uT*.9+position.y*40.)*.5,-uT*(1.1+position.x*.7),uWind.y*uT*.55+cos(uT*.7+position.x*40.)*.5);vec3 w=mod(q-cameraPosition,S)-S*.5+cameraPosition;vec4 v=viewMatrix*vec4(w,1.);gl_Position=projectionMatrix*v;float s=uP*.030*(.5+position.z*.8)/max(.4,-v.z);gl_PointSize=clamp(s,1.2,14.);a=smoothstep(17.,9.,length(v.xyz))*smoothstep(.3,1.2,-v.z)*min(1.,s/1.6);}`,fragmentShader:'varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(1.15),a*.8*smoothstep(.5,.15,d));}'});const o=new THREE.Points(g,m);o.frustumCulled=false;o.renderOrder=5;S.add(o);return o})();
+ const m=new THREE.ShaderMaterial({depthWrite:false,depthTest:!Q.taa,transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{uT:U.uT,uWind:U.uWind,uSunV:U.uSunV,uP:{value:900},uM:{value:0},uSu:{value:new V3()},uAm:{value:new V3()},tD:post.tD},defines:{MD:Q.taa},vertexShader:`uniform float uT,uP,uM;uniform vec2 uWind;uniform vec3 uSunV;varying float a,k,ph;varying vec3 c;void main(){float fr=fract(position.x*91.7+position.y*37.3);vec3 S=uM>1.5?vec3(34.,22.,34.):uM>.5?vec3(46.,26.,46.):vec3(15.,9.,15.),q=position*S;float fa=uM>1.5?1.1+position.x*.7:uM>.5?.75+position.x*.6:.03,sw=uM>1.5?.5:uM>.5?1.1:.35,ws=uM>1.5?.55:uM>.5?.5:.06;
+  q+=vec3(uWind.x*uT*ws+sin(uT*.9+position.y*40.)*sw,-uT*fa,uWind.y*uT*ws+cos(uT*.7+position.x*40.)*sw);vec3 w=mod(q-cameraPosition,S)-S*.5+cameraPosition;vec4 v=viewMatrix*vec4(w,1.);gl_Position=projectionMatrix*v;float d=max(.35,-v.z),z=uM>1.5?.010+.014*position.z:uM>.5?.05+.035*position.z:.0022+.0022*position.z;float s=uP*z/d;gl_PointSize=clamp(s,1.6,26.);
+  k=fr;ph=uT*(2.+fr*3.)+fr*40.;a=smoothstep(S.x*.5,S.x*.28,length(v.xyz))*smoothstep(.3,1.2,-v.z)*min(1.,s*s/2.56);if(uM>.5&&uM<1.5)a*=step(fr,.13);if(uM<.5)a*=step(fr,.45);float co=max(dot(normalize(w-cameraPosition),uSunV),0.);c=vec3(co);}`,
+  fragmentShader:`varying float a,k,ph;varying vec3 c;uniform float uM;uniform vec3 uSu,uAm;uniform highp sampler2D tD;void main(){if(a<.004)discard;
+#if MD
+  if(gl_FragCoord.z>texelFetch(tD,ivec2(gl_FragCoord.xy),0).r)discard;
+#endif
+  vec2 p=gl_PointCoord*2.-1.;float al;vec3 co;if(uM>.5&&uM<1.5){float t=ph*.4;p=mat2(cos(t),sin(t),-sin(t),cos(t))*p;p.y/=.25+.7*abs(sin(ph));al=smoothstep(.62,.5,length(p*vec2(1.,1.+p.x*.6)));vec3 lc=k<.045?vec3(.33,.13,.03):k<.09?vec3(.42,.27,.05):vec3(.22,.10,.04);co=lc*(uSu*.16*(.6+.4*abs(sin(ph)))+uAm*2.4+uSu*.22*c.x*c.x);}
+  else{al=smoothstep(1.,.25,length(p));co=uM>1.5?uSu*.13+uAm*2.0+uSu*.35*pow(c.x,8.):uSu*(.05+.85*pow(c.x,6.));al*=uM>1.5?.85:.30;}
+  al*=a;gl_FragColor=vec4(co*al,uM<.5?al*.2:al);}`});const o=new THREE.Points(g,m);o.frustumCulled=false;o.renderOrder=5;(Q.taa?post.fx:S).add(o);post.fxOn=true;return o})(),hideR=[water,flakes];if(grass)hideR.push(grass);
 
 /* ---------- sezona ---------- */
-const pm=new THREE.PMREMGenerator(R);let envRT=null,ICE=false;
-function setSeason(id){CFG.s=id;const s=SEASONS[id],az=s.az*DEG,el=s.el*DEG;ICE=!!s.snow;sunDir.set(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));U.uSnow.value=s.snow;U.uAut.value=s.aut;U.uSunC.value.setRGB(...s.sun).multiplyScalar(2.6);
- const u=sky.material.uniforms;u.uZen.value.setRGB(...s.zen);u.uHor.value.setRGB(...s.hor);u.uFogC.value.setRGB(...s.fog);u.uCloud.value=s.cloud;S.fog.color.setRGB(...s.fog);S.fog.density=s.fogD;sun.color.setRGB(...s.sun);sun.intensity=s.sunI;
- post.fin.uniforms.uE.value=s.exp;post.fin.uniforms.uSat.value=s.sat;mats.glow.emissiveIntensity=id==='ljeto'?.0:2.2;flakes.visible=!!s.snow;
+const pm=new THREE.PMREMGenerator(R),mist={d:0,h:.03,sun:new V3(),amb:new V3(),cs:0};let envRT=null,ICE=false;
+async function setSeason(id){const s=SEASONS[id],c=await loadSky(s.sky);CFG.s=id;ICE=!!s.snow;U.uSnow.value=s.snow;U.uAut.value=s.aut;
+ const u=sky.material.uniforms;u.tC.value=c;const A=applyAtmosphere(sky,sun,s);mist.d=s.mist;mist.h=s.mh;mist.cs=s.cs;mist.sun.fromArray(A.sun).multiplyScalar(s.E);mist.amb.fromArray(A.amb).multiplyScalar(s.E*.85);
+ const F=post.fin.uniforms;F.uE.value=s.exp;F.uSat.value=s.sat;F.uWb.value.fromArray(s.wb);F.uTn.value=s.tn;post.mE.uniforms.uK.value.x=s.key;post.exNew=true;post.cut=2;mats.glow.emissiveIntensity=id==='ljeto'?0:2.2;
+ {const k=flakes.material.uniforms;k.uM.value=s.snow?2:s.aut?1:0;k.uSu.value.copy(mist.sun);k.uAm.value.copy(mist.amb);post.fxOn=flakes.visible=Q.det>0||!!s.snow}
  u.uDisc.value=0;const es=new THREE.Scene();es.add(sky);const old=envRT;envRT=pm.fromScene(es,0,.1,10);S.environment=envRT.texture;S.add(sky);old&&old.dispose();u.uDisc.value=1;
- woods.bake();paintSplat([...woods.list],boxes);woods.update(cam.position,true);paintMap();
+ woods.bake();woods.farDir.value.copy(sunDir);shadows.bakeStatic();skyvis.bake();woods.update(cam.position,true);paintMap();
  document.querySelectorAll('#spick button').forEach(b=>b.classList.toggle('sel',b.dataset.s===id));saveCfg()}
 
 /* ---------- dron ---------- */
 let drone=null,DR=DRONES.x5,props=[];
-function setDrone(id,keep){CFG.d=id;DR=DRONES[id];if(drone)S.remove(drone);drone=makeDrone(id,tex);S.add(drone);props=drone.userData.props;GH=drone.userData.gh;
+function setDrone(id,keep){CFG.d=id;DR=DRONES[id];if(drone)S.remove(drone);drone=makeDrone(id,tex);S.add(drone);dyn.clear();drone.userData.px=drone.userData.cast.map(o=>{const m=new THREE.Mesh(o.geometry);m.frustumCulled=m.matrixAutoUpdate=m.matrixWorldAutoUpdate=false;dyn.add(m);return[m,o]});props=drone.userData.props;GH=drone.userData.gh;
  document.querySelectorAll('#dpick button').forEach(b=>b.classList.toggle('sel',b.dataset.d===id));$('#dinfo').innerHTML=`<b>${DR.n}</b><p>${DR.d}</p><div class="sp3"><span><i>Klasa</i>${DR.s}</span><span><i>Masa</i>${DR.w}</span><span><i>Maks. brzina</i>${DR.v}</span></div>`;saveCfg();if(!keep){reset();setMode(DR.mode)}}
 
 /* ---------- state ---------- */
@@ -72,7 +95,7 @@ const wind={lvl:1,dir:rnd()*6.28,v:new V3(),gust:new V3()};
 let view=0,paused=true,showGrid=false,shots=0,shotPending=false,clock=0;
 const eul=new THREE.Euler(),tq=new THREE.Quaternion(),tv=new V3(),tv2=new V3(),qUp=new THREE.Quaternion();
 function reset(){st.p.set(home.x,home.y+GH,home.z);st.v.set(0,0,0);st.w.set(0,0,0);st.yaw=st.cy=st.pitch=st.roll=st.yawRate=0;st.q.identity();
- Object.assign(st,{flying:false,auto:null,crashed:false,bat:100,motor:0,landT:0,warn:{},forced:false});race.on=false;race.run=false;paintGates();$('#crash').classList.remove('on')}
+ Object.assign(st,{flying:false,auto:null,crashed:false,bat:100,motor:0,landT:0,warn:{},forced:false});race.on=false;race.run=false;post.cut=2;paintGates();$('#crash').classList.remove('on')}
 
 /* ---------- input ---------- */
 const keys={},kin={thr:0,yaw:0,pit:0,rol:0};let padPrev=[];
@@ -196,9 +219,9 @@ function paintGates(){gates.forEach((g,i)=>{const cur=race.on&&i===race.i,done=r
 const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
 
 /* ---------- camera & visuals ---------- */
-let orbit=.9,dragO=0;
+let orbit=2.5,prevView=-1;
 function updateCam(dt){let fov=cam.fov,nr=.05,k=0;const z=drone.userData.size;
- if(!started){orbit+=dt*.16;drone.visible=true;const d=z*2.75,e=.36+Math.sin(orbit*.4)*.10;cam.position.set(st.p.x+Math.sin(orbit)*d*Math.cos(e),st.p.y+z*.10+d*Math.sin(e),st.p.z+Math.cos(orbit)*d*Math.cos(e));cam.lookAt(st.p.x,st.p.y+z*.10,st.p.z);fov=innerWidth<innerHeight?46:34;nr=.02}
+ if(!started){orbit+=dt*.16;drone.visible=true;const d=z*2.75,e=.19+Math.sin(orbit*.4)*.07;cam.position.set(st.p.x+Math.sin(orbit)*d*Math.cos(e),st.p.y+z*.10+d*Math.sin(e),st.p.z+Math.cos(orbit)*d*Math.cos(e));cam.lookAt(st.p.x,st.p.y+z*.10,st.p.z);fov=innerWidth<innerHeight?46:34;nr=.02}
  else if(view===0){drone.visible=false;nr=.12;
   if(st.mode==='F'&&!st.crashed){cam.position.copy(st.p).add(tv.copy(drone.userData.cam).applyQuaternion(st.q));qUp.setFromAxisAngle(tv2.set(1,0,0),drone.userData.tilt*DEG);cam.quaternion.copy(st.q).multiply(qUp);const vb=st.flying?st.load*.0016:0;cam.quaternion.multiply(tq.setFromEuler(eul.set((Math.random()-.5)*vb,(Math.random()-.5)*vb,0)));fov=104;k=.13}
   else{st.cy+=angDiff(st.cy,st.yaw)*(1-Math.exp(-dt*12));cam.position.copy(st.p).add(tv.set(0,0,-.13).applyAxisAngle(tv2.set(0,1,0),st.cy));
@@ -207,17 +230,20 @@ function updateCam(dt){let fov=cam.fov,nr=.05,k=0;const z=drone.userData.size;
   if(cam.position.distanceTo(want)>9)cam.position.copy(want);else{cam.position.addScaledVector(st.v,dt*.86);cam.position.lerp(want,1-Math.exp(-dt*7))}cam.position.y=Math.max(cam.position.y,surf(cam.position.x,cam.position.z,st.p.y+.5).g+.12);
   cam.lookAt(st.p.x-Math.sin(y)*z*1.5,st.p.y+z*.25,st.p.z-Math.cos(y)*z*1.5);fov=64}
  else{drone.visible=true;cam.position.set(home.x+3,home.y+1.7,home.z+4);cam.lookAt(st.p);fov=clamp(2*Math.atan(1.4/Math.max(1,cam.position.distanceTo(st.p)))/DEG*6,6,65)}
- post.fin.uniforms.uK.value=k;if(Math.abs(fov-cam.fov)>.01||nr!==cam.near){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}cam.updateMatrixWorld()}
-let shR=0;function shadowBox(r){if(shR===r)return;shR=r;Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r});sun.shadow.normalBias=r<3?.0008:.06;sun.shadow.bias=r<3?-.000004:-.00016;sun.shadow.camera.updateProjectionMatrix()}
-const blob=new THREE.Mesh(new THREE.CircleGeometry(1,28).rotateX(-Math.PI/2),new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{o:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;uniform float o;void main(){gl_FragColor=vec4(0.,0.,0.,o*smoothstep(1.,.25,length(u)));}'}));S.add(blob);
-const sR=new V3(),sU=new V3(),sC=new V3();
+ post.fin.uniforms.uK.value=k;if(prevView!==view+(started?10:0)){prevView=view+(started?10:0);post.cut=2}if(Math.abs(fov-cam.fov)>.01||nr!==cam.near){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}cam.updateMatrixWorld()}
+const F3=new V3(),dPrev=new THREE.Matrix4(),dCur=new THREE.Matrix4(),wash=new THREE.Vector4(),dSph=new THREE.Vector4();let csK=0;
 function updateVisuals(dt){drone.position.copy(st.p);if(st.mode!=='F'&&drone.userData.gimbal)drone.userData.gimbal.rotation.x=st.gimbal-st.pitch;drone.quaternion.copy(st.q);
- const idle=st.motor*(.55+.55*st.load)*DR.spin,spin=idle*165;props.forEach(p=>{const a=p.dir*spin*dt;p.g.rotation.y+=a;p.bell.rotation.y+=a;p.disc.material.opacity=clamp((st.motor-.15)*.62,0,.42);p.bl.visible=st.motor<.55});
- // sjena prati kadar u koracima jednog texela, da ne treperi
- const F=started?tv2.set(0,0,-1).applyQuaternion(cam.quaternion):tv2.set(0,0,0);sC.copy(cam.position);sC.x+=F.x*Q.shR*.55;sC.z+=F.z*Q.shR*.55;if(!started)sC.copy(st.p);const SR=started?Q.shR:.9;shadowBox(SR);const gy=ground(sC.x,sC.z);sC.y=Math.max(gy,Math.min(sC.y,gy+25));
- sR.set(sunDir.z,0,-sunDir.x).normalize();sU.crossVectors(sunDir,sR);const tx=2*SR/Q.shadow,a=Math.round(sC.dot(sR)/tx)*tx-sC.dot(sR),b=Math.round(sC.dot(sU)/tx)*tx-sC.dot(sU);sC.addScaledVector(sR,a).addScaledVector(sU,b);sun.target.position.copy(sC);sun.position.copy(sC).addScaledVector(sunDir,350);U.uShC.value.copy(sC);
- {const sf=surf(st.p.x,st.p.z,st.p.y),ag=Math.max(0,st.p.y-sf.g),z=drone.userData.size;blob.visible=started&&view!==0&&ag<14;blob.position.set(st.p.x-sunDir.x/sunDir.y*ag,sf.g+.018+ag*.004,st.p.z-sunDir.z/sunDir.y*ag);blob.scale.setScalar(z*(.62+ag*.05));blob.material.uniforms.o.value=.62/(1+ag*.35)}
- U.uT.value=(U.uT.value+dt)%3600;U.uWind.value.set(wind.v.x,wind.v.z);if(!started)U.uWind.value.set(2.2,1.2);woods.update(cam.position)}
+ const idle=st.motor*(.55+.55*st.load)*DR.spin,spin=idle*165;props.forEach(p=>{const a=p.dir*spin*dt;p.g.rotation.y+=a;p.bell.rotation.y+=a;p.disc.material.opacity=clamp((st.motor-.15)*1.1,0,.85);p.bl.visible=st.motor<.55});
+ U.uT.value=(U.uT.value+dt)%3600;U.uWind.value.set(wind.v.x,wind.v.z);if(!started)U.uWind.value.set(2.2,1.2);const W=U.uWind.value;G.uCl.value.x=(G.uCl.value.x-W.x*dt*.0011)%1;G.uCl.value.y=(G.uCl.value.y-W.y*dt*.0011)%1;
+ // oblaci bacaju sjene tek u letu; na poletnoj tački je uvijek sunce
+ csK=approach(csK,started?clamp((Math.hypot(st.p.x,st.p.z)-12)/60,0,1):0,dt*.35);G.uShP.value.w=mist.cs*csK;
+ {const g=surf(st.p.x,st.p.z,st.p.y),a=Math.max(0,st.p.y-g.g);wash.set(st.p.x,st.p.z,st.motor*(.5+.6*st.load)*clamp(1.35-a/3.2,0,1)*(drone.userData.size/.24)*.8,.55/(.35+a*a*.12))}
+ woods.update(cam.position)}
+function drawScene(dt){F3.set(0,0,-1).applyQuaternion(cam.quaternion);drone.updateMatrixWorld();dCur.copy(drone.matrixWorld);const w=drone.userData;for(const[m,o]of w.px){m.matrixWorld.copy(o.matrixWorld);m.visible=o.visible&&o.parent.visible}
+ G.uDrM.value.copy(dCur).invert().premultiply(dPrev);dPrev.copy(dCur);shadows.update(cam,F3,{drone:st.p,fly:started,showDrone:drone.visible});
+ grass&&grass.userData.update(cam,2*Math.tan(cam.fov*DEG/2)/post.h,wash);if(mirror)mirror.render(S,cam,water,hideR);flakes.material.uniforms.uP.value=post.h*.5/Math.tan(cam.fov*DEG/2)*2;
+ if(drone.visible)dSph.set(st.p.x,st.p.y,st.p.z,w.size*.95);else dSph.set(0,-9e3,0,1);
+ post.render(S,cam,{dt,menu:!started,focus:started?0:cam.position.distanceTo(st.p),drone:dSph,drM:G.uDrM.value,mist:mist.d,mh:mist.h,sun:mist.sun,amb:mist.amb,mb:started?(st.mode==='F'?.38:.25):0})}
 
 /* ---------- HUD ---------- */
 const H={mode:$('#mode'),dn:$('#dn'),st:$('#st'),rec:$('#rec'),wind:$('#wind'),bat:$('#bat'),tH:$('#tH'),tD:$('#tD'),tS:$('#tS'),tV:$('#tV'),cami:$('#cami'),gk:$('#gk'),gl:$('#gl'),thw:$('#thw'),thb:$('#thb'),hz:$('#hz'),grid:$('#grid'),gate:$('#gate'),race:$('#race'),gim:document.querySelector('.gim')};
@@ -328,7 +354,7 @@ document.querySelectorAll('#mpick button').forEach(b=>b.onclick=()=>setMode(b.da
 $('#dpick').innerHTML=Object.entries(DRONES).map(([k,d])=>`<button data-d="${k}"><b>${d.n}</b><span>${d.s}</span></button>`).join('');
 document.querySelectorAll('#dpick button').forEach(b=>b.onclick=()=>setDrone(b.dataset.d));
 $('#spick').innerHTML=Object.entries(SEASONS).map(([k,d])=>`<button data-s="${k}">${d.n}</button>`).join('');
-document.querySelectorAll('#spick button').forEach(b=>b.onclick=()=>{if(b.dataset.s===CFG.s)return;toastM('Mijenjam godišnje doba…');setTimeout(()=>{setSeason(b.dataset.s);toastM('')},40)});
+document.querySelectorAll('#spick button').forEach(b=>b.onclick=()=>{if(b.dataset.s===CFG.s)return;toastM('Mijenjam godišnje doba…');setTimeout(()=>setSeason(b.dataset.s).catch(()=>{}).then(()=>toastM('')),40)});
 $('#qpick').innerHTML=Object.entries(QUAL).map(([k,d])=>`<button data-q="${k}" class="${k===CFG.q?'sel':''}">${d.n}</button>`).join('');
 document.querySelectorAll('#qpick button').forEach(b=>b.onclick=()=>{if(b.dataset.q===CFG.q)return;CFG.q=b.dataset.q;saveCfg();location.reload()});
 function toastM(s){$('#mnote').textContent=s}
@@ -341,12 +367,13 @@ for(const[id,X,Y]of[['#sL','yaw','thr'],['#sR','rol','pit']]){const el=$(id),k=e
 document.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.act==='pause'){setPause(true);return}if(!paused)act(b.dataset.act)}));
 
 load(.93,'Još malo');await breathe();
-setDrone(CFG.d);setSeason(CFG.s);addEventListener('resize',resize);resize();
-let last=performance.now(),fa=16,fn=0;const hideR=[water,flakes];if(grass)hideR.push(grass);
-function render(){if(mirror&&U.uImp)mirror.render(S,cam,water,[...hideR,drone,blob]);post.render(S,cam)}
+setDrone(CFG.d);await setSeason(CFG.s);addEventListener('resize',resize);resize();load(.97,'Pripremam grafiku');await breathe();try{await R.compileAsync(S,cam)}catch(e){console.error(e)}
+// dva probna kadra prije dugmeta Poleti, da prvi let ne zapne na pripremi grafike
+for(let i=0;i<2;i++){updateVisuals(.016);updateCam(.016);drawScene(.016);await breathe()}
+let last=performance.now(),fa=16,fn=0;function render(dt=.016){drawScene(dt)}
 function frame(t){requestAnimationFrame(frame);const raw=t-last,dt=Math.min(.05,raw/1000);last=t;
- if(started&&!paused)step(dt);updateVisuals(dt);updateCam(dt);render();if(shotPending)takeShot();if(started)updateHUD();if(calIsOpen())calUpdate();audioUpd();
+ if(started&&!paused)step(dt);updateVisuals(dt);updateCam(dt);render(dt);if(shotPending)takeShot();if(started)updateHUD();if(calIsOpen())calUpdate();audioUpd();
  // rezolucija se sama prilagođava da slika ostane tečna
  if(raw<200&&!document.hidden){fa+=(raw-fa)*.05;if(++fn>75){fn=0;if(fa>24&&rs>.55){rs=Math.max(.55,rs*.86);resize()}else if(fa<13.5&&rs<1){rs=Math.min(1,rs*1.1);resize()}}}}
-if(location.hash==='#test')window.BF={st,cam,R,S,step,updateVisuals,updateCam,render,setSeason,setDrone,start,woods,THREE,home,ground,sky,post,sun,U,gates,surf,collide,crash,act,setMode,get view(){return view},set view(v){view=v},keys,race};else requestAnimationFrame(frame);
+if(TEST)window.BF={G,QUAL,Q,shadows,skyvis,land,grass,mist,water,resize,dyn,solid,casters,setRs:v=>{rs=v;resize()},st,cam,R,S,step,updateVisuals,updateCam,render,setSeason,setDrone,start,woods,THREE,home,ground,sky,post,sun,U,gates,surf,collide,crash,act,setMode,get view(){return view},set view(v){view=v},keys,race};else requestAnimationFrame(frame);
 $('#load').classList.add('done');const go=$('#go');go.disabled=false;go.textContent='Poleti';document.body.classList.add('ready');resize();
